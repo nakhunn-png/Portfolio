@@ -49,7 +49,7 @@ G.Challenge = (function () {
     if (key === 'bolt') { n = Object.keys(p.bossFast || {}).length; return n + ' / 3'; }
     if (key === 'combo15') return '최고 ' + (p.bestCombo || 0) + ' / 15';
     if (key === 'tower30') return '최고 ' + ((p.tower && p.tower.floor) || 0) + ' / 30층';
-    if (key === 'allStars') { n = G.CONFIG.stages.filter(function (s) { return (p.stars[s.no] || 0) >= 3; }).length; return n + ' / 9'; }
+    if (key === 'allStars') { n = G.CONFIG.stages.filter(function (s) { return (p.stars[s.no] || 0) >= 3; }).length; return n + ' / ' + G.CONFIG.stages.length; }
     return '';
   }
   function record(progress, book, ev) {

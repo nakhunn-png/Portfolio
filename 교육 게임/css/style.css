@@ -789,3 +789,48 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .t-chip.natural { background: #eef6ea; }
 .teacher-dialog .btns { margin-top: 4px; }
 .teacher-dialog .btn.big { min-height: 52px; padding-top: 4px; padding-bottom: 4px; }
+
+/* 규칙 찾기 (2026-12-01, 3-3 무늬 궁전) */
+.math-panel.fmt-pattern { padding-top: 6px; }
+.q-pattern { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+.q-pattern .q-ask { font-size: 21px; line-height: 1.3; text-align: center; word-break: keep-all; }
+.pt-row { display: flex; gap: 6px; justify-content: center; flex-wrap: nowrap; }
+.pt-cell { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; font-size: 34px; background: #fff; border: 3px solid #e3d3ec; border-radius: 10px; }
+.pt-row.long .pt-cell { width: 46px; height: 48px; font-size: 30px; }
+.pt-row.nums .pt-cell { font-size: 28px; color: var(--ink); }
+.pt-row.pics .pt-cell { height: 36px; font-size: 24px; background: #fbf6ff; }
+.q-pattern.has-legend .pt-row.nums .pt-cell { height: 42px; font-size: 26px; }
+.q-pattern.has-legend .pt-legend { font-size: 19px; }
+.pt-cell.blank { border: 3px dashed #e8731b; color: #e8731b; background: #fff3e2; }
+.pt-cell.qin { border-bottom: 5px solid #e8731b; }
+.pt-cell.qin.empty { color: #e6c9a8; }
+.pt-legend { display: flex; gap: 14px; font-size: 22px; }
+.pt-leg { background: #fff; border: 2px solid #e3d3ec; border-radius: 8px; padding: 0 8px; }
+.pt-grid { display: grid; grid-template-columns: repeat(10, 40px); gap: 2px; }
+.pt-gc { height: 30px; display: flex; align-items: center; justify-content: center; font-size: 18px; background: #fff; border: 1px solid #d9cde2; border-radius: 4px; }
+.pt-gc.on { background: #ffd8a8; border-color: #e8731b; font-weight: bold; }
+.pt-gc.blank { background: #fff3a8; border: 2px dashed #e8731b; color: #e8731b; }
+.fmt-pattern .choices { margin-top: 6px; }
+.fmt-pattern .choice { height: 56px; font-size: 34px; }
+.fmt-pattern .q-label { margin-bottom: -4px; }
+.fmt-pattern .hint-slot { min-height: 0; }
+.math-panel.fmt-patkey { flex-direction: row; flex-wrap: wrap; align-content: flex-start; justify-content: center; column-gap: 18px; }
+.fmt-patkey .q-pattern { width: auto; flex: 0 1 auto; max-width: 470px; }
+.fmt-patkey .q-pattern .q-ask { font-size: 19px; }
+.pt-hint { font-size: 20px; color: #6a5a70; gap: 6px; }
+.pt-core { background: #fff3a8; border: 2px solid #ffd23f; border-radius: 8px; padding: 0 8px; font-size: 24px; }
+.fmt-patkey .q-label { flex-basis: 100%; }
+.fmt-patkey .keypad { grid-template-columns: repeat(4, 58px); align-self: center; }
+.fmt-patkey .key { height: 42px; font-size: 24px; }
+.fmt-patkey .q-msg, .fmt-patkey .hint-slot { flex-basis: 100%; }
+.fmt-patkey .pt-cell { width: 40px; height: 44px; font-size: 24px; }
+.fmt-patkey .pt-row.pics .pt-cell { height: 36px; font-size: 22px; }
+.fmt-patkey .pt-grid { grid-template-columns: repeat(10, 34px); }
+.fmt-patkey .pt-gc { height: 26px; font-size: 15px; }
+.fmt-patkey .q-label { order: 1; }
+.fmt-patkey .q-pattern { order: 2; }
+.fmt-patkey .keypad { order: 3; }
+.fmt-patkey .hint-slot { order: 4; }
+.fmt-patkey .q-msg { order: 5; }
+.fmt-patkey .q-tip, .fmt-patkey .tut-answer-tip { order: 6; flex-basis: 100%; text-align: center; }
+.fmt-patkey .key.del, .fmt-patkey .key.ok { font-size: 16px; }

@@ -67,6 +67,32 @@ M.TYPES.forEach(function (t) {
   console.log((bad ? '실패' : '통과') + '  식 세우기·문장제 (상황 ' + Object.keys(kinds).length + '가지)');
   fail += bad;
 })();
+// 규칙 찾기 (2026-12-01, 3-3 무늬 궁전): 줄이 정말 규칙대로인지, 답이 ? 자리 값인지, 보기 4개(정답 하나, 겹치지 않음), 수는 0~99
+(function () {
+  var PG = require(path.join(__dirname, '../js/patterngen.js')), bad = 0, kinds = {};
+  function periodic(seq, core) { return seq.every(function (x, i) { return x === core[i % core.length]; }); }
+  PG.TYPES.forEach(function (t) {
+    for (var i = 0; i < 20000; i++) {
+      var p = PG.make([t]), ok = p.choices.length === 4 && new Set(p.choices).size === 4 && p.choices.indexOf(p.answer) >= 0 && p.ask && p.rule;
+      kinds[t + ' ' + p.kind] = 1;
+      if (p.numeric) ok = ok && p.choices.every(function (c) { return typeof c === 'number' && c >= 0 && c <= 99; });
+      if (p.grid) {
+        var g = p.grid, m = g.marked, d = p.step, last = g.start + g.rows * 10 - 1;
+        ok = ok && m.length >= 4 && m.every(function (x, k) { return x >= g.start && x <= last && (k === 0 || x - m[k - 1] === d); });
+        ok = ok && (p.kind === 'grid-next' ? p.answer === g.blank && m[m.length - 1] === g.blank : p.answer === d && g.blank === null);
+      } else {
+        ok = ok && p.blank >= 1 && p.blank < p.seq.length && p.answer === p.seq[p.blank] && p.seq.length <= 10;
+        if (p.core) ok = ok && periodic(p.pics || p.seq, p.core) && p.blank >= p.core.length;   // ? 앞에 묶음이 한 번은 다 보인다
+        if (p.kind === 'up' || p.kind === 'down') ok = ok && p.seq.every(function (x, k) { return x >= 1 && x <= 99 && (k === 0 || x - p.seq[k - 1] === (p.kind === 'up' ? p.step : -p.step)); });
+        if (p.kind === 'next') ok = ok && p.blank === p.seq.length - 1 && p.blank >= 2 * p.core.length;
+        if (p.legend) ok = ok && p.seq.every(function (n, k) { return p.legend.some(function (l) { return l.item === p.pics[k] && l.num === n; }); });
+      }
+      if (!ok) { if (bad < 5) console.log('  잘못된 규칙 문제:', t, JSON.stringify(p)); bad++; }
+    }
+  });
+  console.log((bad ? '실패' : '통과') + '  규칙 찾기 (' + Object.keys(kinds).length + '가지: ' + Object.keys(kinds).join(', ') + ')');
+  fail += bad;
+})();
 if (!RULES.A1 || Object.keys(RULES).length !== M.TYPES.length) { console.log('실패  검사 규칙 수가 유형 수와 다름'); fail++; }
 console.log(fail ? '\n문제 범위 검사 실패' : '\n문제 범위 검사 모두 통과');
 process.exit(fail ? 1 : 0);

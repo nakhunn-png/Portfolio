@@ -93,6 +93,16 @@ G.Battle = (function () {
     }
   };
 
+  // 11 무늬 궁전: 윗변·아랫변이 ㄷ자 톱니로 되풀이되는 길 (규칙 무늬)
+  LAYOUTS.snake = function () {
+    var top = [], bot = [], x, k = 0;
+    for (x = 70; x < 890; x += 82, k++) { var y = k % 2 ? 140 : 100; top.push({ x: x, y: y }); top.push({ x: Math.min(890, x + 82), y: y }); }
+    k = 0;
+    for (x = 890; x > 70; x -= 82, k++) { var yb = k % 2 ? 428 : 468; bot.push({ x: x, y: yb }); bot.push({ x: Math.max(70, x - 82), y: yb }); }
+    return { paths: [makePath(dense(top.concat(bot), 18))], slots: rowSlots([255, 345], [300, 420, 540, 660]),
+      hero: { x: 178, y: 300 }, bubbles: [{ x: 790, y: 215 }, { x: 790, y: 385 }], extra: { x: 790, y: 300 } };
+  };
+
   // ── 보스 스테이지 길 ──
   // 3 문어 대장: 소용돌이 바다의 큰 타원 길
   LAYOUTS.whirl = function () {

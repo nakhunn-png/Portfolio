@@ -219,12 +219,13 @@ G.UI = (function () {
   function stageOpen(st, noTeacher) {
     if (!st.ready) return false;
     if (!noTeacher && (DEV || A.progress.allOpen || (A.progress.openStages && A.progress.openStages[st.no]))) return true;   // 선생님 모드: 모두 열기 / 스테이지 하나씩
-    for (var n = st.no - 1; n >= 1; n--) { var prev = G.stageByNo(n); if (prev.ready) return !!A.progress.stars[n]; }
+    // 목록 차례로 바로 앞 판 (2026-12-01 3-3 무늬 궁전은 번호가 11이라 번호가 아니라 목록 차례를 본다)
+    for (var n = C.stages.indexOf(st) - 1; n >= 0; n--) { var prev = C.stages[n]; if (prev.ready) return !!A.progress.stars[prev.no]; }
     return true;
   }
   /* 섬 지도: 섬 3개(단원 1·2·3). 섬을 누르면 그 섬의 스테이지를 차례로 한다(일반 → 일반 → 보스).
    * 앞 섬의 보스를 깨면 다음 섬이 열린다. 섬 안에서는 아직 안 깬 첫 스테이지부터 시작한다 */
-  var ISLAND_NAME = { 1: '덧뺄셈 (1)', 2: '덧뺄셈 (2)', 3: '덧뺄셈 (3)' };
+  var ISLAND_NAME = { 1: '덧뺄셈 (1)', 2: '덧뺄셈 (2)', 3: '덧뺄셈 (3) · 규칙' };
   function islandStages(u) { return C.stages.filter(function (st) { return st.unit === u && st.ready; }); }
   function islandOpen(u) { return islandStages(u).some(function (st) { return stageOpen(st); }); }   // 섬 안에 열린 스테이지가 하나라도 있으면
   function islandDone(u) { return islandStages(u).every(function (st) { return !!A.progress.stars[st.no]; }); }
@@ -234,7 +235,7 @@ G.UI = (function () {
   }
   function nextInIsland(no) { var st = G.stageByNo(no), list = islandStages(st.unit), i = list.indexOf(st); return list[i + 1] || null; }
   // 섬 꾸미기 (단원 테마): 섬마다 그림 3개
-  var ISLAND_DECO = { 1: ['🍭', '🌴', '🐙'], 2: ['⛄', '🌵', '🦂'], 3: ['🚀', '🎡', '👑'] };
+  var ISLAND_DECO = { 1: ['🍭', '🌴', '🐙'], 2: ['⛄', '🌵', '🦂'], 3: ['🚀', '🧩', '👑'] };
   function hasTeam() { return !!(A.progress.team && (A.progress.team.slots || []).some(Boolean)); }
   /* 2026-11-26 친구 처음부터 다시 하기: 이어 가는 친구들을 보내고 다음 판부터 새로 뽑는다 (별·도감·해금은 그대로) */
   function resetTeam() {
@@ -318,7 +319,7 @@ G.UI = (function () {
   /* ───────── 영웅 고르기 (18장) ─────────
    * 숨은 영웅 아크메이지는 선생님 모드(처음 화면 「선생님」)에서 켜면 나온다 */
   function heroOpen(id) { return !C.heroes[id].secret || A.progress.secretArch || DEV; }
-  function stageLabel(no) { var st = G.stageByNo(no); return st.tower ? st.name : (st.boss ? '보스' : no) + ' · ' + st.name; }
+  function stageLabel(no) { var st = G.stageByNo(no); return st.tower ? st.name : (st.boss ? '보스' : subLabel(st)) + ' · ' + st.name; }
   // 2단계: 영웅 고르기
   function goHeroSelect(no) {
     A.mode = 'hero'; A.pendingStage = no; A.secretTaps = 0; show('scr-hero');
@@ -436,7 +437,7 @@ G.UI = (function () {
       A.stageStart = performance.now() - A.realBattle * 1000;
     }
     G.Render.drawBackground(A.B.stageNo, A.B);
-    $('prep-stage-no').textContent = $('bt-stage-no').textContent = st.tower ? '탑' : st.boss ? '!' : no;
+    $('prep-stage-no').textContent = $('bt-stage-no').textContent = st.tower ? '탑' : st.boss ? '!' : C.stages.indexOf(st) + 1;
     $('prep-stage-name').textContent = $('bt-stage-name').textContent = st.name;
     var H = C.heroes[A.heroId];
     $('skill-img').src = charURL(A.heroId); $('skill-name').textContent = H.skillName;
@@ -521,7 +522,9 @@ G.UI = (function () {
   function nextProblem(q) {
     var st = G.stageByNo(A.stageNo);
     var types = A.tower ? Ch.towerTypes(A.wavesDone + 1) : st.types;
-    q.p = stageFormat() === 'pickExpr' ? G.MathGen.makePick(types) : G.MathGen.make(types);
+    var pt = types.filter(function (t) { return G.PatternGen.isType(t); }), mt = types.filter(function (t) { return !G.PatternGen.isType(t); });
+    if (pt.length && (!mt.length || Math.random() < pt.length / types.length)) { q.p = G.PatternGen.make(pt); q.tries = 0; q.input = ''; return; }   // 규칙 찾기 (3-3 무늬 궁전): 식 세우기·문장제 없음
+    q.p = stageFormat() === 'pickExpr' ? G.MathGen.makePick(mt) : G.MathGen.make(mt);
     // 식 세우기·문장제 (2026-11-26): 준비·웨이브 사이·마무리 문제에서 난이도마다 정한 비율로 섞는다. 풍선·보스·탑은 빨리 풀어야 해서 뺀다
     var W = A.B && A.B.diff.word, r = Math.random();
     if (W && !A.tower && (q.kind === 'prep' || q.kind === 'wave' || q.kind === 'final' || q.kind === 'boss' || q.kind === 'retry')) {
@@ -547,7 +550,15 @@ G.UI = (function () {
 
   /* 그림 도움 (틀렸을 때). 2026-11-26 그림이 보기·숫자 자판을 넘거나 가리던 것을 고침:
    * 20 이하는 점을 10개씩 줄 맞춰 작게, 20 보다 크면 10 묶음 막대 + 낱개 점으로 짧게 보여 준다 */
+  // 규칙 찾기 도움: 되풀이되는 묶음을 상자로 보여 주거나 규칙 글을 보여 준다
+  function patternHint(p) {
+    var box = el('div', 'hint-box pt-hint');
+    if (p.core && !p.legend) { var c = el('span', 'pt-core'); c.textContent = p.core.join(' '); box.appendChild(c); box.appendChild(el('span', 'pt-hint-t', '이(가) 되풀이돼요.')); }
+    else box.appendChild(el('span', 'pt-hint-t', p.rule));
+    return box;
+  }
   function hintNode(p) {
+    if (p.pattern) return patternHint(p);
     var box = el('div', 'hint-box'), colors = ['a', 'b', 'c'], nums = p.nums || [];
     var big = nums.some(function (n) { return n > 20; }) || p.type === 'C1' || p.type === 'C2';
     function dots(n, cls, crossFrom) {
@@ -616,8 +627,9 @@ G.UI = (function () {
     var D = A.B ? A.B.diff : null;
     if (p.word === 'story') fmt = 'choice';   // 문장제는 스테이지 형식(10칸 그림·세로셈)을 쓰지 않는다
     if (D && D.keypad && fmt === 'choice' && !p.pick) fmt = 'keypad';   // 어려움부터: 답을 직접 쓴다
+    if (p.pattern) fmt = p.numeric && D && D.keypad ? 'keypad' : 'choice';   // 규칙 찾기: 그림 답은 언제나 고르기, 수 답은 어려움부터 직접 쓴다
     // 형식마다 문제 칸 배치를 바꾼다 (css 의 .fmt-…)
-    container.className = container.className.replace(/\s*fmt-\S+/g, '') + ' fmt-' + (p.word ? 'word' + (p.word === 'story' && fmt === 'keypad' ? ' fmt-wordkey' : '') : p.pick ? 'pick' : fmt);
+    container.className = container.className.replace(/\s*fmt-\S+/g, '') + ' fmt-' + (p.pattern ? 'pattern' + (fmt === 'keypad' ? ' fmt-patkey' : '') : p.word ? 'word' + (p.word === 'story' && fmt === 'keypad' ? ' fmt-wordkey' : '') : p.pick ? 'pick' : fmt);
     var head = el('div', 'q-label');
     head.textContent = q.kind === 'final' ? '마무리 문제 · 정답 ' + A.run.correct + ' / ' + minCorrect()
       : q.kind === 'bubble' ? '보너스 문제!' + (A.B && A.B.gimmick === 'dark' ? ' 맞히면 조명이 켜져요' : '')
@@ -634,6 +646,34 @@ G.UI = (function () {
       wb.appendChild(askT);
       if (fmt === 'keypad' && p.word === 'story') { var qin2 = el('div', 'q-ans-line'); qin2.innerHTML = '답: <span class="qin">?</span>'; wb.appendChild(qin2); display = function () { var x = qin2.querySelector('.qin'); x.textContent = q.input || '?'; x.classList.toggle('empty', !q.input); }; }
       container.appendChild(wb);
+    } else if (p.pattern) {   // 규칙 찾기: 줄(또는 수 배열표) + 묻는 글
+      var pb = el('div', 'q-pattern');
+      pb.appendChild(el('div', 'q-ask', p.ask));
+      if (p.grid) {
+        var gr = el('div', 'pt-grid'), Gd = p.grid;
+        for (var gi = 0; gi < Gd.rows * 10; gi++) {
+          var v = Gd.start + gi, cell = el('span', 'pt-gc' + (Gd.marked.indexOf(v) >= 0 ? ' on' : ''), v === Gd.blank ? '?' : String(v));
+          if (v === Gd.blank) cell.classList.add('blank');
+          gr.appendChild(cell);
+        }
+        pb.appendChild(gr);
+      } else {
+        if (p.legend) {
+          pb.classList.add('has-legend');
+          var lg = el('div', 'pt-legend');
+          p.legend.forEach(function (l) { lg.appendChild(el('span', 'pt-leg', l.item + ' → ' + l.num)); });
+          pb.appendChild(lg);
+          var prow = el('div', 'pt-row pics');
+          p.pics.forEach(function (it) { prow.appendChild(el('span', 'pt-cell', it)); });
+          pb.appendChild(prow);
+        }
+        var srow = el('div', 'pt-row' + (p.numeric ? ' nums' : '') + (p.seq.length > 8 ? ' long' : ''));
+        p.seq.forEach(function (it, i) { srow.appendChild(el('span', 'pt-cell' + (i === p.blank ? ' blank' : ''), i === p.blank ? (fmt === 'keypad' ? '' : '?') : String(it))); });
+        pb.appendChild(srow);
+        if (fmt === 'keypad') { var bc = srow.children[p.blank]; bc.classList.add('qin'); display = function () { bc.textContent = q.input || '?'; bc.classList.toggle('empty', !q.input); }; }
+      }
+      if (p.grid && fmt === 'keypad') { var qa = el('div', 'q-ans-line'); qa.innerHTML = '답: <span class="qin">?</span>'; pb.appendChild(qa); display = function () { var x = qa.querySelector('.qin'); x.textContent = q.input || '?'; x.classList.toggle('empty', !q.input); }; }
+      container.appendChild(pb);
     } else if (p.pick) {
       var t0 = el('div', 'q-text small'); t0.innerHTML = '답이 <span class="qm">' + p.answer + '</span>인 식은?'; container.appendChild(t0);
     } else if (fmt === 'column') {
@@ -676,7 +716,7 @@ G.UI = (function () {
         if (node && node.classList.contains('choice')) { node.classList.add('wrong'); node.disabled = true; }
         Col.answer(A.run, false, p.type); q.attempts++; q.tries++;
         if (q.tries === 1) {
-          msg2.className = 'q-msg soft'; msg2.textContent = p.pick ? '괜찮아요! 식을 하나씩 계산해 봐요.' : '괜찮아요! 그림을 보고 다시 해 봐요.';
+          msg2.className = 'q-msg soft'; msg2.textContent = p.pick ? '괜찮아요! 식을 하나씩 계산해 봐요.' : p.pattern ? '괜찮아요! 규칙을 다시 살펴봐요.' : '괜찮아요! 그림을 보고 다시 해 봐요.';
           if (!p.pick) { hintSlot.innerHTML = ''; hintSlot.appendChild(hintNode(p)); container.classList.add('has-hint'); }
           q.input = ''; if (display) display();
         } else {
@@ -715,7 +755,7 @@ G.UI = (function () {
       display();
     } else {
       p.choices.forEach(function (c) {
-        var b = el('button', 'choice', String(c)); if (c === p.answer) b.dataset.right = '1';
+        var b = el('button', 'choice' + (p.pattern && !p.numeric ? ' pic-choice' : ''), String(c)); if (c === p.answer) b.dataset.right = '1';
         b.onclick = function () { submit(c === p.answer, b); }; row.appendChild(b);
       });
     }
@@ -1473,6 +1513,6 @@ G.UI = (function () {
   // 도전 영역 화면 (js/plays.js) 이 함께 쓰는 것
   var helpers = { $: $, el: el, img: img, charURL: charURL, show: show, toast: toast, dialog: dialog, overlay: overlay, closeOverlay: closeOverlay,
     saveAll: saveAll, goTitle: goTitle, goHeroSelect: goHeroSelect, goDiffSelect: goDiffSelect, floatText: floatText, scale: function () { return A.scale; } };
-  return { init: init, state: A, h: helpers, _test: { startStage: startStage, startBattle: startBattle, goPrep: goPrep, finishStage: finishStage, goHeroSelect: goHeroSelect, startBossFight: startBossFight, goDiffSelect: goDiffSelect,
+  return { init: init, state: A, h: helpers, _test: { startStage: startStage, startBattle: startBattle, goPrep: goPrep, finishStage: finishStage, goHeroSelect: goHeroSelect, startBossFight: startBossFight, goDiffSelect: goDiffSelect, renderQuiz: renderQuiz,
     tick: function (sec) { for (var s = 0; s < sec; s += 0.05) update(0.05); } } };
 })();

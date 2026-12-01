@@ -92,7 +92,7 @@ function ladder(label, stages, sim, n) {
     prev = score;
   });
 }
-ladder('일반 스테이지 (1·2·4·5·7·8, 1배속)', [1, 2, 4, 5, 7, 8], simStage, 10);
+ladder('일반 스테이지 (1·2·4·5·7·8·11, 1배속)', [1, 2, 4, 5, 7, 8, 11], simStage, 10);
 ladder('보스 스테이지 (3·6·9, 1배속)', [3, 6, 9], simBoss, 10);
 console.log(fail ? '\n난이도 사다리 검사 실패 ' + fail + '건' : '\n난이도 사다리 검사 모두 통과');
 process.exit(fail ? 1 : 0);

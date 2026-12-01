@@ -92,6 +92,21 @@ G.EnemyArt = (function () {
       g.rect(8, 15, 3, 8, '#e0303a'); g.rect(21, 15, 3, 8, '#e0303a'); g.vline(24, 9, 22, '#8c9298');
       g.rect(12, 24, 3, 6, '#3a6ea8'); g.rect(17, 24, 3, 6, '#3a6ea8'); g.rect(11, 30, 4, 2, '#2a1f2e'); g.rect(17, 30, 4, 2, '#2a1f2e');
     },
+    // ── 11 무늬 궁전 ──
+    blockBot: function (g) {   // 색 블록을 번갈아 쌓은 로봇 (빨·파·빨·파 — 규칙!)
+      var A = '#e8505b', B = '#4a8fe7';
+      g.vline(16, 0, 3, '#8c9298'); g.ellipse(16, 1, 1.6, 1.6, '#ffd23f');
+      g.rect(9, 4, 14, 10, '#f2c94c'); eyes(g, 12, 7, 6); g.hline(13, 19, 11, EYE);
+      g.rect(8, 15, 8, 6, A); g.rect(16, 15, 8, 6, B); g.rect(8, 21, 8, 5, B); g.rect(16, 21, 8, 5, A);
+      g.rect(4, 16, 4, 4, B); g.rect(24, 16, 4, 4, A);
+      g.rect(10, 26, 4, 5, A); g.rect(18, 26, 4, 5, B);
+    },
+    beadBug: function (g) {   // 구슬 꿴 애벌레 (노랑·초록·노랑·초록)
+      var cs = ['#ffd23f', '#7fdc6a'];
+      for (var i = 0; i < 4; i++) g.ellipse(5 + i * 5, 22 - (i % 2) * 2, 3.6, 3.6, cs[i % 2]);
+      g.ellipse(25, 16, 5.5, 5.5, '#ff8fb1'); g.line(23, 11, 21, 6, EYE); g.line(27, 11, 29, 6, EYE);
+      g.px(21, 6, '#ffd23f'); g.px(29, 6, '#ffd23f'); g.px(23, 15, EYE); g.px(27, 15, EYE); g.px(25, 18, '#b8475a');
+    },
     balloonGhost: function (g) {
       g.line(24, 10, 21, 20, '#ffffff'); g.ellipse(25, 6, 4, 5, '#ff5a7a'); g.px(24, 4, '#ffd0dc');
       g.ellipse(14, 17, 9, 9, '#f2eefa'); g.rect(5, 17, 18, 9, '#f2eefa');
@@ -309,6 +324,17 @@ G.MapArt = (function () {
     [[30, 520, 120, 470, 90, 430], [930, 520, 860, 480, 890, 440], [480, 535, 520, 505, 500, 490]].forEach(function (c) { ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(c[2], c[3]); ctx.lineTo(c[4], c[5]); ctx.stroke(); });
     road(ctx, L, '#3c3489', '#7f77dd', '#cecbf6');
     plates(ctx, L, '#afa9ec', '#3c3489');
+  };
+  // 11 무늬 궁전: 두 색 타일이 번갈아 깔린 바닥, 가장자리에 같은 순서로 되풀이되는 깃발 (규칙 무늬)
+  THEMES[11] = function (ctx, L) {
+    for (var y = 0; y < 540; y += 45) for (var x = 0; x < 960; x += 48) { ctx.fillStyle = ((x / 48 + y / 45) % 2) ? '#f6d6f0' : '#e2f0fb'; ctx.fillRect(x, y, 48, 45); }
+    var flags = ['#ff6f91', '#ffd23f', '#7fd3ff'];
+    for (var i = 0; i < 20; i++) {
+      var fx = 24 + i * 48, c = flags[i % 3];
+      [[fx, 34], [fx, 522]].forEach(function (p) { ctx.fillStyle = '#8a5a32'; ctx.fillRect(p[0] - 1, p[1] - 22, 2, 24); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(p[0] + 1, p[1] - 22); ctx.lineTo(p[0] + 15, p[1] - 16); ctx.lineTo(p[0] + 1, p[1] - 10); ctx.fill(); });
+    }
+    road(ctx, L, '#8f5bd0', '#fff6d6', '#f2c94c');
+    plates(ctx, L, '#ffe3f4', '#b85aa0');
   };
   /* 재앙 난이도: 같은 길·받침 위에 어두운 핏빛 하늘을 덮는다 (아주 어려움을 깬 친구만 보는 시크릿 분위기) */
   function disaster(ctx, L) {
