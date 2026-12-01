@@ -102,6 +102,7 @@ G.CONFIG = {
    * hp: 적 체력 배율. 뒤 스테이지일수록 조금씩 세진다. speed: 적 빠르기 배율 (우주 정거장은 길이 아주 길어서 빠르게) */
   /* 2026-12-01 이 번호의 스테이지만 열린 사본을 만들 때 (예: [11] = 규칙 찾기만). null 이면 보통대로 차례로 열림. 선생님 모드 열기는 그대로 된다 */
   onlyStages: null,
+  disasterStage: 9,   // 이 스테이지를 「아주 어려움」 이상으로 깨면 숨은 난이도 「재앙」이 열린다 (보통은 9 냠냠 마왕. 2026-12-01 규칙만 하는 날은 11 무늬 궁전)
   stages: [
     { no: 1, name: '과자 숲',     unit: 1, hp: 0.9, path: 'loop',    enemies: ['jellyBear', 'cookieSoldier'], types: ['A1', 'A2'], format: 'choice', ready: true,
       tip: '처음이에요! 문제를 풀고 친구를 뽑아요.' },

@@ -361,7 +361,7 @@ G.UI = (function () {
       }
       var c;
       if (D.tutorial && G.stageByNo(A.pendingStage).unit !== 1) { c = card('d-tutorial', '튜토리얼', '덧뺄셈 (1) 섬의 과자 숲에서 해요', true); c.onclick = function () { toast('튜토리얼은 덧뺄셈 (1) 섬에서 해요!'); }; }
-      else if (D.hidden && !diffOpen(D.key)) { c = card('d-disaster', '? ? ?', '「아주 어려움」으로 덧뺄셈 (3) 섬을 깨면 열려요', true); c.onclick = function () { toast('아직 잠겨 있어요!'); }; }
+      else if (D.hidden && !diffOpen(D.key)) { c = card('d-disaster', '? ? ?', '「아주 어려움」으로 ' + ISLAND_NAME[G.stageByNo(C.disasterStage || 9).unit] + ' 섬을 깨면 열려요', true); c.onclick = function () { toast('아직 잠겨 있어요!'); }; }
       else {
         var sub = D.tutorial ? (A.progress.tutorialDone ? '✔ 끝냈어요 · 답을 알려 주는 연습 판' : '처음이라면 여기부터! 답을 알려 줘요 · 2분')
           : D.hidden ? '생명 1개 · 식이 2초 뒤 사라져요' : (D.keypad ? '답을 숫자로 써요' + (D.flash ? ' · 식이 ' + D.flash + '초 뒤 가려져요' : '') : '보기에서 답을 골라요');
@@ -1273,7 +1273,7 @@ G.UI = (function () {
       if (A.diffMin !== undefined) di = Math.min(di, A.diffMin);   // 중간에 난이도를 바꿨으면 가장 쉬운 것으로
       A.progress.diffBest = A.progress.diffBest || {};
       A.progress.diffBest[A.stageNo] = Math.max(A.progress.diffBest[A.stageNo] === undefined ? -1 : A.progress.diffBest[A.stageNo], di);
-      if (G.stageByNo(A.stageNo).boss === 'demon' && di >= C.difficulties.map(function (d) { return d.key; }).indexOf('veryhard') && !A.progress.disasterOpen) { A.progress.disasterOpen = true; newlyOpen.push('숨은 난이도 「재앙」'); }
+      if (A.stageNo === (C.disasterStage || 9) && di >= C.difficulties.map(function (d) { return d.key; }).indexOf('veryhard') && !A.progress.disasterOpen) { A.progress.disasterOpen = true; newlyOpen.push('숨은 난이도 「재앙」'); }
       var key = A.stageNo + '_' + curSpeed().name, best = A.progress.best[key];
       if (!best || run.correct > best.correct) A.progress.best[key] = { correct: run.correct, life: A.B.life };
     }
