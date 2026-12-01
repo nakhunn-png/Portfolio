@@ -564,7 +564,10 @@ G.Battle = (function () {
       if (st.crit && Math.random() < st.crit) { dmg *= st.critMul; B.fx.push({ kind: 'crit', x: tp.x, y: tp.y - 40, t: 0, life: 0.5 }); }   // 궁수 치명타
       var sg = isHero ? 'hero' : G.charById(u.id).grade, wk = isHero ? 'gun' : sg === 'normal' ? 'sword' : sg === 'epic' ? 'spear' : 'bow';
       // 그림만: 강화 +1 부터 던지는 무기가 잘 보이게 조금 천천히 날아간다 (피해는 바로 들어가므로 밸런스와 상관없음)
-      B.shots.push({ job: job, grade: sg, x: u.x, y: u.y - 30, tx: tp.x, ty: tp.y - 14, t: 0, life: shopLv(B.shop, wk) >= 2 ? 0.3 : 0.18 });
+      var shot = { job: job, grade: sg, x: u.x, y: u.y - 30, tx: tp.x, ty: tp.y - 14, t: 0, life: shopLv(B.shop, wk) >= 2 ? 0.3 : 0.18 };
+      B.shots.push(shot);
+      // 2026-12-01 따발총: 같은 공격을 바로 뒤에 더 날려 「두두두」 여러 번 쏘는 것처럼 보이게 (사기 1번, 강화마다 1번씩 더). 그림만
+      for (var mg = shopLv(B.shop, 'mgun'), e2 = 1; e2 <= mg; e2++) B.shots.push({ job: shot.job, grade: shot.grade, x: shot.x, y: shot.y, tx: shot.tx, ty: shot.ty, t: -0.06 * e2, life: shot.life, echo: true });
       if (st.splash) {
         B.fx.push({ kind: 'boom', x: tp.x, y: tp.y, t: 0, life: 0.3, r: st.splash });
         B.enemies.forEach(function (e) { if (e.hp <= 0) return; var p = pos(B, e); if (Math.hypot(p.x - tp.x, p.y - tp.y) <= st.splash) damage(B, e, dmg, events); });

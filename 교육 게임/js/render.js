@@ -4,7 +4,31 @@ var G = globalThis.G || (globalThis.G = {});
 G.Render = (function () {
   var bg, fg, bctx, ctx, darkCanvas = null, tintCanvas = null;
   // 2026-12-01 강화한 무기 그림 (이모지를 한 번만 그려 두고 돌려 쓴다)
-  var WEAPON_EMOJI = { sword: '🗡️', spear: '🔱', bow: '🏹', gun: '🔫' }, emojiCache = {};
+  var WEAPON_EMOJI = { sword: '🗡️', spear: '🔱' }, emojiCache = {};
+  // 화살: 나무 살 + 쇠 촉 + 빨간 깃 (size = 전체 길이쯤). 날아가는 쪽(ang)을 본다
+  function drawArrow(x, y, ang, size) {
+    var L = size * 1.25, w = Math.max(2, size / 9);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.lineCap = 'round';
+    ctx.strokeStyle = '#3a2a3f'; ctx.lineWidth = w + 2; ctx.beginPath(); ctx.moveTo(-L / 2, 0); ctx.lineTo(L / 2 - w * 2, 0); ctx.stroke();
+    ctx.strokeStyle = '#a8743f'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(-L / 2, 0); ctx.lineTo(L / 2 - w * 2, 0); ctx.stroke();
+    ctx.fillStyle = '#d9dee3'; ctx.strokeStyle = '#3a2a3f'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(L / 2 + w, 0); ctx.lineTo(L / 2 - w * 3, -w * 2); ctx.lineTo(L / 2 - w * 3, w * 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e8505b';
+    [-1, 1].forEach(function (sg) { ctx.beginPath(); ctx.moveTo(-L / 2 + w * 4, 0); ctx.lineTo(-L / 2, sg * w * 2.2); ctx.lineTo(-L / 2 - w, sg * w * 2.2); ctx.lineTo(-L / 2 + w * 2, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+    ctx.restore();
+  }
+  // 총알: 놋쇠 몸통 + 구리 머리, 뒤로 바람 줄 2개
+  function drawBullet(x, y, ang, size) {
+    var L = size * 0.95, h = size * 0.42;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    [-h * 0.3, h * 0.3].forEach(function (oy) { ctx.beginPath(); ctx.moveTo(-L * 1.2, oy); ctx.lineTo(-L * 0.65, oy); ctx.stroke(); });
+    ctx.strokeStyle = '#3a2a3f'; ctx.lineWidth = 2;
+    ctx.fillStyle = '#e8b53a'; ctx.beginPath(); ctx.rect(-L / 2, -h / 2, L * 0.55, h); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#d0703a'; ctx.beginPath(); ctx.moveTo(L * 0.05, -h / 2); ctx.quadraticCurveTo(L * 0.5, -h / 2, L / 2, 0); ctx.quadraticCurveTo(L * 0.5, h / 2, L * 0.05, h / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(-L / 2 + 3, -h / 2 + 2, L * 0.45, Math.max(2, h * 0.18));
+    ctx.restore();
+  }
   function emojiCanvas(ch, px) {
     var key = ch + px;
     if (!emojiCache[key]) {
@@ -165,30 +189,29 @@ G.Render = (function () {
     }
     // 공격
     // 2026-11-27 상점에서 산 무기가 공격 모양에 보인다: 검·창·활(그 등급 친구)·총(영웅)은 공이 커지고 금빛 테, 따발총은 총구 불꽃과 총알 줄
-    // 2026-12-01 (사용자 요청) 강화 +1 부터는 공 대신 진짜 무기를 던진다: 검·총은 빙글빙글, 창·화살은 날아가는 쪽을 본다. 단계가 오를수록 더 크게
+    // 2026-12-01 (사용자 요청) 강화 +1 부터는 공 대신 진짜 무기: 검(빙글빙글)·창(날아가는 쪽), 활은 화살, 총은 총알. 단계가 오를수록 더 크게. 따발총은 굵기 대신 연사
     var SH = B.shop || {}, mgun = SH.mgun || 0;
     B.shots.forEach(function (s) {
+      if (s.t < 0) return;   // 따발총 연사: 아직 안 쏜 것
       var k = s.t / s.life, x = s.x + (s.tx - s.x) * k, y = s.y + (s.ty - s.y) * k;
       var wkey = s.job === 'hero' ? 'gun' : s.grade === 'normal' ? 'sword' : s.grade === 'epic' ? 'spear' : 'bow', wl = SH[wkey] || 0;
-      var hero = s.job === 'hero', base = s.job === 'mage' || hero ? 8 : 5;
-      if (mgun) {
-        var k0 = Math.max(0, k - 0.45), x0 = s.x + (s.tx - s.x) * k0, y0 = s.y + (s.ty - s.y) * k0;
-        ctx.strokeStyle = 'rgba(255,154,31,.85)'; ctx.lineWidth = 2 + mgun * 1.5; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke();
-        if (k < 0.45) {
-          var mk = 1 - k / 0.45;
-          if (mgun >= 2) drawEmoji('💥', s.x, s.y, (20 + (mgun - 2) * 10) * (0.6 + 0.4 * mk), 0, mk);   // 강화하면 진짜 펑! 불꽃
-          else {
-            var mr = 9 * mk; ctx.fillStyle = 'rgba(255,226,90,' + mk + ')'; ctx.beginPath();
-            for (var q = 0; q < 10; q++) { var qa = q * Math.PI / 5, qr = q % 2 ? mr * 0.45 : mr; ctx.lineTo(s.x + Math.cos(qa) * qr, s.y + Math.sin(qa) * qr); }
-            ctx.closePath(); ctx.fill();
-          }
+      var hero = s.job === 'hero', base = s.job === 'mage' || hero ? 8 : 5, dir = Math.atan2(s.ty - s.y, s.tx - s.x);
+      // 따발총: 쏠 때마다 총구 불꽃 (사기는 노란 별, 강화부터 💥). 굵은 줄 대신 같은 공격이 여러 번 날아간다 (battle.js 의 echo)
+      if (mgun && k < 0.4) {
+        var mk = 1 - k / 0.4;
+        if (mgun >= 2) drawEmoji('💥', s.x, s.y, (18 + (mgun - 2) * 6) * (0.6 + 0.4 * mk), 0, mk);
+        else {
+          var mr = 9 * mk; ctx.fillStyle = 'rgba(255,226,90,' + mk + ')'; ctx.beginPath();
+          for (var q = 0; q < 10; q++) { var qa = q * Math.PI / 5, qr = q % 2 ? mr * 0.45 : mr; ctx.lineTo(s.x + Math.cos(qa) * qr, s.y + Math.sin(qa) * qr); }
+          ctx.closePath(); ctx.fill();
         }
       }
-      if (wl >= 2) {   // 강화 +1·+2·+3: 무기 그림을 던진다
-        var size = (hero ? 30 : 24) + (wl - 2) * 11, dir = Math.atan2(s.ty - s.y, s.tx - s.x);
-        var ang = wkey === 'spear' ? dir + Math.PI / 2 : wkey === 'bow' ? dir + Math.PI / 4 : s.t * 38;
-        ctx.fillStyle = 'rgba(255,210,63,.35)'; ctx.beginPath(); ctx.arc(x, y, size * 0.55, 0, Math.PI * 2); ctx.fill();
-        drawEmoji(WEAPON_EMOJI[wkey], x, y, size, ang, 1);
+      if (wl >= 2) {   // 강화 +1·+2·+3: 검·창은 그 무기, 활은 화살, 총은 총알이 날아간다
+        var size = (hero ? 30 : 24) + (wl - 2) * 11;
+        ctx.fillStyle = 'rgba(255,210,63,.3)'; ctx.beginPath(); ctx.arc(x, y, size * 0.5, 0, Math.PI * 2); ctx.fill();
+        if (wkey === 'bow') drawArrow(x, y, dir, size);
+        else if (wkey === 'gun') drawBullet(x, y, dir, size);
+        else drawEmoji(WEAPON_EMOJI[wkey], x, y, size, wkey === 'spear' ? dir + Math.PI / 2 : s.t * 38, 1);
         return;
       }
       var r = base + (wl ? (hero ? 4 : 2) : 0);   // 사기만 했을 때: 공이 커지고 금빛 테
