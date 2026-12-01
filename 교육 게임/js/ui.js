@@ -219,6 +219,7 @@ G.UI = (function () {
   function stageOpen(st, noTeacher) {
     if (!st.ready) return false;
     if (!noTeacher && (DEV || A.progress.allOpen || (A.progress.openStages && A.progress.openStages[st.no]))) return true;   // 선생님 모드: 모두 열기 / 스테이지 하나씩
+    if (C.onlyStages) return C.onlyStages.indexOf(st.no) >= 0;   // 이 판들만 하는 사본 (config 의 onlyStages)
     // 목록 차례로 바로 앞 판 (2026-12-01 3-3 무늬 궁전은 번호가 11이라 번호가 아니라 목록 차례를 본다)
     for (var n = C.stages.indexOf(st) - 1; n >= 0; n--) { var prev = C.stages[n]; if (prev.ready) return !!A.progress.stars[prev.no]; }
     return true;
@@ -233,7 +234,7 @@ G.UI = (function () {
     var list = islandStages(u).filter(function (st) { return stageOpen(st); }), left = list.filter(function (st) { return !A.progress.stars[st.no]; });
     return (left[0] || list[0]).no;
   }
-  function nextInIsland(no) { var st = G.stageByNo(no), list = islandStages(st.unit), i = list.indexOf(st); return list[i + 1] || null; }
+  function nextInIsland(no) { var st = G.stageByNo(no), list = islandStages(st.unit), i = list.indexOf(st), nx = list[i + 1] || null; return nx && (stageOpen(nx) || !C.onlyStages) ? nx : null; }
   // 섬 꾸미기 (단원 테마): 섬마다 그림 3개
   var ISLAND_DECO = { 1: ['🍭', '🌴', '🐙'], 2: ['⛄', '🌵', '🦂'], 3: ['🚀', '🧩', '👑'] };
   function hasTeam() { return !!(A.progress.team && (A.progress.team.slots || []).some(Boolean)); }
@@ -266,9 +267,9 @@ G.UI = (function () {
       if (open) {
         var stars = islandStages(u).reduce(function (s, st) { return s + (A.progress.stars[st.no] || 0); }, 0), max = islandStages(u).length * 3;
         b.appendChild(el('div', 'is-stars', (done ? '✔ ' : '') + '★ ' + stars + ' / ' + max));
-      } else b.appendChild(el('div', 'is-stars dim', '앞 섬을 깨면 열려요'));
+      } else b.appendChild(el('div', 'is-stars dim', C.onlyStages ? '지금은 잠겨 있어요' : '앞 섬을 깨면 열려요'));
       b.onclick = function () {
-        if (!open) { toast('앞 섬을 먼저 깨요!'); return; }
+        if (!open) { toast(C.onlyStages ? '오늘은 규칙 찾기만 해요!' : '앞 섬을 먼저 깨요!'); return; }
         A.island = u; goDiffSelect(islandStart(u));
       };
       g.appendChild(b);
@@ -1319,7 +1320,7 @@ G.UI = (function () {
       real.onclick = function () { A.settings.diff = C.defaultDifficulty; A.settings.diffChosen = true; saveAll(); A.island = 1; goDiffSelect(islandStart(1)); };
       bs.appendChild(real);
     } else if (nx) { var go = el('button', 'btn big green pulse', '다음: ' + nx.name + ' ▶'); go.onclick = function () { startStage(nx.no, A.heroId, A.diffKey); }; bs.appendChild(go); }
-    else if (win) p.appendChild(el('div', 'legend-open', ISLAND_NAME[G.stageByNo(A.stageNo).unit] + ' 섬을 모두 깼어요!' + (G.stageByNo(A.stageNo).unit < 3 ? ' 다음 섬이 열렸어요.' : '')));
+    else if (win && !C.onlyStages) p.appendChild(el('div', 'legend-open', ISLAND_NAME[G.stageByNo(A.stageNo).unit] + ' 섬을 모두 깼어요!' + (G.stageByNo(A.stageNo).unit < 3 ? ' 다음 섬이 열렸어요.' : '')));
     p.appendChild(bs);
     fitResult(p);
   }
