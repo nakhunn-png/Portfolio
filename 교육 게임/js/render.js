@@ -159,6 +159,11 @@ G.Render = (function () {
         ctx.beginPath(); ctx.ellipse(sl.x, sl.y, 44, 18, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
       });
     }
+    if (B.selSlot >= 0 && B.slots[B.selSlot]) {   // 2026-12-01 눌러서 고른 친구: 노란 고리 (다른 칸을 누르면 옮겨진다)
+      var ss = B.slots[B.selSlot];
+      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 5; ctx.setLineDash([10, 6]); ctx.beginPath(); ctx.ellipse(ss.x, ss.y, 44, 17, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      B.slots.forEach(function (sl, i) { if (i === B.selSlot) return; ctx.strokeStyle = 'rgba(255,210,63,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(sl.x, sl.y, 38, 14, 0, 0, Math.PI * 2); ctx.stroke(); });
+    }
     B.units.forEach(function (u) {
       if (B.drag && B.drag.slot === u.slot) { ctx.globalAlpha = 0.35; G.Pixel.drawSprite(ctx, G.CharArt.sprite(u.id), u.x, u.y + 4, 64, false); ctx.globalAlpha = 1; return; }
       if (u.eaten > 0) {   // 마왕에게 삼켜짐

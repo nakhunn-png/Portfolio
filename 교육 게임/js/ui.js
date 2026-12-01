@@ -818,7 +818,8 @@ G.UI = (function () {
         m.appendChild(el('div', 'ability' + (lg ? ' legend' : pv ? ' passive' : ''), lg ? '🌟' + lg.short : pv ? '✨' + pv.short : C.jobs[ch.job].short));
         var gn = el('div', 'gname', gi.name); gn.style.background = gi.color; m.appendChild(gn);
       } else m.appendChild(el('div', 'empty-slot', '빈 칸'));
-      m.onclick = function () { tapSlot(i); };
+      m.dataset.i = i;
+      m.onclick = function () { if (A.prepDragDone) { A.prepDragDone = false; return; } tapSlot(i); };
       lu.appendChild(m);
     });
     var gc = $('grade-counts'), cnt = Col.countByGrade(A.run); gc.innerHTML = '';
@@ -841,6 +842,30 @@ G.UI = (function () {
     else if (q.kind === 'boss' || q.kind === 'retry') info.innerHTML = '다음: <b class="boss">' + C.boss[A.B.bossType].name + '</b> · ' + curSpeed().name;
     else if (A.tower) { var nf = A.wavesDone + 1; info.innerHTML = '다음: <b>' + nf + '층</b>' + (nf % C.tower.miniEvery === 0 ? ' <b class="boss">작은 보스</b>' : '') + ' · ' + curSpeed().name; }
     else info.innerHTML = '다음: <b>웨이브 ' + (A.wavesDone + 1) + '</b> · ' + curSpeed().name;
+  }
+  /* 2026-12-01 준비 화면에서도 끌어다 놓아 자리를 바꾼다 (전투 화면과 같은 방법). 누르기 두 번도 그대로 된다 */
+  function prepDragInit() {
+    var lu = $('lineup'), d = null;
+    function slotEl(e) { var t = document.elementFromPoint(e.clientX, e.clientY); return t && t.closest ? t.closest('#lineup .mini') : null; }
+    lu.addEventListener('pointerdown', function (e) {
+      var m = e.target.closest && e.target.closest('.mini'); if (!m || A.mode !== 'prep') return;
+      d = { i: +m.dataset.i, x: e.clientX, y: e.clientY, moved: false, pid: e.pointerId };   // 붙잡기(capture)는 실제로 끌기 시작할 때만: 그냥 누르기는 click 이 받아야 한다
+    });
+    lu.addEventListener('pointermove', function (e) {
+      if (!d) return;
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) { d.moved = true; try { lu.setPointerCapture(d.pid); } catch (err) {} var src = lu.children[d.i]; if (src) src.classList.add('dragging'); }
+      if (d.moved) { var over = slotEl(e); Array.prototype.forEach.call(lu.children, function (c) { c.classList.toggle('drop', c === over && +c.dataset.i !== d.i); }); e.preventDefault(); }
+    });
+    function end(e) {
+      if (!d) return; var dd = d; d = null;
+      Array.prototype.forEach.call(lu.children, function (c) { c.classList.remove('dragging', 'drop'); });
+      if (!dd.moved) return;   // 그냥 누른 것은 click 이 처리한다
+      A.prepDragDone = true; setTimeout(function () { A.prepDragDone = false; }, 0);
+      var over = e.type === 'pointerup' ? slotEl(e) : null, j = over ? +over.dataset.i : -1;
+      if (j >= 0 && j !== dd.i && (A.run.slots[dd.i] || A.run.slots[j])) { Col.swapSlots(A.run, dd.i, j); A.selectedSlot = -1; refreshPrep(); }
+    }
+    lu.addEventListener('pointerup', end); lu.addEventListener('pointercancel', end);
+    lu.addEventListener('dragstart', function (e) { e.preventDefault(); });   // 마우스: 그림을 브라우저가 끌어 가지 않게
   }
   function tapSlot(i) {
     if (A.selectedSlot < 0) { A.selectedSlot = i; }
@@ -879,7 +904,7 @@ G.UI = (function () {
     if (results.full) d.appendChild(el('div', 'full-note', '출전 칸과 대기석이 가득 찼어요! 남은 코인은 다음에 써요.'));
     var ok = el('button', 'btn big green', '좋아요'); ok.onclick = function () {
       closeOverlay(); refreshPrep();
-      guide('lineup', '.roster-panel', '출전 칸', '뽑은 친구는 여기에 서서 싸워요. 같은 등급 친구가 모이면 저절로 합쳐져서 더 센 친구가 돼요. 두 칸을 차례로 누르면 자리를 바꿔요.');
+      guide('lineup', '.roster-panel', '출전 칸', '뽑은 친구는 여기에 서서 싸워요. 같은 등급 친구가 모이면 저절로 합쳐져서 더 센 친구가 돼요. 친구를 끌어다 놓거나, 두 칸을 차례로 누르면 자리를 바꿔요. 전투 중에도 똑같이 돼요.');
       guide('fight', '#btn-fight', '전투 시작!', '준비가 끝나면 이 버튼을 눌러요. 전투가 시작돼요!');
     };
     d.appendChild(ok); overlay(d);
@@ -1091,27 +1116,41 @@ G.UI = (function () {
   }
   /* 2026-11-26 전투 중 친구 끌어다 놓기 (마우스는 드래그 앤 드롭, 패드는 손가락으로 끌기).
    * 친구를 누른 채 다른 칸에 놓으면 자리를 바꾼다. 친구가 아닌 곳을 누르면 (보스전에서) 영웅이 움직인다 */
-  function fieldReady() { $('drag-layer').classList.remove('hidden'); if (A.B) A.B.drag = null; }
+  function fieldReady() { $('drag-layer').classList.remove('hidden'); if (A.B) { A.B.drag = null; A.B.selSlot = -1; } }
   function gamePoint(e) { var r = $('game').getBoundingClientRect(); return { x: (e.clientX - r.left) / A.scale, y: (e.clientY - r.top) / A.scale }; }
   function fieldDown(e) {
     if (!A.B || A.mode !== 'battle' || A.paused) return;
     var q = gamePoint(e), i = Bt.slotAt(A.B, q.x, q.y, 52), u = null;
     A.B.units.forEach(function (x) { if (x.slot === i && !(x.eaten > 0)) u = x; });
+    // 2026-12-01 끌기 말고 「누르고 → 다른 칸 누르기」로도 옮긴다 (준비 화면과 같은 방법). 골라 둔 친구가 있으면 빈 칸을 눌러도 옮겨진다
+    if (!u && i >= 0 && A.B.selSlot >= 0) {
+      if (Bt.moveUnit(A.B, A.B.selSlot, i)) { Col.swapSlots(A.run, A.B.selSlot, i); A.selectedSlot = -1; }
+      A.B.selSlot = -1; e.preventDefault(); return;
+    }
     if (u) {
-      A.B.drag = { slot: i, id: u.id, x: q.x, y: q.y, over: i };
+      A.B.drag = { slot: i, id: u.id, x: q.x, y: q.y, over: i, sx: q.x, sy: q.y };
       try { e.target.setPointerCapture(e.pointerId); } catch (err) {}
       e.preventDefault(); return;
     }
     dragHero(e);
   }
   function fieldMove(e) {
-    if (A.B && A.B.drag) { var q = gamePoint(e); A.B.drag.x = q.x; A.B.drag.y = q.y; A.B.drag.over = Bt.slotAt(A.B, q.x, q.y, 75); e.preventDefault(); return; }
+    if (A.B && A.B.drag) { var q = gamePoint(e); if (Math.hypot(q.x - A.B.drag.sx, q.y - A.B.drag.sy) > 12) A.B.drag.moved = true; A.B.drag.x = q.x; A.B.drag.y = q.y; A.B.drag.over = Bt.slotAt(A.B, q.x, q.y, 75); e.preventDefault(); return; }
     dragHero(e);
   }
   function fieldUp() {
     var d = A.B && A.B.drag; if (!d) return;
     A.B.drag = null;
-    if (A.mode !== 'battle' || d.over < 0 || d.over === d.slot) return;
+    if (A.mode !== 'battle') return;
+    if (!d.moved || d.over === d.slot) {   // 끌지 않고 누르기만 함: 고르기 / 골라 둔 친구와 자리 바꾸기
+      var sel = A.B.selSlot;
+      if (sel === d.slot) A.B.selSlot = -1;
+      else if (sel >= 0) { if (Bt.moveUnit(A.B, sel, d.slot)) { Col.swapSlots(A.run, sel, d.slot); A.selectedSlot = -1; } A.B.selSlot = -1; }
+      else A.B.selSlot = d.slot;
+      return;
+    }
+    A.B.selSlot = -1;
+    if (d.over < 0) return;
     if (Bt.moveUnit(A.B, d.slot, d.over)) { Col.swapSlots(A.run, d.slot, d.over); A.selectedSlot = -1; }
   }
   function dragHero(e) {
@@ -1487,6 +1526,7 @@ G.UI = (function () {
     $('target-layer').onclick = targetTap;
     $('btn-diff-next').onclick = function () { goHeroSelect(A.pendingStage); };
     $('btn-hero-go').onclick = function (e) { e.stopPropagation(); startStage(A.settings.diff === 'tutorial' ? 1 : A.pendingStage, A.settings.hero, A.settings.diff); };   // 튜토리얼은 언제나 과자 숲(1-1)
+    prepDragInit();
     $('drag-layer').addEventListener('pointerdown', fieldDown); $('drag-layer').addEventListener('pointermove', fieldMove);
     $('drag-layer').addEventListener('pointerup', fieldUp); $('drag-layer').addEventListener('pointercancel', fieldUp);
     document.addEventListener('click', function (e) {

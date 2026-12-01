@@ -850,3 +850,7 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .math-panel.fmt-patkey .pt-grid { grid-template-columns: repeat(10, minmax(0, 32px)); }
 .math-panel.fmt-patkey .hint-slot, .math-panel.fmt-patkey .q-msg { flex-basis: 100%; }
 .math-panel.fmt-patkey .key.del, .math-panel.fmt-patkey .key.ok { font-size: 15px; white-space: nowrap; padding: 0; }
+/* 2026-12-01 준비 화면 출전 칸 끌어다 놓기 */
+#lineup .mini { touch-action: none; }
+#lineup .mini.dragging { opacity: .45; }
+#lineup .mini.drop { outline: 4px dashed #ffd23f; outline-offset: 2px; }
