@@ -1516,6 +1516,6 @@ G.UI = (function () {
   // 도전 영역 화면 (js/plays.js) 이 함께 쓰는 것
   var helpers = { $: $, el: el, img: img, charURL: charURL, show: show, toast: toast, dialog: dialog, overlay: overlay, closeOverlay: closeOverlay,
     saveAll: saveAll, goTitle: goTitle, goHeroSelect: goHeroSelect, goDiffSelect: goDiffSelect, floatText: floatText, scale: function () { return A.scale; } };
-  return { init: init, state: A, h: helpers, _test: { startStage: startStage, startBattle: startBattle, goPrep: goPrep, finishStage: finishStage, goHeroSelect: goHeroSelect, startBossFight: startBossFight, goDiffSelect: goDiffSelect, renderQuiz: renderQuiz,
+  return { init: init, state: A, h: helpers, _test: { startStage: startStage, startBattle: startBattle, goPrep: goPrep, finishStage: finishStage, goHeroSelect: goHeroSelect, startBossFight: startBossFight, goDiffSelect: goDiffSelect, renderQuiz: renderQuiz, bubbleQuiz: bubbleQuiz,
     tick: function (sec) { for (var s = 0; s < sec; s += 0.05) update(0.05); } } };
 })();

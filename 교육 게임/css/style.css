@@ -836,3 +836,17 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .fmt-patkey .q-msg { order: 5; }
 .fmt-patkey .q-tip, .fmt-patkey .tut-answer-tip { order: 6; flex-basis: 100%; text-align: center; }
 .fmt-patkey .key.del, .fmt-patkey .key.ok { font-size: 16px; }
+/* 2026-12-01 점검: 자판 옆 그림·수 줄이 길면(10칸) 자판이 아래로 밀려 칸 밖으로 나가던 것.
+ * 줄은 남는 폭에 맞춰 칸이 줄어들고, 자판은 언제나 오른쪽 한 자리 (줄바꿈 없음) */
+.math-panel.fmt-patkey { flex-wrap: wrap; }
+.math-panel.fmt-patkey .q-pattern { flex: 1 1 0; max-width: none; }
+.math-panel.fmt-patkey .keypad { flex: 0 0 auto; grid-template-columns: repeat(4, 54px); gap: 5px; }
+.math-panel.fmt-patkey .key { height: 44px; }
+.math-panel.fmt-patkey .pt-row { width: 100%; gap: 4px; }
+.math-panel.fmt-patkey .pt-row .pt-cell { flex: 1 1 0; width: auto; max-width: 46px; min-width: 0; height: 42px; font-size: 22px; }
+.math-panel.fmt-patkey .pt-row.pics .pt-cell { height: 34px; font-size: 20px; }
+.math-panel.fmt-patkey .pt-legend { font-size: 18px; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.math-panel.fmt-patkey .q-ask { font-size: 18px; }
+.math-panel.fmt-patkey .pt-grid { grid-template-columns: repeat(10, minmax(0, 32px)); }
+.math-panel.fmt-patkey .hint-slot, .math-panel.fmt-patkey .q-msg { flex-basis: 100%; }
+.math-panel.fmt-patkey .key.del, .math-panel.fmt-patkey .key.ok { font-size: 15px; white-space: nowrap; padding: 0; }

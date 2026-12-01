@@ -3,6 +3,21 @@ var G = globalThis.G || (globalThis.G = {});
 
 G.Render = (function () {
   var bg, fg, bctx, ctx, darkCanvas = null, tintCanvas = null;
+  // 2026-12-01 강화한 무기 그림 (이모지를 한 번만 그려 두고 돌려 쓴다)
+  var WEAPON_EMOJI = { sword: '🗡️', spear: '🔱', bow: '🏹', gun: '🔫' }, emojiCache = {};
+  function emojiCanvas(ch, px) {
+    var key = ch + px;
+    if (!emojiCache[key]) {
+      var c = document.createElement('canvas'), n = Math.ceil(px * 1.4); c.width = c.height = n;
+      var g = c.getContext('2d'); g.font = px + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(ch, n / 2, n / 2 + px * 0.06); emojiCache[key] = c;
+    }
+    return emojiCache[key];
+  }
+  function drawEmoji(ch, x, y, size, ang, alpha) {
+    var c = emojiCanvas(ch, Math.round(size));
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); if (ang) ctx.rotate(ang); ctx.drawImage(c, -c.width / 2, -c.height / 2); ctx.restore();
+  }
   var SHOT_COLOR = { sword: '#ffffff', archer: '#8a5a32', mage: '#7fe3ff', knight: '#c9a05a', chef: '#ffd23f', ice: '#bdf3ff', hero: '#ffe27a' };
 
   function init() {
@@ -150,24 +165,36 @@ G.Render = (function () {
     }
     // 공격
     // 2026-11-27 상점에서 산 무기가 공격 모양에 보인다: 검·창·활(그 등급 친구)·총(영웅)은 공이 커지고 금빛 테, 따발총은 총구 불꽃과 총알 줄
+    // 2026-12-01 (사용자 요청) 강화 +1 부터는 공 대신 진짜 무기를 던진다: 검·총은 빙글빙글, 창·화살은 날아가는 쪽을 본다. 단계가 오를수록 더 크게
     var SH = B.shop || {}, mgun = SH.mgun || 0;
     B.shots.forEach(function (s) {
       var k = s.t / s.life, x = s.x + (s.tx - s.x) * k, y = s.y + (s.ty - s.y) * k;
       var wkey = s.job === 'hero' ? 'gun' : s.grade === 'normal' ? 'sword' : s.grade === 'epic' ? 'spear' : 'bow', wl = SH[wkey] || 0;
-      var r = (s.job === 'mage' || s.job === 'hero' ? 8 : 5) + (wl ? (s.job === 'hero' ? 2 + wl * 1.5 : 1 + wl) : 0);
+      var hero = s.job === 'hero', base = s.job === 'mage' || hero ? 8 : 5;
       if (mgun) {
         var k0 = Math.max(0, k - 0.45), x0 = s.x + (s.tx - s.x) * k0, y0 = s.y + (s.ty - s.y) * k0;
-        ctx.strokeStyle = 'rgba(255,154,31,.85)'; ctx.lineWidth = 2 + mgun; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,154,31,.85)'; ctx.lineWidth = 2 + mgun * 1.5; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke();
         if (k < 0.45) {
-          var mk = 1 - k / 0.45, mr = (7 + mgun * 2) * mk;
-          ctx.fillStyle = 'rgba(255,226,90,' + mk + ')'; ctx.beginPath();
-          for (var q = 0; q < 10; q++) { var qa = q * Math.PI / 5, qr = q % 2 ? mr * 0.45 : mr; ctx.lineTo(s.x + Math.cos(qa) * qr, s.y + Math.sin(qa) * qr); }
-          ctx.closePath(); ctx.fill();
+          var mk = 1 - k / 0.45;
+          if (mgun >= 2) drawEmoji('💥', s.x, s.y, (20 + (mgun - 2) * 10) * (0.6 + 0.4 * mk), 0, mk);   // 강화하면 진짜 펑! 불꽃
+          else {
+            var mr = 9 * mk; ctx.fillStyle = 'rgba(255,226,90,' + mk + ')'; ctx.beginPath();
+            for (var q = 0; q < 10; q++) { var qa = q * Math.PI / 5, qr = q % 2 ? mr * 0.45 : mr; ctx.lineTo(s.x + Math.cos(qa) * qr, s.y + Math.sin(qa) * qr); }
+            ctx.closePath(); ctx.fill();
+          }
         }
       }
+      if (wl >= 2) {   // 강화 +1·+2·+3: 무기 그림을 던진다
+        var size = (hero ? 30 : 24) + (wl - 2) * 11, dir = Math.atan2(s.ty - s.y, s.tx - s.x);
+        var ang = wkey === 'spear' ? dir + Math.PI / 2 : wkey === 'bow' ? dir + Math.PI / 4 : s.t * 38;
+        ctx.fillStyle = 'rgba(255,210,63,.35)'; ctx.beginPath(); ctx.arc(x, y, size * 0.55, 0, Math.PI * 2); ctx.fill();
+        drawEmoji(WEAPON_EMOJI[wkey], x, y, size, ang, 1);
+        return;
+      }
+      var r = base + (wl ? (hero ? 4 : 2) : 0);   // 사기만 했을 때: 공이 커지고 금빛 테
       ctx.fillStyle = SHOT_COLOR[s.job] || '#fff'; ctx.strokeStyle = '#3a2a3f'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      if (wl) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1 + wl; ctx.beginPath(); ctx.arc(x, y, r + 2 + wl, 0, Math.PI * 2); ctx.stroke(); }
+      if (wl) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2); ctx.stroke(); }
     });
     // 효과
     B.fx.forEach(function (f) {
