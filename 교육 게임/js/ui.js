@@ -140,7 +140,7 @@ G.UI = (function () {
    * 저장: progress.openStages {스테이지 번호: true}, teacherSpeeds {speed2·speed25·speed3: true}, secretArch, disasterOpen, challengeOpen.
    * 히든 캐릭터는 도감(book.found)에 바로 넣고 뺀다. 예전 allOpen(모두 열기)·teacher3x(3배속)도 그대로 읽는다 */
   function teacherSpeed(key) { var P = A.progress; return !!((P.teacherSpeeds && P.teacherSpeeds[key]) || (key === 'speed3' && P.teacher3x)); }
-  function subLabel(st) { var list = islandStages(st.unit); return st.unit + '-' + (list.indexOf(st) + 1); }
+  function subLabel(st) { var list = islandStages(st.unit); return (ISLAND_ORDER.indexOf(st.unit) + 1) + '-' + (list.indexOf(st) + 1); }
   function openTeacher() {
     var P = A.progress;
     var d = el('div', 'dialog teacher-dialog');
@@ -166,7 +166,7 @@ G.UI = (function () {
     var all = [];
     // 스테이지 (섬마다 한 줄)
     var stageChips = [{ label: '모두 열기', get: function () { return !!P.allOpen; }, set: function (v) { P.allOpen = v; } }];
-    [1, 2, 3].forEach(function (u) {
+    ISLAND_ORDER.forEach(function (u) {
       islandStages(u).forEach(function (st) {
         stageChips.push({ label: subLabel(st) + ' ' + st.name,
           get: function () { return !!(P.openStages && P.openStages[st.no]); },
@@ -226,7 +226,9 @@ G.UI = (function () {
   }
   /* 섬 지도: 섬 3개(단원 1·2·3). 섬을 누르면 그 섬의 스테이지를 차례로 한다(일반 → 일반 → 보스).
    * 앞 섬의 보스를 깨면 다음 섬이 열린다. 섬 안에서는 아직 안 깬 첫 스테이지부터 시작한다 */
-  var ISLAND_NAME = { 1: '덧뺄셈 (1)', 2: '덧뺄셈 (2)', 3: '덧뺄셈 (3) · 규칙' };
+  // 2026-12-01 섬 4개: 덧뺄셈 (1) → 덧뺄셈 (2) → 규칙 → 덧뺄셈 (3). 섬 번호(unit)는 그대로 두고 규칙 섬만 4, 보이는 차례는 ISLAND_ORDER
+  var ISLAND_ORDER = [1, 2, 4, 3];
+  var ISLAND_NAME = { 1: '덧뺄셈 (1)', 2: '덧뺄셈 (2)', 4: '규칙', 3: '덧뺄셈 (3)' };
   function islandStages(u) { return C.stages.filter(function (st) { return st.unit === u && st.ready; }); }
   function islandOpen(u) { return islandStages(u).some(function (st) { return stageOpen(st); }); }   // 섬 안에 열린 스테이지가 하나라도 있으면
   function islandDone(u) { return islandStages(u).every(function (st) { return !!A.progress.stars[st.no]; }); }
@@ -236,7 +238,7 @@ G.UI = (function () {
   }
   function nextInIsland(no) { var st = G.stageByNo(no), list = islandStages(st.unit), i = list.indexOf(st), nx = list[i + 1] || null; return nx && (stageOpen(nx) || !C.onlyStages) ? nx : null; }
   // 섬 꾸미기 (단원 테마): 섬마다 그림 3개
-  var ISLAND_DECO = { 1: ['🍭', '🌴', '🐙'], 2: ['⛄', '🌵', '🦂'], 3: ['🚀', '🧩', '👑'] };
+  var ISLAND_DECO = { 1: ['🍭', '🌴', '🐙'], 2: ['⛄', '🌵', '🦂'], 4: ['🧩', '🎨', '🔷'], 3: ['🚀', '🎡', '👑'] };
   function hasTeam() { return !!(A.progress.team && (A.progress.team.slots || []).some(Boolean)); }
   /* 2026-11-26 친구 처음부터 다시 하기: 이어 가는 친구들을 보내고 다음 판부터 새로 뽑는다 (별·도감·해금은 그대로) */
   function resetTeam() {
@@ -251,7 +253,7 @@ G.UI = (function () {
     $('btn-team-reset').classList.toggle('hidden', !hasTeam());
     var g = $('map-grid'); g.innerHTML = '';
     var firstOpen = null;
-    [1, 2, 3].forEach(function (u) {
+    ISLAND_ORDER.forEach(function (u) {
       var open = islandOpen(u), done = islandDone(u);
       if (open && !done && firstOpen === null) firstOpen = u;
       var b = el('button', 'island i' + u + (open ? '' : ' locked') + (done ? ' done' : ''));
@@ -274,7 +276,7 @@ G.UI = (function () {
       };
       g.appendChild(b);
     });
-    if (firstOpen !== null) { var f = g.children[firstOpen - 1]; f.classList.add('glow'); f.querySelector('.is-art').appendChild(el('div', 'is-badge', '여기부터!')); }
+    if (firstOpen !== null) { var f = g.children[ISLAND_ORDER.indexOf(firstOpen)]; f.classList.add('glow'); f.querySelector('.is-art').appendChild(el('div', 'is-badge', '여기부터!')); }
   }
 
   function challengeOpen() { return DEV || !!A.progress.challengeOpen || !!A.progress.stars[C.challengeUnlock]; }
@@ -1320,7 +1322,7 @@ G.UI = (function () {
       real.onclick = function () { A.settings.diff = C.defaultDifficulty; A.settings.diffChosen = true; saveAll(); A.island = 1; goDiffSelect(islandStart(1)); };
       bs.appendChild(real);
     } else if (nx) { var go = el('button', 'btn big green pulse', '다음: ' + nx.name + ' ▶'); go.onclick = function () { startStage(nx.no, A.heroId, A.diffKey); }; bs.appendChild(go); }
-    else if (win && !C.onlyStages) p.appendChild(el('div', 'legend-open', ISLAND_NAME[G.stageByNo(A.stageNo).unit] + ' 섬을 모두 깼어요!' + (G.stageByNo(A.stageNo).unit < 3 ? ' 다음 섬이 열렸어요.' : '')));
+    else if (win && !C.onlyStages) p.appendChild(el('div', 'legend-open', ISLAND_NAME[G.stageByNo(A.stageNo).unit] + ' 섬을 모두 깼어요!' + (ISLAND_ORDER.indexOf(G.stageByNo(A.stageNo).unit) < ISLAND_ORDER.length - 1 ? ' 다음 섬이 열렸어요.' : '')));
     p.appendChild(bs);
     fitResult(p);
   }

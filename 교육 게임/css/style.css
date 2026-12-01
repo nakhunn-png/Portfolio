@@ -549,15 +549,17 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 
 /* ───── 섬 지도 (2026-11-26 다시: 섬만 깔끔하게) ───── */
 #scr-map { background: linear-gradient(#8fd8f5, #4aa8dc 60%, #3a92c8); }
-.map-grid.islands { top: 92px; bottom: 54px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr; gap: 20px; }
+.map-grid.islands { top: 92px; bottom: 54px; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; gap: 20px; }
 .island { position: relative; font-family: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 .is-art { position: relative; width: 250px; height: 210px; animation: isl-bob 4.5s ease-in-out infinite; }
-.island.i2 .is-art { animation-delay: -1.5s; } .island.i3 .is-art { animation-delay: -3s; }
+.island.i2 .is-art { animation-delay: -1.5s; } .island.i3 .is-art { animation-delay: -3s; } .island.i4 .is-art { animation-delay: -2.2s; }
+.islands .is-art { zoom: .84; }
+.islands .is-name { font-size: 30px; }
 @keyframes isl-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 .is-water { position: absolute; left: 4px; right: 4px; bottom: 6px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.28); }
 .is-sand { position: absolute; left: 22px; right: 22px; bottom: 18px; height: 70px; border-radius: 50%; background: #f8e6b0; box-shadow: inset 0 -8px 0 #e8cf8a; }
 .is-land { position: absolute; left: 42px; right: 42px; bottom: 44px; height: 130px; border-radius: 46% 54% 42% 58% / 58% 52% 48% 42%; box-shadow: inset 0 -12px 0 rgba(0,0,0,.12); }
-.i1 .is-land { background: #8fd66a; } .i2 .is-land { background: #eef6ff; } .i3 .is-land { background: #8a7fe0; }
+.i1 .is-land { background: #8fd66a; } .i2 .is-land { background: #eef6ff; } .i3 .is-land { background: #8a7fe0; } .i4 .is-land { background: #ffb3d1; }
 .is-deco { position: absolute; font-size: 44px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.15)); }
 .is-deco.d0 { left: 14px; top: 18px; } .is-deco.d1 { right: 14px; top: 8px; font-size: 50px; } .is-deco.d2 { left: 50%; top: 58px; transform: translateX(-50%); font-size: 40px; }
 .island.locked .is-land, .island.locked .is-sand { filter: grayscale(1) brightness(.85); }

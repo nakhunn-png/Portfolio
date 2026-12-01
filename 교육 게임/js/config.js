@@ -96,7 +96,7 @@ G.CONFIG = {
   /* 튜토리얼은 2분 안에 끝난다 (2026-11-26): 문제 수·웨이브 수·웨이브 길이를 줄이고, 답을 알려 준다 */
   tutorialQuick: { prep: 3, betweenWaves: 1, waves: 2, minionWaves: 1, minCorrect: 4, waveMul: 0.45 },
 
-  /* 7. 스테이지 10개 (덧뺄셈 (3) 섬은 4개: 7·8·11·9)
+  /* 7. 스테이지 10개 (섬 4개: 덧뺄셈 (1) 1·2·3 / 덧뺄셈 (2) 4·5·6 / 규칙 11 / 덧뺄셈 (3) 7·8·9)
    * gimmick: bubble(거품 적) / blizzard(눈보라) / storm(모래폭풍·갈림길) / dark(어둠·조명)
    * 2026-11-26 적이 사라지지 않고 계속 돌고 중간 보스가 생겨서 일반 스테이지 hp 를 약 10% 낮춤 (1.15·1.55·1.22·1.3·1.3·0.95 → 0.9(과자 숲, 2026-11-26 두 번 더 낮춤: 첫 판이 48~70%로 흔들림)·1.7·1.1·1.17·1.1·0.78. 바닷속은 복어가 빠르고 약해져서 오히려 올림)
    * hp: 적 체력 배율. 뒤 스테이지일수록 조금씩 세진다. speed: 적 빠르기 배율 (우주 정거장은 길이 아주 길어서 빠르게) */
@@ -115,14 +115,14 @@ G.CONFIG = {
       tip: '모래폭풍이 불면 적이 다른 길로 가요. 양쪽에 친구를 세워요!' },
     { no: 6, name: '전갈 왕',     unit: 2, hp: 1.7, minionHp: 1.2, path: 'arena',   boss: 'scorpion', enemies: ['babyScorpion', 'mole'], types: ['B1', 'B3'], format: 'choice', ready: true,
       tip: '보스가 나오면 영웅을 끌어서 빨간 원을 피해요!' },
+    /* 2026-12-01 「규칙」 섬(섬 3번째, unit 4): 1학년 2학기 「규칙 찾기」 단원. 번호 10은 도전의 탑이라 11. 열리는 차례는 이 목록 차례(전갈 왕 → 무늬 궁전 → 우주 정거장)
+     * pattern: 규칙 찾기 문제(js/patterngen.js)만 낸다(식 세우기·문장제 없음). 길 snake: 같은 모양 톱니가 되풀이되는 길 */
+    { no: 11, name: '무늬 궁전', unit: 4, hp: 1.2, speed: 1.2, path: 'snake', pattern: true, enemies: ['blockBot', 'beadBug'], types: ['P1', 'P2', 'P3', 'P4', 'P5'], format: 'pattern', ready: true,
+      tip: '규칙을 찾아요! 무엇이 되풀이되는지, 몇씩 커지는지 살펴봐요.' },
     { no: 7, name: '우주 정거장', unit: 3, hp: 1.1, speed: 1.5, path: 'rings',   enemies: ['alien', 'meteorRock'], types: ['C1'], format: 'column', ready: true,
       tip: '적이 바깥 고리를 돈 뒤 안쪽 고리로 갈아타요.' },
     { no: 8, name: '밤 놀이공원', unit: 3, hp: 0.78, path: 'coaster', enemies: ['toySoldier', 'balloonGhost'], types: ['C2'], format: 'pickExpr', ready: true, gimmick: 'dark',
       tip: '깜깜해서 친구들이 가까운 적만 봐요. 보너스 문제를 맞히면 조명이 켜져요!' },
-    /* 2026-12-01 덧뺄셈 (3) 섬 4번째 판: 「규칙 찾기」 단원. 번호 10은 도전의 탑이라 11. 섬 안 차례는 이 목록 차례(3-3), 마왕이 3-4
-     * pattern: 규칙 찾기 문제(js/patterngen.js)만 낸다(식 세우기·문장제 없음). 길 snake: 같은 모양 고리가 되풀이되는 뱀 길 */
-    { no: 11, name: '무늬 궁전', unit: 3, hp: 1.2, speed: 1.2, path: 'snake', pattern: true, enemies: ['blockBot', 'beadBug'], types: ['P1', 'P2', 'P3', 'P4', 'P5'], format: 'pattern', ready: true,
-      tip: '규칙을 찾아요! 무엇이 되풀이되는지, 몇씩 커지는지 살펴봐요.' },
     { no: 9, name: '냠냠 마왕',   unit: 3, hp: 2.0, minionHp: 1.25, path: 'star',    boss: 'demon', enemies: ['imp', 'toySoldier'], types: ['A5', 'B1', 'B3', 'C1', 'C2'], format: 'choice', ready: true,
       tip: '마왕은 세 번 변신해요. 마지막에는 5문제를 연속으로 맞혀 마지막 일격!' }
   ],

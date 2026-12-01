@@ -35,7 +35,7 @@
   - **2026-11-27 히든 뽑기**: 도전 과제로 해금한 히든은 뽑기에도 나온다. 히든 0.5%(`grades` 의 `drawRate`, 노말 67→66.5), 해금한 히든 가운데 골고루(`Col.hiddenUnlocked`). 히든 힘 `mult` 6 → **7.7**(레전더리 7보다 조금 세다)
   - **2026-11-27 산 무기가 전투에 보임**: 전투 화면 아래 「정답」 옆에 산 무기 아이콘·강화 단계(`#bt-shop`, `refreshShopTag`, 안 샀으면 숨김). 공격 모양(`render.js` 의 shots): 검·창·활(그 등급 친구)·총(영웅)을 사면 공이 커지고 금빛 테, 따발총은 총구 불꽃·주황 총알 줄. 단계가 오를수록 더 크고 굵다. 총알에 `grade` 를 붙였다(`battle.js`)
   - **2026-11-27 긴급 수정**: 보너스 문제(물음표 풍선) 창이 떠 있어도 **전투는 멈추지 않는다**(`bubbleQuiz` 에서 `A.paused` 를 안 씀, 창은 `A.bubbleDlg`). 창이 열린 동안 새 풍선은 안 나오고, 웨이브가 끝나면 `clearBubbles` 가 창도 닫는다
-  - **2026-12-01 덧뺄셈 (3) 섬 4판 + 규칙 찾기**: 섬 3 = 「덧뺄셈 (3) · 규칙」, 3-1 우주 → 3-2 놀이공원 → **3-3 무늬 궁전**(스테이지 번호 11, `pattern: true`, 길 `snake`, 적 `blockBot`·`beadBug`, `hp 1.2`·`speed 1.2`) → 3-4 마왕. 섬 안 차례·열림은 `CONFIG.stages` **목록 차례**(번호 아님). 문제는 새 파일 `js/patterngen.js`(P1~P5, `G.PatternGen`), `ui.js` 의 `nextProblem`(P 유형이면 PatternGen)·`renderQuiz`(`.q-pattern`, 수 배열표 `.pt-grid`)·`patternHint`. 그림 답은 언제나 보기, 수 답은 어려움부터 자판(`fmt-patkey`). 검사는 `check-math.js` 끝 「규칙 찾기」. 교과서(사용자 F 드라이브)는 아직 못 봄 — 다음에 컴퓨터에서 열어 문제 상황 맞추기
+  - **2026-12-01 섬 4개 + 규칙 찾기**(사용자 정정: 섬을 3개 → 4개로): 덧뺄셈 (1) → 덧뺄셈 (2) → **규칙** → 덧뺄셈 (3). 규칙 섬은 `unit: 4`, 보이는 차례는 `ui.js` 의 `ISLAND_ORDER = [1, 2, 4, 3]`(섬 라벨 `subLabel` 도 이 차례: 규칙 섬 3-1, 덧뺄셈 (3) 4-1~4-3). 지금 규칙 섬에는 **3-1 무늬 궁전 한 판뿐**(스테이지 번호 11, `pattern: true`, 길 `snake`, 적 `blockBot`·`beadBug`, `hp 1.2`·`speed 1.2`). 열리는 차례는 `CONFIG.stages` **목록 차례**(전갈 왕 → 무늬 궁전 → 우주 정거장). 문제는 `js/patterngen.js`(P1~P5, `G.PatternGen`), `ui.js` 의 `nextProblem`·`renderQuiz`(`.q-pattern`, 수 배열표 `.pt-grid`)·`patternHint`. 그림 답은 언제나 보기, 수 답은 어려움부터 자판(`fmt-patkey`). 검사는 `check-math.js` 끝 「규칙 찾기」. 교과서(사용자 F 드라이브)는 아직 못 봄
   - 모든 난이도: 보너스 풍선 2초, 능력 조준 중에도 전투가 흐름, 「모두 뽑기」→「전투 시작」 버튼이 반짝이며 유도
 - **게임 전체 시간 어림 60~75분**(PRD 16장 끝). 사용자 기준 40~80분.
 
@@ -52,9 +52,9 @@ python -m http.server 8767
 - `http://localhost:8767` — 보통 플레이 / `?dev=1` — 모든 섬·배속·숨은 영웅·재앙·도전 영역 열림
 - 바로 해 볼 링크(시험판, 모든 것 열림): https://claude.ai/artifact/XeuQbw2hPCjDBZLQB79cVJ — 코드를 바꾸면 Claude 가 같은 주소로 다시 올린다(`index.html` 에서 doctype·head 를 뺀 사본 + `DEV = true`)
 - **학생용 링크**(처음부터 차례로 열림, QR 로 나눠 줌): https://claude.ai/artifact/VHZRNEKY3RhYGE5KW4VDyG — 같은 사본에 `DEV = false`. 코드를 바꾸면 **두 링크 모두** 같은 주소로 다시 올린다. 학생이 열려면 Share 에서 「링크가 있는 모든 사람」을 켜야 한다
-- **규칙 찾기만 하는 링크**(2026-12-01, 3-3 무늬 궁전만 열림, 덧뺄셈 섬은 잠김): https://claude.ai/artifact/HRTox1NjbyEnLfFM5WLVEN — 학생용 사본에 `config.js` 의 `onlyStages: [11]`. 처음 만들 때 비공개라 학생에게 주려면 Share 에서 「링크가 있는 모든 사람」을 켠다. 코드를 바꾸면 이 링크도 같이 다시 올린다
+- **규칙 찾기만 하는 링크**(2026-12-01, 규칙 섬 무늬 궁전만 열림, 덧뺄셈 섬은 잠김): https://claude.ai/artifact/HRTox1NjbyEnLfFM5WLVEN — 학생용 사본에 `config.js` 의 `onlyStages: [11]`. 처음 만들 때 비공개라 학생에게 주려면 Share 에서 「링크가 있는 모든 사람」을 켠다. 코드를 바꾸면 이 링크도 같이 다시 올린다
 - 저장은 localStorage(`냠냠2_도감`, `냠냠2_진행`, `냠냠2_설정`). localhost 와 127.0.0.1 은 저장이 따로 → 시험은 `127.0.0.1:8767`
-- 파일을 바꾸면 `index.html` 의 `?v=` 번호를 올린다(브라우저 캐시). 지금 `2026120101`
+- 파일을 바꾸면 `index.html` 의 `?v=` 번호를 올린다(브라우저 캐시). 지금 `2026120102`
 
 ## 파일
 
