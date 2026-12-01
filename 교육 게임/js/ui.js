@@ -34,6 +34,7 @@ G.UI = (function () {
   function clearResume() { try { localStorage.removeItem(RESUME_KEY); } catch (e) { } }
   function getResume() {
     var r = load(RESUME_KEY, null);
+    if (r && C.onlyStages && !DEV && C.onlyStages.indexOf(r.stageNo) < 0) return null;   // 정한 판만 하는 날: 다른 판은 이어 하기도 막는다
     return r && r.v === 1 && r.run && r.B && G.stageByNo(r.stageNo) && C.heroes[r.heroId] && G.difficultyByKey(r.diffKey) ? r : null;
   }
   function resumeLabel(r) {
@@ -279,7 +280,10 @@ G.UI = (function () {
     if (firstOpen !== null) { var f = g.children[ISLAND_ORDER.indexOf(firstOpen)]; f.classList.add('glow'); f.querySelector('.is-art').appendChild(el('div', 'is-badge', '여기부터!')); }
   }
 
-  function challengeOpen() { return DEV || !!A.progress.challengeOpen || !!A.progress.stars[C.challengeUnlock]; }
+  function challengeOpen() {
+    if (C.onlyStages && !DEV) return !!A.progress.challengeOpen;   // 정한 판만 하는 날: 도전 영역(탑·놀이)도 닫는다 (선생님 모드로만 열림)
+    return DEV || !!A.progress.challengeOpen || !!A.progress.stars[C.challengeUnlock];
+  }
 
   /* ───────── 배속 (9장) ───────── */
   // 2026-11-27 2배속부터는 상점에서 산 것만 (shop 키). 선생님 모드로 3배속을 열 수도 있다
@@ -1463,7 +1467,7 @@ G.UI = (function () {
     $('btn-resume').onclick = resumeStage;
     $('btn-book').onclick = function () { openBook('title'); };
     $('btn-challenge').onclick = function () {
-      if (challengeOpen()) G.Plays.open(); else toast('스테이지 ' + C.challengeUnlock + ' 「' + G.stageByNo(C.challengeUnlock).name + '」을 깨면 열려요!');
+      if (challengeOpen()) G.Plays.open(); else if (C.onlyStages) toast('오늘은 규칙 찾기만 해요!'); else toast('스테이지 ' + C.challengeUnlock + ' 「' + G.stageByNo(C.challengeUnlock).name + '」을 깨면 열려요!');
     };
     $('btn-music').onclick = toggleMusic; refreshMusic();
     $('btn-team-reset').onclick = resetTeam;
