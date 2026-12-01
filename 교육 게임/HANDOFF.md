@@ -2,6 +2,28 @@
 
 초등 1학년 2학기 덧셈·뺄셈(2·4·6단원) + 규칙 찾기(5단원) 뺑뺑이 디펜스. 기획과 결정 기록은 [PRD.md](PRD.md), 진행 기록은 PRD 16장(맨 끝이 가장 최근). **이 문서는 작업할 때마다 고쳐 쓴다**(사용자 요청).
 
+## ⚠️ 다음 작업을 시작하면 가장 먼저 (사용자 요청, 2026-12-01)
+
+**학생용 링크를 「1 → 2 → 3 → 4섬 차례로 깨는 판」으로 되돌린다.** 2026-12-01 수업 때문에 학생용 링크는 지금 「규칙 섬만」 잠금판이다.
+
+| 섬 | 이름 | 판 (목록 차례) |
+|---|---|---|
+| 1 | 덧뺄셈 (1) | 1-1 과자 숲 → 1-2 바닷속 → 1-3 문어 대장 |
+| 2 | 덧뺄셈 (2) | 2-1 눈나라 → 2-2 사막 → 2-3 전갈 왕 |
+| 3 | 규칙 | 3-1 무늬 궁전 (스테이지 번호 11) |
+| 4 | 덧뺄셈 (3) | 4-1 우주 정거장 → 4-2 밤 놀이공원 → 4-3 냠냠 마왕 |
+
+저장소 코드(`js/config.js`)는 이미 **차례대로 열리는 기본값**이다: `onlyStages: null`, `disasterStage: 9`(냠냠 마왕을 아주 어려움 이상으로 깨면 재앙). 학생용 링크에 올라간 사본만 `onlyStages: [11]`, `disasterStage: 11` 로 바꿔 둔 것이다. 되돌리는 법:
+1. 이 폴더를 그대로 사본으로 만든다: `index.html` 에서 doctype·`<head>` 를 뺀 몸통(+ `<title>`·글꼴·`css/style.css` 링크) + `css/`·`js/` 전부(`js/patterngen.js` 포함).
+2. 사본의 `js/ui.js` 8번째 줄 `var DEV = /[?&]dev=1/.test(location.search);` → `var DEV = false;` (`config.js` 는 그대로 = 기본값).
+3. Artifact 도구로 학생용 링크 https://claude.ai/artifact/VHZRNEKY3RhYGE5KW4VDyG 에 같은 주소로 올린다(먼저 `read`, 파일은 `files` 로 모두). 사본의 `<title>` 은 「냠냠 랜덤 디펜스 2」로 되돌린다(규칙판은 「냠냠 디펜스 2 규칙 찾기」).
+4. 학생용 사본으로 확인: 처음 하는 아이는 덧뺄셈 (1)만 열리고 「여기부터!」, 이어 하기·도전 영역이 원래대로 열린다.
+5. 이 「가장 먼저」 칸을 지우고, 아래 「실행」의 학생용 링크 설명을 「차례로 열림」으로 고친다.
+
+- 오늘 별을 딴 아이: 규칙 섬 별은 남는다. 덧뺄셈 (2)까지 깬 아이는 규칙 섬을 이미 깼으면 덧뺄셈 (3)이 바로 열린다(열림은 목록 차례에서 바로 앞 판의 별).
+- 오늘 「재앙」을 연 아이는 되돌린 뒤에도 재앙이 열린 채다(`progress.disasterOpen`).
+- 「규칙 찾기만 하는 링크」 https://claude.ai/artifact/HRTox1NjbyEnLfFM5WLVEN 는 규칙만 연습할 때 쓰도록 그대로 둔다(비공개).
+
 ## 지금 상태
 
 - **main 에 커밋·push 한다.** 사용자는 여러 PC 에서 번갈아 이어 하고 브랜치를 쓰지 않는다. 다른 PC 에서는 Portfolio 폴더에서 `git pull`(GitHub Desktop: Fetch → Pull).
@@ -53,8 +75,8 @@ python -m http.server 8767
 ```
 - `http://localhost:8767` — 보통 플레이 / `?dev=1` — 모든 섬·배속·숨은 영웅·재앙·도전 영역 열림
 - 바로 해 볼 링크(시험판, 모든 것 열림): https://claude.ai/artifact/XeuQbw2hPCjDBZLQB79cVJ — 코드를 바꾸면 Claude 가 같은 주소로 다시 올린다(`index.html` 에서 doctype·head 를 뺀 사본 + `DEV = true`)
-- **학생용 링크**(처음부터 차례로 열림, QR 로 나눠 줌): https://claude.ai/artifact/VHZRNEKY3RhYGE5KW4VDyG — 같은 사본에 `DEV = false`. 코드를 바꾸면 **두 링크 모두** 같은 주소로 다시 올린다. 학생이 열려면 Share 에서 「링크가 있는 모든 사람」을 켜야 한다
-- **2026-12-01 지금 학생용 링크는 「규칙 섬만」 판**(사용자 요청 「오늘은 규칙만」): 학생용 링크에 `onlyStages: [11]`, `disasterStage: 11`(무늬 궁전을 아주 어려움 이상으로 깨면 「재앙」 열림) 사본을 올렸다. 원래대로는 `onlyStages: null`, `disasterStage: 9`. 다시 차례로 열리게 하려면 `onlyStages: null` 사본(`DEV = false`)을 같은 주소로 올린다
+- **학생용 링크**(원래 처음부터 차례로 열림, QR 로 나눠 줌. 2026-12-01 현재는 규칙 섬만 — 아래 줄): https://claude.ai/artifact/VHZRNEKY3RhYGE5KW4VDyG — 같은 사본에 `DEV = false`. 코드를 바꾸면 **두 링크 모두** 같은 주소로 다시 올린다. 학생이 열려면 Share 에서 「링크가 있는 모든 사람」을 켜야 한다
+- **2026-12-01 지금 학생용 링크는 「규칙 섬만」 판 — 다음 작업 때 차례판으로 되돌릴 것(맨 위 칸)**(사용자 요청 「오늘은 규칙만」): 학생용 링크에 `onlyStages: [11]`, `disasterStage: 11`(무늬 궁전을 아주 어려움 이상으로 깨면 「재앙」 열림) 사본을 올렸다. 원래대로는 `onlyStages: null`, `disasterStage: 9`. 다시 차례로 열리게 하려면 `onlyStages: null` 사본(`DEV = false`)을 같은 주소로 올린다
 - **규칙 찾기만 하는 링크**(2026-12-01, 규칙 섬 무늬 궁전만 열림, 덧뺄셈 섬은 잠김): https://claude.ai/artifact/HRTox1NjbyEnLfFM5WLVEN — 학생용 사본에 `config.js` 의 `onlyStages: [11]`. 처음 만들 때 비공개라 학생에게 주려면 Share 에서 「링크가 있는 모든 사람」을 켠다. 코드를 바꾸면 이 링크도 같이 다시 올린다
 - 저장은 localStorage(`냠냠2_도감`, `냠냠2_진행`, `냠냠2_설정`). localhost 와 127.0.0.1 은 저장이 따로 → 시험은 `127.0.0.1:8767`
 - 파일을 바꾸면 `index.html` 의 `?v=` 번호를 올린다(브라우저 캐시). 지금 `2026120105`
