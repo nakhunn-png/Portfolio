@@ -102,7 +102,8 @@
         `<img src="${Blob.icon(Store.lookOf(n, c), 64)}" alt=""><span class="num">${i + 1}</span>${escHtml(n)}</button>`;
     }).join('') : '<div class="empty">명단이 비어 있어요.<br>✏️ 명단 편집을 눌러 이름을 넣어 주세요.</div>';
     $('#excludeDone').checked = s.excludeDone;
-    $$('#whoSeg button').forEach(b => b.classList.toggle('on', b.dataset.who === (s.who || 'all')));
+    $$('#whoNum button').forEach(b => b.classList.toggle('on', b.dataset.v === (s.whoNum || 'all')));
+    $$('#whoGen button').forEach(b => b.classList.toggle('on', b.dataset.v === (s.whoGen || 'all')));
     $('#playerCount').textContent = `${Store.players().length}명 참가`;
     renderMode();
   }
@@ -217,7 +218,8 @@
       Store.save(); Sfx.click(); renderRoster();
     });
     $('#btnAllOn').onclick = () => { Store.cls().off = []; Store.save(); renderRoster(); };
-    $$('#whoSeg button').forEach(b => b.onclick = () => { st().who = b.dataset.who; Store.save(); Sfx.click(); renderRoster(); });
+    $$('#whoNum button').forEach(b => b.onclick = () => { st().whoNum = b.dataset.v; Store.save(); Sfx.click(); renderRoster(); });
+    $$('#whoGen button').forEach(b => b.onclick = () => { st().whoGen = b.dataset.v; Store.save(); Sfx.click(); renderRoster(); });
     $('#excludeDone').onchange = e => { st().excludeDone = e.target.checked; Store.save(); renderRoster(); };
     $('#btnResetDone').onclick = () => { Store.cls().done = []; Store.save(); renderRoster(); toast('뽑힘 표시를 지웠어요'); };
     $('#btnEditRoster').onclick = () => Settings.open('roster');

@@ -11,8 +11,8 @@ const Store = (() => {
     return {
       classes: [c], classId: c.id,
       mode: 'pick', pick: 3, dur: 30, title: '', excludeDone: false,
-      // 참가 대상: all / even(짝수) / odd(홀수) / boy / girl
-      who: 'all',
+      // 참가 대상: 번호(all / even 짝수 / odd 홀수) × 성별(all / boy / girl) 함께 골라요
+      whoNum: 'all', whoGen: 'all',
       // 경기 연출
       eventsOn: true, eventEvery: 1.5, chaos: 50,
       miracle: 10, comeback: true, photo: true, slowmo: true, cutin: true, chatter: true, pickets: true,
@@ -42,6 +42,8 @@ const Store = (() => {
     if ((o.evVer || 1) < 2) { const old = ['boost', 'trip', 'nap', 'lace', 'candy', 'dizzy', 'cheer', 'banana', 'wind', 'warp']; DATA.defaultEvents.forEach(e => { if (!old.includes(e.id) && !s.evList.some(x => x.id === e.id)) s.evList.push(clone(e)); }); }
     s.evVer = 2;
     if (!Array.isArray(s.history)) s.history = [];
+    // 예전 한 줄짜리 참가 대상(who)을 두 가지로 나눠 옮겨요
+    if (o.who) { if (o.who === 'even' || o.who === 'odd') s.whoNum = o.who; if (o.who === 'boy' || o.who === 'girl') s.whoGen = o.who; delete s.who; }
     return s;
   }
 
@@ -52,8 +54,10 @@ const Store = (() => {
   function cls() { return s.classes.find(c => c.id === s.classId) || s.classes[0]; }
   // 참가 대상 조건 (번호·성별)에 맞는지
   function fits(n, i, c = cls()) {
-    const w = s.who, girl = c.gender[n] === 'f';
-    return w === 'even' ? (i + 1) % 2 === 0 : w === 'odd' ? (i + 1) % 2 === 1 : w === 'boy' ? !girl : w === 'girl' ? girl : true;
+    const girl = c.gender[n] === 'f', no = i + 1;
+    const okNum = s.whoNum === 'even' ? no % 2 === 0 : s.whoNum === 'odd' ? no % 2 === 1 : true;
+    const okGen = s.whoGen === 'boy' ? !girl : s.whoGen === 'girl' ? girl : true;
+    return okNum && okGen;
   }
   function players() {
     const c = cls();
