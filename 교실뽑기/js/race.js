@@ -62,6 +62,8 @@ const Race = (() => {
       S.rigged = true;
       S.racers.forEach(r => { const i = o.targetOrder.indexOf(r.name); r.tp = i < 0 ? n - 1 : i; });
     }
+    // 꼴찌의 기적: 한 판에 정해진 확률로, 막판에 꼴찌가 순식간에 1·2등까지 치고 나가요
+    S.miracle = !S.rigged && n >= 3 && Math.random() * 100 < (o.miracle ?? 10);
     resize();
     if (document.fonts) document.fonts.ready.then(() => S && layout());
     buildHud();
@@ -218,7 +220,15 @@ const Race = (() => {
           if (r === unf[0] && second && r.x - second.x > .8 * K) mul *= 1 - .14 * late;
         }
         target = S.baseV * S.gK * r.cond * wob * rub * mul;
-        if (S.rigged && r.sched != null) {
+        if (r.miracle) {
+          // 목표 순위(1등 또는 2등)에 오를 때까지는 로켓처럼, 오른 뒤에는 그 자리를 지켜요
+          const others = unf.filter(x => x !== r), want = Math.max(1, r.mPlace - S.finished.length);
+          const ahead = others.filter(x => x.x > r.x).length;
+          const front = others[0], v0 = S.baseV * S.gK;
+          if (ahead >= want) { target = v0 * 2.7; k = 4; }
+          else if (want === 1 || !front) { target = Math.max(v0 * 1.15, (front ? front.v : 0) * 1.12); k = 6; }
+          else { target = Math.max(v0 * .9, front.v + (front.x - .5 * K - r.x) * 2.5); k = 6; }
+        } else if (r.sched != null && S.rigged) {
           // 정해진 시각에 결승선에 닿는 빠르기 (가까워질수록 흔들림 없이)
           const rem = r.sched - S.t;
           const w = rem > 1.5 ? 1 + .07 * Math.sin(TAU * r.f2 * S.t + r.p2) : 1;
@@ -260,6 +270,11 @@ const Race = (() => {
     }
 
     // 막판 대역전: 경계 바로 밖 선수는 스퍼트, 경계 안 마지막 선수는 결승 직전 사건
+    if (S.miracle && !S.flags.miracle && lead.x > L * .72 && !S.finished.length && unf.length >= 3) {
+      S.flags.miracle = true; startMiracle(unf);
+    }
+    if (S.miracleR && !S.miracleR.fin && Math.random() < ts * 14) sparks(S.miracleR, 1, null);
+
     if (o.comeback && kk >= 1 && !S.rigged) {
       if (!S.flags.spurt && lead.x > L * .68 && unf.length > kk) {
         S.flags.spurt = true;
@@ -304,6 +319,15 @@ const Race = (() => {
     }
   }
 
+  // 꼴찌의 기적: 맨 뒤 선수가 1등(반반 확률로 2등) 바로 앞 시각에 결승선에 닿도록 달려요
+  function startMiracle(unf) {
+    const r = unf[unf.length - 1];
+    r.miracle = true; r.mPlace = Math.random() < .5 ? 1 : 2; S.miracleR = r;
+    const ev = { id: 'miracle', icon: '🚀', name: '꼴찌의 기적', effect: 'fast', power: 4, dur: 30, cutin: true, lines: L_('miracle') };
+    S.cutinT = -9; apply(r, ev, true);
+    S.hype = 2; Sfx.horn(); Sfx.cheer();
+  }
+
   const SV_RATE = .3;
   function svStart(r) {
     S.sv = { r, t: 0, after: -1 }; S.svR = r; S.svN = (S.svN || 0) + 1; S.svDone.add(S.finished.length);
@@ -344,6 +368,7 @@ const Race = (() => {
   }
 
   function apply(r, ev, force) {
+    if (r.miracle && ev.id !== 'miracle') return;
     if (ev.effect === 'mystery') {
       const pick = pickOne(['fast', 'giant', 'warp', 'jump', 'tiny', 'slow', 'stop', 'spin', 'sleep']);
       ev = Object.assign({}, ev, { effect: pick, name: `${ev.name}: ${DATA.effects[pick].label}`, power: Math.max(1, ev.power || 2) });
@@ -431,6 +456,8 @@ const Race = (() => {
       const fr = unf[Math.min(unf.length - 1, kk - 1)] || rk[rk.length - 1];
       const leadX = Math.min(rk[0].x, L + 3);
       target = Math.max(fr.x - VIEW * .62, leadX - VIEW * .88);
+      const mr = S.miracleR;
+      if (mr && !mr.fin) target = Math.max(Math.min(target, mr.x - VIEW * .12), leadX - VIEW * .95);
     }
     target = clamp(target, minX, maxX);
     S.camX += (target - S.camX) * Math.min(1, real * 2.2);
@@ -792,6 +819,15 @@ const Race = (() => {
       c.fillStyle = '#3d3550'; c.textAlign = 'left'; c.font = `${fs}px Jua`;
       c.fillText(r.name, bx + bR + fs * .3, gy - rr * .75 + 1);
 
+      // 꼴찌의 기적: 무지개 꼬리
+      if (r.miracle && !r.fin) {
+        const cols = ['#ff6b9d', '#ffb14a', '#ffe14d', '#6fdc8c', '#6cc4ff', '#b48cff'], bw = rr * .16, len = rr * 5.5;
+        cols.forEach((col, i) => {
+          const yy = gy - rr * 1.15 - hop + i * bw + Math.sin(S.real * 12 + i) * 1.5;
+          const g = c.createLinearGradient(cx - len, 0, cx - rr * .6, 0); g.addColorStop(0, col + '00'); g.addColorStop(1, col);
+          c.fillStyle = g; c.fillRect(cx - len, yy, len - rr * .6, bw + .5);
+        });
+      }
       // 부스터 바람줄
       if (r.ev && (r.ev.effect === 'fast' || r.ev.effect === 'giant')) {
         c.strokeStyle = r.ev.power >= 4 ? 'rgba(126,221,208,.9)' : 'rgba(255,255,255,.95)'; c.lineWidth = 2.5 * sc + 1; c.lineCap = 'round';

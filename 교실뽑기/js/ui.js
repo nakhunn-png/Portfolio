@@ -139,7 +139,7 @@
     return {
       eventsOn: s.eventsOn, eventEvery: s.eventEvery, chaos: s.chaos, evList: clone(s.evList), lines: clone(s.lines),
       comeback: s.comeback, photo: s.photo, slowmo: s.slowmo, cutin: s.cutin, chatter: s.chatter, pickets: s.pickets,
-      commentary: s.commentary, rainbow: s.rainbow,
+      commentary: s.commentary, rainbow: s.rainbow, miracle: s.miracle,
     };
   }
   function runRace() {

@@ -92,6 +92,8 @@ const Settings = (() => {
       <div class="set-row"><span><b>순위 요동</b><small>클수록 앞뒤 차이가 크게 출렁여요</small></span>
         <span class="rng"><input type="range" min="0" max="100" step="5" data-num="chaos" value="${s.chaos}"><b>${chaosName(s.chaos)} (${s.chaos})</b></span></div>
       <h4>극적 연출</h4>
+      <div class="set-row"><span><b>🚀 꼴찌의 기적</b><small>이 확률로, 막판에 꼴찌가 갑자기 로켓처럼 달려 1·2등으로 들어와요 (0%면 안 나와요)</small></span>
+        <span class="rng"><input type="range" min="0" max="50" step="5" data-num="miracle" value="${s.miracle}"><b>${s.miracle}%</b></span></div>
       ${sw('comeback', '막판 대역전 연출', '경계선 바로 밖 친구가 막판에 스퍼트! 당첨 직전 친구에게는 결승 직전 사건이 생겨요')}
       ${sw('photo', '사진 판독', '당락이 갈리는 순간 간발의 차이로 들어오고, 화면이 멈춰 판독해요')}
       ${sw('slowmo', '슬로 모션', '결정적인 순간에 화면이 느려져요')}
@@ -216,7 +218,7 @@ const Settings = (() => {
     if (t.dataset.num) {
       const k = t.dataset.num; s[k] = +t.value; save();
       const b = t.parentElement.querySelector('b');
-      b.textContent = k === 'dur' ? `${s.dur}초` : k === 'eventEvery' ? `평균 ${s.eventEvery}초마다` : k === 'chaos' ? `${chaosName(s.chaos)} (${s.chaos})` : s[k];
+      b.textContent = k === 'dur' ? `${s.dur}초` : k === 'eventEvery' ? `평균 ${s.eventEvery}초마다` : k === 'chaos' ? `${chaosName(s.chaos)} (${s.chaos})` : k === 'miracle' ? `${s.miracle}%` : s[k];
       return;
     }
     if (t.dataset.line) {

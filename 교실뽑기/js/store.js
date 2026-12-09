@@ -12,7 +12,7 @@ const Store = (() => {
       mode: 'pick', pick: 3, dur: 30, title: '', excludeDone: false,
       // 경기 연출
       eventsOn: true, eventEvery: 1.5, chaos: 50,
-      comeback: true, photo: true, slowmo: true, cutin: true, chatter: true, pickets: true,
+      miracle: 10, comeback: true, photo: true, slowmo: true, cutin: true, chatter: true, pickets: true,
       commentary: true, rainbow: false,
       evList: clone(DATA.defaultEvents),
       lines: clone(DATA.lines),
