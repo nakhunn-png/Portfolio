@@ -38,18 +38,24 @@ const Race = (() => {
     cancelAnimationFrame(raf);
     const ps = shuffle(o.players.slice());
     const n = ps.length;
+    const chaos = clamp((o.chaos ?? 50) / 100, 0, 1);
     S = {
       o, n, t: 0, real: 0, phase: 'count', cd: 3.7, cdShown: 0, speed: 1, paused: false,
       slow: 1, slowTarget: 1, photo: false, gK: 1, baseV: L / o.dur,
       need: o.mode === 'pick' ? o.m : o.mode === 'last' ? n - o.m : n,
+      // 순위 요동: 클수록 흔들림이 크고 뒤처진 선수 따라잡기는 약하게
+      wob1: .05 + chaos * .24, wob2: .02 + chaos * .08, rubber: .55 + (1 - chaos) * 2.2, condAmp: .4 + chaos * 1.2,
+      evList: (o.eventsOn ? o.evList || [] : []).filter(e => e.on && e.weight > 0),
+      nextEv: 1.5, cutinT: -9, freeze: 0, pendingEnd: false, zoom: null, chatT: 3, bubbles: [],
       racers: ps.map((p, i) => ({
-        ...p, look: Blob.look(p.name), lane: i, x: 0, v: 0,
+        ...p, look: p.look || Blob.look(p.name), lane: i, x: 0, v: 0,
         cond: rand(.96, 1.04), p1: rand(0, TAU), p2: rand(0, TAU), f1: rand(.15, .4), f2: rand(.7, 1.3),
-        ev: null, evT: 0, nextEv: 1.2 + nextGap(o.dur), fin: false, place: 0, step: rand(0, TAU), win: false, tagW: 60,
+        ev: null, evT: 0, evMax: 0, scale: 1, fin: false, place: 0, step: rand(0, TAU), win: false, tagW: 60,
       })),
       finished: [], camX: -VIEW * .24, parts: [], conf: [], floats: [],
       leader: null, sayT: -9, flags: {}, endT: 0, hype: .3, boardT: 0, chaseT: 6, sent: false,
     };
+    S.nextEv = 1.2 + nextGap();
     resize();
     if (document.fonts) document.fonts.ready.then(() => S && layout());
     buildHud();
@@ -61,7 +67,9 @@ const Race = (() => {
     last = performance.now();
     raf = requestAnimationFrame(loop);
   }
-  function nextGap(dur) { return -Math.log(1 - Math.random()) * dur / 1.3; }
+  // 다음 사건까지 걸리는 시간 (경기 전체 기준, 평균 eventEvery초)
+  function nextGap() { return -Math.log(1 - Math.random()) * Math.max(.3, S ? S.o.eventEvery || 1.5 : 1.5); }
+  const L_ = key => (S.o.lines && S.o.lines[key]) || DATA.lines[key] || [];
 
   function stop() {
     cancelAnimationFrame(raf); S = null;
@@ -87,7 +95,14 @@ const Race = (() => {
     S.real += real;
     const dt = real * S.speed;
     S.slow += (S.slowTarget - S.slow) * Math.min(1, real * 5);
-    const ts = dt * S.slow;
+    let ts = dt * S.slow;
+
+    // 사진 판독: 잠깐 화면 멈춤
+    if (S.freeze > 0) {
+      S.freeze -= real; ts = 0;
+      if (S.freeze <= 0) { setPhoto(false); if (S.pendingEnd) { S.pendingEnd = false; end(); } }
+    }
+    if (S.zoom) { S.zoom.t += real; if (S.zoom.t > S.zoom.max) S.zoom = null; }
 
     if (S.phase === 'count') {
       S.cd -= dt;
@@ -95,9 +110,9 @@ const Race = (() => {
       if (k <= 3 && k >= 1 && k !== S.cdShown) { S.cdShown = k; big(String(k), 'num'); Sfx.count(); }
       if (S.cd <= 0) {
         S.phase = 'run'; big('GO!', 'go'); Sfx.go(); Sfx.cheer(); S.hype = 1.4;
-        say(pickOne(DATA.lines.start), 3);
+        say(pickOne(L_('start')), 3);
       }
-    } else {
+    } else if (ts > 0) {
       physics(ts);
     }
 
@@ -120,6 +135,9 @@ const Race = (() => {
     const rs = S.racers, o = S.o;
     const rk = ranking();
     const leadX = Math.min(L, rk[0].x);
+    const unf = rk.filter(r => !r.fin);
+    // 당락 경계: kk번째(남은 선수 중)까지 들어오면 결정
+    const kk = o.mode === 'order' ? (S.finished.length ? 0 : 1) : S.need - S.finished.length;
 
     // 전체 빠르기 조절: 경기 시간에 맞춰 경계선 선수가 들어오도록 (모두에게 똑같이 적용)
     if (S.phase === 'run') {
@@ -129,91 +147,164 @@ const Race = (() => {
       S.gK += (want - S.gK) * Math.min(1, ts * .8);
     }
 
-    for (const r of rs) {
-      r.cond = clamp(r.cond + ((1 - r.cond) * .3 + (Math.random() - .5) * .9) * ts, .86, 1.14);
-      const wob = 1 + .15 * Math.sin(TAU * r.f1 * S.t + r.p1) + .06 * Math.sin(TAU * r.f2 * S.t + r.p2);
-      const rub = 1 + Math.min(.4, Math.max(0, leadX - r.x) / L * 2);
+    // 사진 판독을 켜면 막판 경계 두 선수를 바짝 붙여 줘요
+    let nudge = null;
+    if (S.phase === 'run' && o.photo && kk >= 1 && unf.length > kk) {
+      const a = unf[kk - 1], b = unf[kk];
+      if (L - a.x < 7 && a.x - b.x < 3.5 && a.x - b.x > .25) nudge = b;
+    }
 
-      if (r.ev) { r.evT -= ts; if (r.evT <= 0) { r.ev = null; r.nextEv = S.t + nextGap(o.dur); } }
-      else if (S.phase === 'run' && o.events && !r.fin && S.t >= r.nextEv && S.slowTarget === 1 && r.x < L - 4) trigger(r);
+    for (const r of rs) {
+      r.cond = clamp(r.cond + ((1 - r.cond) * .3 + (Math.random() - .5) * S.condAmp) * ts, .84, 1.16);
+      const wob = 1 + S.wob1 * Math.sin(TAU * r.f1 * S.t + r.p1) + S.wob2 * Math.sin(TAU * r.f2 * S.t + r.p2);
+      const rub = 1 + Math.min(.45, Math.max(0, leadX - r.x) / L * S.rubber);
+
+      if (r.ev) { r.evT -= ts; if (r.evT <= 0) r.ev = null; }
+      const wantScale = r.ev && r.ev.effect === 'giant' ? 1 + .14 * r.ev.power : 1;
+      r.scale += (wantScale - r.scale) * Math.min(1, ts * 5);
 
       let target, k = 3;
       if (r.fin) { target = r.x < L + 4 ? S.baseV * .5 : 0; k = 1.5; }
       else if (S.phase === 'end') { target = 0; k = 2.2; }
       else {
         let mul = 1;
-        if (r.ev === 'boost') { mul = 1.9; k = 6; }
-        else if (r.ev === 'super') { mul = 2.6; k = 7; }
-        else if (r.ev === 'stun') { mul = r.evT > .4 ? 0 : .5; k = 12; }
-        else if (r.ev === 'nap') { mul = 0; k = 6; }
+        const e = r.ev, p = e ? e.power || 1 : 0;
+        if (e) {
+          switch (e.effect) {
+            case 'fast': mul = 1 + .38 * p; k = 6; break;
+            case 'giant': mul = 1 + .22 * p; k = 4; break;
+            case 'slow': mul = Math.max(.15, 1 - .16 * p); k = 6; break;
+            case 'stop': mul = r.evT > Math.min(.4, r.evMax * .4) ? 0 : .5; k = 12; break;
+            case 'sleep': mul = 0; k = 6; break;
+            case 'back': mul = -.28 * p; k = 6; break;
+            case 'warp': mul = 1; break;
+          }
+        }
+        if (r === nudge) mul *= 1.12;
         target = S.baseV * S.gK * r.cond * wob * rub * mul;
       }
       r.v += (target - r.v) * Math.min(1, ts * k);
-      r.x += r.v * ts;
-      r.step += r.v * ts * 1.35;
+      r.x = Math.max(0, r.x + r.v * ts);
+      r.step += Math.abs(r.v) * ts * 1.35;
 
       if (!r.fin && r.x >= L && S.phase === 'run') finish(r);
-
-      // 흙먼지
       if (r.v > .4 && Math.random() < r.v * ts * .5) dust(r);
     }
 
-    if (S.phase !== 'run') return;
+    if (S.phase !== 'run' || S.freeze > 0) return;
+
+    // 돌발 사건 (경기 전체에서 평균 eventEvery초마다 하나)
+    if (S.evList.length && S.t >= S.nextEv) {
+      S.nextEv = S.t + nextGap();
+      if (S.slowTarget === 1) trigger();
+    }
 
     // 선두 바뀜, 구간 중계
     const lead = rk[0];
-    if (lead !== S.leader && S.t > 2.5 && !lead.fin) { S.leader = lead; say(fmt(pickOne(DATA.lines.lead), lead.name), 1); }
-    if (!S.flags.half && lead.x > L * .5) { S.flags.half = true; say(pickOne(DATA.lines.half), 2); }
-    if (!S.flags.final && lead.x > L * .78) { S.flags.final = true; say(pickOne(DATA.lines.final), 2); S.hype = 1.6; Sfx.cheer(); }
+    if (lead !== S.leader && S.t > 2.5 && !lead.fin) { S.leader = lead; say(fmt(pickOne(L_('lead')), lead.name), 1); }
+    if (!S.flags.half && lead.x > L * .5) { S.flags.half = true; say(fmt(pickOne(L_('half')), lead.name), 2); }
+    if (!S.flags.final && lead.x > L * .78) { S.flags.final = true; say(pickOne(L_('final')), 2); S.hype = 1.6; Sfx.cheer(); }
     S.chaseT -= ts;
     if (S.chaseT <= 0) {
       S.chaseT = rand(4, 7);
       const pool = rk.slice(1, Math.min(rk.length, S.need + 3)).filter(r => !r.fin && r.v > S.baseV * S.gK * 1.15);
-      if (pool.length) say(fmt(pickOne(DATA.lines.chase), pickOne(pool).name), 1);
+      if (pool.length) say(fmt(pickOne(L_('chase')), pickOne(pool).name), 1);
     }
 
-    // 사진 판독: 당락 경계에서 아슬아슬하면 느린 화면
+    // 막판 대역전: 경계 바로 밖 선수는 스퍼트, 경계 안 마지막 선수는 결승 직전 사건
+    if (o.comeback && kk >= 1) {
+      if (!S.flags.spurt && lead.x > L * .68 && unf.length > kk) {
+        S.flags.spurt = true;
+        const who = unf[Math.min(unf.length - 1, kk + Math.floor(Math.random() * 2))];
+        apply(who, { icon: '🔥', name: '대역전 스퍼트', effect: 'fast', power: 3, dur: 2.6, cutin: true, lines: L_('comeback') }, true);
+      }
+      const fake = unf[kk - 1];
+      if (!S.flags.trip && fake && L - fake.x < 3.2 && unf.length > kk && !fake.ev) {
+        S.flags.trip = true;
+        apply(fake, { icon: '💥', name: '결승 직전 꽈당', effect: 'stop', power: 1, dur: 1.05, cutin: false, lines: L_('trip') }, true);
+      }
+    }
+
+    // 느린 화면: 당락 경계에서 아슬아슬하면
     if (o.slowmo) {
-      const unf = rk.filter(r => !r.fin);
-      const kk = o.mode === 'order' ? (S.finished.length ? 0 : 1) : S.need - S.finished.length;
       let close = false;
       if (kk >= 1 && unf.length > kk) {
         const a = unf[kk - 1], b = unf[kk];
         close = L - a.x < 3.4 && a.x - b.x < 1.2 && L - b.x < 4.6;
       }
-      if (close && !S.photo) { setPhoto(true); say(pickOne(DATA.lines.photo), 3); Sfx.whoosh(); }
-      if (!close && S.photo) setPhoto(false);
+      if (close && !S.photo) { S.photo = true; S.slowTarget = .28; $('#vignette').classList.add('on'); if (!o.photo) say(pickOne(L_('photo')), 3); Sfx.whoosh(); }
+      if (!close && S.photo) { S.photo = false; S.slowTarget = 1; $('#vignette').classList.remove('on'); }
+    }
+
+    // 선수 혼잣말
+    if (o.chatter) {
+      S.chatT -= ts;
+      if (S.chatT <= 0) {
+        S.chatT = rand(1.8, 3.4);
+        const vis = rs.filter(r => !r.fin && sx(r.x) > W * .08 && sx(r.x) < W * .8 && !S.bubbles.some(b => b.r === r));
+        if (vis.length) S.bubbles.push({ r: pickOne(vis), text: pickOne(L_('chatter')), life: 1.8, max: 1.8 });
+      }
     }
   }
 
-  function trigger(r) {
-    const pool = [['boost', 45], ['stun', 28], ['super', 10]];
-    if (r.x < L * .7) pool.push(['nap', 17]);
-    let q = Math.random() * pool.reduce((a, p) => a + p[1], 0), type = 'boost';
-    for (const [k, w] of pool) { if ((q -= w) < 0) { type = k; break; } }
-    r.ev = type; r.evT = { boost: 1.5, super: 1.1, stun: 1.1, nap: 1.9 }[type];
-    const txt = { boost: '슝!', super: '슈웅~!', stun: '꽈당!', nap: '쿨쿨…' }[type];
-    float(r, txt, type === 'stun' || type === 'nap' ? '#7a6ea0' : '#ff5c93');
+  function trigger() {
+    const list = S.evList;
+    let q = Math.random() * list.reduce((a, e) => a + e.weight, 0), ev = list[0];
+    for (const e of list) { if ((q -= e.weight) < 0) { ev = e; break; } }
+    const rk = ranking().filter(r => !r.fin && !r.ev && r.x < L - 4);
+    if (!rk.length) return;
+    const n = rk.length;
+    let pool = rk;
+    if (ev.target === 'lead') pool = rk.slice(0, Math.max(1, Math.ceil(n * .3)));
+    else if (ev.target === 'back') pool = rk.slice(Math.floor(n * .6));
+    else if (ev.target === 'mid') pool = rk.slice(Math.floor(n * .3), Math.max(Math.floor(n * .3) + 1, Math.ceil(n * .7)));
+    apply(pickOne(pool), ev, false);
+  }
+
+  function apply(r, ev, force) {
+    if (!r) return;
+    r.ev = ev; r.evT = r.evMax = Math.max(.3, +ev.dur || 1);
+    const bad = ['stop', 'sleep', 'slow', 'back'].includes(ev.effect);
+    if (ev.effect === 'warp') {
+      r.x = Math.min(L - .6, r.x + 1.5 * (ev.power || 1));
+      sparks(r, 16, null); Sfx.warp();
+    }
+    float(r, `${ev.icon || ''} ${ev.name}`.trim(), bad ? '#7a6ea0' : '#ff5c93', force);
     const onScreen = sx(r.x) > -20 && sx(r.x) < W + 20;
-    if (type === 'boost' || type === 'super') { onScreen && Sfx.boost(); sparks(r, 7, '#fff7c2'); }
-    else if (type === 'stun') { onScreen && Sfx.bonk(); sparks(r, 6, '#e8c49c'); }
-    else onScreen && Sfx.nap();
-    if (Math.random() < .75) say(fmt(pickOne(DATA.lines[type]), r.name), 1);
+    if (onScreen) { if (bad) (ev.effect === 'sleep' ? Sfx.nap : Sfx.bonk)(); else if (ev.effect !== 'warp') Sfx.boost(); }
+    sparks(r, 7, bad ? '#e8c49c' : '#fff7c2');
+    if (ev.lines && ev.lines.length && (force || Math.random() < .8)) say(fmt(pickOne(ev.lines), r.name), force ? 2 : 1);
+    if (ev.cutin && S.o.cutin && S.real - S.cutinT > 2.6) {
+      S.cutinT = S.real;
+      cutin(`${ev.icon || ''} ${r.name} ${ev.name}!`.trim());
+      S.zoom = { r, t: 0, max: 1.4 };
+    }
   }
 
   function finish(r) {
     r.fin = true; r.place = S.finished.push(r);
     const mode = S.o.mode;
-    if (mode === 'pick') { r.win = true; float(r, '당첨!', '#ff3d7f', true); say(fmt(pickOne(DATA.lines.win), r.name), 2); }
-    else if (mode === 'order') { float(r, r.place + '등', '#ff8a3d', true); say(fmt(pickOne(DATA.lines.order), r.name), 1); }
-    else { float(r, '세이프!', '#2fb39e', true); say(fmt(pickOne(DATA.lines.safe), r.name), 1); }
+    if (mode === 'pick') { r.win = true; float(r, '당첨!', '#ff3d7f', true); say(fmt(pickOne(L_(r.place === 1 ? 'first' : 'win')), r.name), 2); }
+    else if (mode === 'order') { float(r, r.place + '등', '#ff8a3d', true); if (r.place === 1) say(fmt(pickOne(L_('first')), r.name), 2); else say(r.name + ' ' + r.place + '등!', 1); }
+    else { float(r, '세이프!', '#2fb39e', true); say(fmt(pickOne(L_('safe')), r.name), 1); }
     Sfx.finish(); sparks(r, 14, null);
     S.hype = Math.max(S.hype, 1.3);
-    if (S.finished.length >= S.need) end();
+
+    const decisive = mode === 'order' ? S.finished.length === 1 : S.finished.length === S.need;
+    const done = S.finished.length >= S.need;
+    if (decisive && S.o.photo) {
+      const next = ranking().find(x => !x.fin);
+      if (next && L - next.x < 1.3) {
+        S.freeze = 1.7; S.pendingEnd = done; setPhoto(true); flash(); Sfx.shutter();
+        say(pickOne(L_('photo')), 3);
+        return;
+      }
+    }
+    if (done) end();
   }
 
   function end() {
-    S.phase = 'end'; S.endT = 0; S.slowTarget = 1; setPhoto(false);
+    S.phase = 'end'; S.endT = 0; S.slowTarget = 1; S.photo = false; setPhoto(false);
     const mode = S.o.mode;
     let winners;
     if (mode === 'pick') winners = S.finished.slice(0, S.o.m);
@@ -228,7 +319,7 @@ const Race = (() => {
     };
     flash(); Sfx.fanfare(); confetti(170); S.hype = 2.2;
     cutin(mode === 'order' ? '순서 확정!' : mode === 'last' ? '꼴찌 확정!' : '당첨 확정!');
-    say(pickOne(mode === 'order' ? DATA.lines.endOrder : mode === 'last' ? DATA.lines.endLast : DATA.lines.endPick), 3);
+    say(pickOne(L_(mode === 'order' ? 'endOrder' : mode === 'last' ? 'endLast' : 'endPick')), 3);
   }
 
   function camera(real) {
@@ -276,6 +367,8 @@ const Race = (() => {
     }
     S.parts = S.parts.filter(p => p.life > 0);
     for (const f of S.floats) f.life -= real;
+    for (const b of S.bubbles) b.life -= real;
+    S.bubbles = S.bubbles.filter(b => b.life > 0 && !b.r.fin);
     S.floats = S.floats.filter(f => f.life > 0);
     for (const p of S.conf) { p.life -= real; p.x += p.vx * real + Math.sin(p.rot) * 20 * real; p.y += p.vy * real; p.rot += p.vr * real; }
     S.conf = S.conf.filter(p => p.life > 0 && p.y < H + 20);
@@ -289,8 +382,7 @@ const Race = (() => {
     const el = $('#cutin'); el.innerHTML = `<div class="ci-band"><span>${escHtml(text)}</span></div>`;
   }
   function setPhoto(on) {
-    if (S) { S.photo = on; S.slowTarget = on ? .28 : 1; }
-    $('#vignette').classList.toggle('on', on); $('#photoFrame').classList.toggle('on', on);
+    $('#vignette').classList.toggle('on', on || !!(S && S.photo)); $('#photoFrame').classList.toggle('on', on);
   }
   function say(text, prio = 1) {
     if (!S) return;
@@ -350,6 +442,12 @@ const Race = (() => {
   function draw() {
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
     const cam = S.camX * ppm;
+    if (S.zoom) {
+      // 컷인: 사건 난 선수 쪽으로 살짝 확대
+      const z = S.zoom, k = Math.sin(Math.min(1, z.t / z.max) * Math.PI), zs = 1 + .22 * k;
+      const fx = clamp(sx(z.r.x) - geo.r, W * .2, W * .8), fy = laneY(z.r) - geo.r;
+      c.translate(fx, fy); c.scale(zs, zs); c.translate(-fx, -fy);
+    }
     drawSky(cam);
     drawStands(cam);
     drawTrack(cam);
@@ -464,7 +562,7 @@ const Race = (() => {
         Blob.mini(c, x, y0 - jump, hr, cols[Math.floor(sr(id * 3.7) * cols.length)]);
         // 응원 피켓
         if (row === 0 && sr(id * 9.1) < .085) {
-          const useName = sr(id * 2.3) < .5;
+          const useName = S.o.pickets !== false && sr(id * 2.3) < .5;
           const text = useName ? names[Math.floor(sr(id * 4.1) * names.length)].name + ' 힘내!' : DATA.cheers[Math.floor(sr(id * 6.7) * DATA.cheers.length)];
           c.font = `${Math.round(11 * sc + 2)}px Jua`;
           const tw = c.measureText(text).width + 10 * sc, th = 16 * sc + 2;
@@ -582,30 +680,38 @@ const Race = (() => {
       c.fillText(r.name, bx + bR + fs * .3, gy - rr * .75 + 1);
 
       // 부스터 바람줄
-      if (r.ev === 'boost' || r.ev === 'super') {
-        c.strokeStyle = r.ev === 'super' ? 'rgba(126,221,208,.9)' : 'rgba(255,255,255,.95)'; c.lineWidth = 2.5 * sc + 1; c.lineCap = 'round';
+      if (r.ev && (r.ev.effect === 'fast' || r.ev.effect === 'giant')) {
+        c.strokeStyle = r.ev.power >= 4 ? 'rgba(126,221,208,.9)' : 'rgba(255,255,255,.95)'; c.lineWidth = 2.5 * sc + 1; c.lineCap = 'round';
         for (let i = 0; i < 3; i++) {
           const yy = gy - rr * (.35 + i * .4) - hop, len = rr * (1 + ((S.real * 7 + i) % 1));
           c.beginPath(); c.moveTo(cx - rr * 1.2, yy); c.lineTo(cx - rr * 1.2 - len, yy); c.stroke();
         }
       }
 
-      let mood = 'normal';
-      if (r.ev === 'stun') mood = 'dizzy';
-      else if (r.ev === 'nap') mood = 'sleep';
-      else if (r.ev === 'boost' || r.ev === 'super') mood = 'boost';
-      else if (r.win) mood = 'win';
-      const tilt = r.ev === 'stun' ? Math.sin(S.real * 18) * .25 : (r.ev === 'boost' || r.ev === 'super') ? .14 : running ? .05 : 0;
-      Blob.draw(c, cx, gy - hop, rr, r.look, { sx: 1 + sq * .6, sy: 1 - sq, mood, tilt, crown: r.win });
+      const eff = r.ev ? r.ev.effect : null;
+      let mood = r.ev ? (DATA.effects[eff] || {}).mood || 'normal' : r.win ? 'win' : 'normal';
+      const fastish = eff === 'fast' || eff === 'giant';
+      const tilt = eff === 'stop' ? Math.sin(S.real * 18) * .25 : fastish ? .14 : running ? .05 : 0;
+      const rs = rr * r.scale;
+      c.save();
+      if (eff === 'back') { c.translate(cx * 2, 0); c.scale(-1, 1); }
+      Blob.draw(c, cx, gy - hop, rs, r.look, { sx: 1 + sq * .6, sy: 1 - sq, mood, tilt, crown: r.win });
+      c.restore();
+
+      // 사건 아이콘
+      if (r.ev && r.ev.icon) {
+        c.font = `${Math.round(rr * .8 + 6)}px sans-serif`; c.textAlign = 'center';
+        c.fillText(r.ev.icon, cx + rs * .95, gy - rs * 1.75 - hop + Math.sin(S.real * 8) * 2);
+      }
 
       // 어질어질 별 / 쿨쿨
-      if (r.ev === 'stun') {
+      if (eff === 'stop' || eff === 'back') {
         c.fillStyle = '#ffd23f';
         for (let i = 0; i < 3; i++) {
           const a = S.real * 6 + i * TAU / 3;
           star(cx + Math.cos(a) * rr * .8, gy - rr * 1.75 + Math.sin(a) * rr * .22, rr * .17 + 1.5);
         }
-      } else if (r.ev === 'nap') {
+      } else if (eff === 'sleep') {
         c.fillStyle = '#7a6ea0'; c.textAlign = 'center';
         for (let i = 0; i < 2; i++) {
           const ph = (S.real * .9 + i * .5) % 1;
@@ -614,6 +720,20 @@ const Race = (() => {
         }
         c.globalAlpha = 1;
       }
+    }
+
+    // 혼잣말 말풍선
+    c.font = `${Math.round(fs * .95)}px Jua`; c.textAlign = 'center';
+    for (const b of S.bubbles) {
+      const r = b.r, x = sx(r.x) - rr * .4, y = laneY(r) - rr * r.scale * 1.75;
+      const a = Math.min(1, b.life / .3, (b.max - b.life) / .15);
+      const tw = c.measureText(b.text).width + fs * 1.1, th = fs * 1.5;
+      c.globalAlpha = a;
+      c.fillStyle = '#fff'; c.strokeStyle = '#d9cbe8'; c.lineWidth = 1.5;
+      roundRect(x - tw * .2, y - th, tw, th, th / 2); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(x, y - 1); c.lineTo(x + fs * .3, y + fs * .45); c.lineTo(x + fs * .7, y - 1); c.fill();
+      c.fillStyle = '#4a3f5c'; c.fillText(b.text, x - tw * .2 + tw / 2, y - th / 2 + 1);
+      c.globalAlpha = 1;
     }
 
     // 떠오르는 글씨

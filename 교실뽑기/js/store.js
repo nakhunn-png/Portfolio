@@ -1,26 +1,44 @@
-/* 말랑 레이스 — 설정·명단 저장 (이 브라우저에만 남아요) */
+/* 말랑 레이스 — 설정·명단·기록 저장 (이 브라우저에만 남아요) */
 const Store = (() => {
   const KEY = 'mallang-race-v1';
   const uid = () => 'c' + Math.random().toString(36).slice(2, 8);
 
+  function newClass(name, students = []) { return { id: uid(), name, students, off: [], done: [], looks: {} }; }
+
   function defaults() {
+    const c = newClass('우리 반', DATA.sampleNames.slice(0, 17));
     return {
-      classes: [{ id: 'c1', name: '우리 반', students: DATA.sampleNames.slice(0, 17), off: [], done: [] }],
-      classId: 'c1',
-      mode: 'pick', pick: 3, dur: 30, title: '',
-      sound: true, excludeDone: false,
-      events: true, commentary: true, slowmo: true, rainbow: false,
+      classes: [c], classId: c.id,
+      mode: 'pick', pick: 3, dur: 30, title: '', excludeDone: false,
+      // 경기 연출
+      eventsOn: true, eventEvery: 1.5, chaos: 50,
+      comeback: true, photo: true, slowmo: true, cutin: true, chatter: true, pickets: true,
+      commentary: true, rainbow: false,
+      evList: clone(DATA.defaultEvents),
+      lines: clone(DATA.lines),
+      // 소리
+      sound: true, vol: 70, sfx: { count: true, event: true, crowd: true, fanfare: true },
+      history: [],
     };
   }
 
+  // 예전 저장 모양도 받아 주기
+  function normalize(o) {
+    const d = defaults();
+    if (!o || !Array.isArray(o.classes) || !o.classes.length) return d;
+    const s = Object.assign(d, o);
+    if (typeof o.events === 'boolean') { s.eventsOn = o.events; delete s.events; }
+    s.classes.forEach(c => { c.off = c.off || []; c.done = c.done || []; c.looks = c.looks || {}; c.students = c.students || []; });
+    if (!s.classes.some(c => c.id === s.classId)) s.classId = s.classes[0].id;
+    s.lines = Object.assign(clone(DATA.lines), o.lines || {});
+    s.sfx = Object.assign(defaults().sfx, o.sfx || {});
+    if (!Array.isArray(s.evList)) s.evList = clone(DATA.defaultEvents);
+    if (!Array.isArray(s.history)) s.history = [];
+    return s;
+  }
+
   let s = defaults();
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const o = JSON.parse(raw);
-      if (o && Array.isArray(o.classes) && o.classes.length) s = Object.assign(defaults(), o);
-    }
-  } catch (e) { /* 저장소를 못 쓰면 기본값으로 */ }
+  try { const raw = localStorage.getItem(KEY); if (raw) s = normalize(JSON.parse(raw)); } catch (e) { /* 기본값으로 */ }
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } }
   function cls() { return s.classes.find(c => c.id === s.classId) || s.classes[0]; }
@@ -28,10 +46,18 @@ const Store = (() => {
     const c = cls();
     return c.students.filter(n => !c.off.includes(n) && !(s.excludeDone && c.done.includes(n)));
   }
+  function lookOf(name, c = cls()) { return (c.looks && c.looks[name]) || Blob.look(name); }
 
   return {
     get s() { return s; },
-    save, cls, players, uid,
+    save, cls, players, uid, newClass, lookOf,
     reset() { s = defaults(); save(); },
+    exportJson() { return JSON.stringify({ app: 'mallang-race', ver: 1, saved: new Date().toISOString(), data: s }, null, 2); },
+    importJson(text) {
+      const o = JSON.parse(text);
+      const data = o && o.data ? o.data : o;
+      if (!data || !Array.isArray(data.classes)) throw new Error('말랑 레이스 백업 파일이 아니에요');
+      s = normalize(data); save();
+    },
   };
 })();

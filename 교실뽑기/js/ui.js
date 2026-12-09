@@ -98,7 +98,7 @@
     $('#rosterChips').innerHTML = c.students.length ? c.students.map((n, i) => {
       const done = c.done.includes(n), out = c.off.includes(n) || (s.excludeDone && done);
       return `<button class="chip ${out ? 'off' : ''} ${done ? 'done' : ''}" data-name="${escHtml(n)}">` +
-        `<img src="${Blob.icon(Blob.look(n), 64)}" alt=""><span class="num">${i + 1}</span>${escHtml(n)}</button>`;
+        `<img src="${Blob.icon(Store.lookOf(n, c), 64)}" alt=""><span class="num">${i + 1}</span>${escHtml(n)}</button>`;
     }).join('') : '<div class="empty">명단이 비어 있어요.<br>✏️ 명단 편집을 눌러 이름을 넣어 주세요.</div>';
     $('#excludeDone').checked = s.excludeDone;
     $('#playerCount').textContent = `${Store.players().length}명 참가`;
@@ -119,18 +119,27 @@
 
   function startRace() {
     const s = st(), c = Store.cls();
-    const players = Store.players().map(n => ({ name: n, num: c.students.indexOf(n) + 1 }));
+    const players = Store.players().map(n => ({ name: n, num: c.students.indexOf(n) + 1, look: Store.lookOf(n, c) }));
     if (players.length < 2) { toast('선수가 2명 이상 있어야 해요'); return; }
     Sfx.unlock(); Sfx.click();
     const m = s.mode === 'order' ? players.length : Math.min(s.pick, players.length - 1);
     s.title = $('#raceTitle').value.trim(); Store.save();
     lastOpts = {
       players, mode: s.mode, m, dur: s.dur, title: s.title || defaultTitle(),
-      events: s.events, commentary: s.commentary, slowmo: s.slowmo, rainbow: s.rainbow,
+      ...raceCfg(),
     };
     runRace();
   }
   let lastOpts = null;
+  // 설정 창에서 정한 연출 값을 경기에 넘기기
+  function raceCfg() {
+    const s = st();
+    return {
+      eventsOn: s.eventsOn, eventEvery: s.eventEvery, chaos: s.chaos, evList: clone(s.evList), lines: clone(s.lines),
+      comeback: s.comeback, photo: s.photo, slowmo: s.slowmo, cutin: s.cutin, chatter: s.chatter, pickets: s.pickets,
+      commentary: s.commentary, rainbow: s.rainbow,
+    };
+  }
   function runRace() {
     show('race'); $('#result').classList.remove('on'); $('#result').innerHTML = '';
     Race.start(lastOpts, showResult);
@@ -142,10 +151,11 @@
   /* ───────── 결과 ───────── */
   function showResult(res) {
     const c = Store.cls();
-    if (res.mode !== 'order') {
-      res.winners.forEach(w => { if (!c.done.includes(w.name)) c.done.push(w.name); });
-      Store.save();
-    }
+    if (res.mode !== 'order') res.winners.forEach(w => { if (!c.done.includes(w.name)) c.done.push(w.name); });
+    const hs = st().history;
+    hs.push({ at: Date.now(), cls: c.name, title: res.title, mode: res.mode, names: res.winners.map(w => w.name) });
+    if (hs.length > 300) hs.splice(0, hs.length - 300);
+    Store.save();
     const kicker = res.mode === 'order' ? '📋 순서 발표' : res.mode === 'last' ? '🐢 꼴찌 발표' : '🎉 당첨 발표';
     const list = res.mode === 'last' ? res.winners.slice().reverse() : res.winners;
     const items = list.map((w, i) => {
@@ -168,9 +178,9 @@
     $('#resAgain').onclick = () => {
       // 이미 뽑힌 친구 빼기가 켜져 있으면 다음 판 명단에 반영
       const s = st(), cl = Store.cls();
-      const players = Store.players().map(n => ({ name: n, num: cl.students.indexOf(n) + 1 }));
+      const players = Store.players().map(n => ({ name: n, num: cl.students.indexOf(n) + 1, look: Store.lookOf(n, cl) }));
       if (players.length < 2) { toast('남은 선수가 2명보다 적어요'); return; }
-      lastOpts = { ...lastOpts, players, m: lastOpts.mode === 'order' ? players.length : Math.min(s.pick, players.length - 1) };
+      lastOpts = { ...lastOpts, ...raceCfg(), dur: s.dur, players, m: lastOpts.mode === 'order' ? players.length : Math.min(s.pick, players.length - 1) };
       runRace();
     };
     $('#resHome').onclick = exitRace;
@@ -181,83 +191,13 @@
     };
   }
 
-  /* ───────── 명단 편집 / 반 / 설정 ───────── */
-  function editRoster() {
-    const c = Store.cls();
-    modal({
-      title: '✏️ 명단 편집',
-      html: `<label class="fld">반 이름<input id="mClsName" maxlength="20" value="${escHtml(c.name)}"></label>
-        <label class="fld">이름 (한 줄에 한 명, 줄 순서가 번호가 돼요)
-        <textarea id="mNames" spellcheck="false">${escHtml(c.students.join('\n'))}</textarea></label>
-        <p class="m-hint">엑셀에서 이름 칸을 복사해 붙여 넣어도 돼요.</p>`,
-      buttons: [
-        { label: '취소' },
-        {
-          label: '저장', cls: 'primary', onClick: root => {
-            const names = [];
-            root.querySelector('#mNames').value.split(/[\n,\t]/).map(x => x.trim()).filter(Boolean)
-              .forEach(n => { if (!names.includes(n)) names.push(n.slice(0, 12)); });
-            c.name = root.querySelector('#mClsName').value.trim() || c.name;
-            c.students = names;
-            c.off = c.off.filter(n => names.includes(n)); c.done = c.done.filter(n => names.includes(n));
-            Store.save(); renderClasses(); renderRoster(); toast(`${names.length}명 저장했어요`);
-          },
-        },
-      ],
-      onOpen: root => root.querySelector('#mNames').focus(),
-    });
-  }
+  /* ───────── 반 만들기 ───────── */
   function newClass() {
-    modal({
-      title: '＋ 새 반 만들기',
-      html: `<label class="fld">반 이름<input id="mNew" maxlength="20" placeholder="예: 3학년 2반"></label>`,
-      buttons: [
-        { label: '취소', onClick: () => { renderClasses(); } },
-        {
-          label: '만들기', cls: 'primary', onClick: root => {
-            const name = root.querySelector('#mNew').value.trim() || `${st().classes.length + 1}반`;
-            const id = Store.uid();
-            st().classes.push({ id, name, students: [], off: [], done: [] });
-            st().classId = id; Store.save(); renderClasses(); renderRoster(); setTimeout(editRoster, 50);
-          },
-        },
-      ],
-      onOpen: root => root.querySelector('#mNew').focus(),
-    });
-  }
-  function settings() {
-    const s = st();
-    const sw = (key, label, desc) => `<label class="set-row"><span><b>${label}</b><small>${desc}</small></span>
-      <input type="checkbox" class="sw" data-key="${key}" ${s[key] ? 'checked' : ''}></label>`;
-    modal({
-      title: '⚙️ 설정',
-      html: sw('events', '돌발 이벤트', '부스터·꽈당·낮잠이 생겨요') +
-        sw('commentary', '실황 중계', '아래쪽에 중계 자막이 나와요') +
-        sw('slowmo', '사진 판독', '아슬아슬하면 느린 화면으로 보여 줘요') +
-        sw('sound', '소리', '효과음을 켜요') +
-        (s.rainbow ? sw('rainbow', '무지개 트랙 🌈', '숨겨진 트랙이에요') : '') +
-        `<div class="set-sec">반 관리</div>
-        <div class="set-row"><span><b>${escHtml(Store.cls().name)}</b><small>${Store.cls().students.length}명</small></span>
-          <button class="btn sm ghost" id="mDelCls" ${s.classes.length < 2 ? 'disabled' : ''}>이 반 지우기</button></div>
-        <div class="set-row"><span><b>모두 처음으로</b><small>명단과 설정을 모두 지워요</small></span>
-          <button class="btn sm ghost danger" id="mReset">초기화</button></div>
-        <p class="m-hint">명단과 설정은 이 컴퓨터의 브라우저에만 저장돼요.</p>`,
-      buttons: [{ label: '닫기', cls: 'primary' }],
-      onOpen: root => {
-        root.querySelectorAll('.sw').forEach(i => i.onchange = () => {
-          s[i.dataset.key] = i.checked; Store.save(); syncSound();
-        });
-        root.querySelector('#mDelCls').onclick = () => {
-          if (!confirm(`'${Store.cls().name}' 반을 지울까요? 되돌릴 수 없어요.`)) return;
-          s.classes = s.classes.filter(c => c.id !== s.classId); s.classId = s.classes[0].id;
-          Store.save(); renderClasses(); renderRoster(); $('#modalRoot').innerHTML = ''; toast('반을 지웠어요');
-        };
-        root.querySelector('#mReset').onclick = () => {
-          if (!confirm('모든 반 명단과 설정을 지우고 처음 상태로 돌릴까요?')) return;
-          Store.reset(); renderClasses(); renderRoster(); syncSound(); $('#modalRoot').innerHTML = ''; toast('처음 상태로 돌렸어요');
-        };
-      },
-    });
+    const name = prompt('새 반 이름을 적어 주세요', `${st().classes.length + 1}반`);
+    if (name == null) { renderClasses(); return; }
+    const k = Store.newClass(name.trim() || `${st().classes.length + 1}반`);
+    st().classes.push(k); st().classId = k.id; Store.save(); renderClasses(); renderRoster();
+    Settings.open('roster');
   }
 
   /* ───────── 연결 ───────── */
@@ -273,7 +213,7 @@
     $('#btnAllOn').onclick = () => { Store.cls().off = []; Store.save(); renderRoster(); };
     $('#excludeDone').onchange = e => { st().excludeDone = e.target.checked; Store.save(); renderRoster(); };
     $('#btnResetDone').onclick = () => { Store.cls().done = []; Store.save(); renderRoster(); toast('뽑힘 표시를 지웠어요'); };
-    $('#btnEditRoster').onclick = editRoster;
+    $('#btnEditRoster').onclick = () => Settings.open('roster');
     $('#classSelect').onchange = e => {
       if (e.target.value === '__new') return newClass();
       st().classId = e.target.value; Store.save(); renderRoster();
@@ -291,7 +231,8 @@
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => { });
     };
-    $('#btnSettings').onclick = settings;
+    $('#btnSettings').onclick = () => Settings.open();
+    Settings.hooks = { changed() { renderClasses(); renderRoster(); syncSound(); }, toast };
 
     $('#rcPause').onclick = () => Race.togglePause();
     $('#rcFast').onclick = () => Race.cycleSpeed();
@@ -309,7 +250,7 @@
     };
 
     addEventListener('keydown', e => {
-      if (modalOpen()) { if (e.key === 'Escape') $('#modalRoot').innerHTML = ''; return; }
+      if (modalOpen()) { if (e.key === 'Escape') Settings.isOpen ? Settings.close() : ($('#modalRoot').innerHTML = ''); return; }
       const inField = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
       if ($('#race').classList.contains('active')) {
         if (e.code === 'Space') { e.preventDefault(); Race.togglePause(); }

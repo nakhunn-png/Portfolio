@@ -1,6 +1,6 @@
 /* 말랑 레이스 — 기본 데이터와 작은 도우미 */
 const DATA = {
-  // 처음 열었을 때 보여 줄 예시 명단 (명단 편집에서 바꿔요)
+  // 처음 열었을 때 보여 줄 예시 명단 (설정 > 학생 명단에서 바꿔요)
   sampleNames: ['김하늘', '이서윤', '박도윤', '최지우', '정하준', '강서아', '조은우', '윤시아', '장민준',
     '임채원', '한유진', '오지호', '서다인', '신이안', '권소율', '황준서', '안예린', '송태오', '류나은', '홍건우'],
 
@@ -10,27 +10,80 @@ const DATA = {
 
   cheers: ['GO!', '화이팅!', '가자~!', '♥', '최고!', '달려!', '★', '힘내!'],
 
+  // 이벤트 효과 종류
+  effects: {
+    fast: { label: '빨라짐', hint: '클수록 더 빨라져요', mood: 'boost' },
+    giant: { label: '거대화', hint: '클수록 더 커지고 빨라져요', mood: 'boost' },
+    warp: { label: '순간이동', hint: '클수록 멀리 앞으로 가요', mood: 'win' },
+    slow: { label: '느려짐', hint: '클수록 더 느려져요', mood: 'dizzy' },
+    stop: { label: '멈춤', hint: '세기는 사용하지 않아요', mood: 'dizzy' },
+    sleep: { label: '잠들기', hint: '세기는 사용하지 않아요', mood: 'sleep' },
+    back: { label: '거꾸로 달리기', hint: '클수록 더 빨리 뒤로 가요', mood: 'dizzy' },
+  },
+  targets: { any: '아무나', lead: '선두권', mid: '중위권', back: '후미권' },
+
+  defaultEvents: [
+    { id: 'boost', on: true, icon: '🚀', name: '부스터', weight: 6, dur: 1.5, power: 2, target: 'any', effect: 'fast', cutin: false,
+      lines: ['{name} 부스터 발동! 슝~', '{name}{이/가} 엄청 빨라졌어요!'] },
+    { id: 'trip', on: true, icon: '💫', name: '꽈당', weight: 5, dur: 1.1, power: 1, target: 'any', effect: 'stop', cutin: false,
+      lines: ['앗! {name} 꽈당!', '{name}{이/가} 넘어졌어요! 괜찮아요?'] },
+    { id: 'nap', on: true, icon: '💤', name: '낮잠', weight: 3, dur: 1.9, power: 1, target: 'lead', effect: 'sleep', cutin: false,
+      lines: ['{name}{은/는} 잠깐 낮잠 중… 쿨쿨', '어라? {name}{이/가} 졸고 있어요!'] },
+    { id: 'lace', on: true, icon: '👟', name: '신발끈 풀림', weight: 5, dur: 1.6, power: 1, target: 'any', effect: 'stop', cutin: false,
+      lines: ['{name}, 신발끈이 풀렸어요!', '{name}{이/가} 신발끈을 묶고 있어요~'] },
+    { id: 'candy', on: true, icon: '🍬', name: '거대화 사탕', weight: 3, dur: 2.8, power: 2, target: 'any', effect: 'giant', cutin: true,
+      lines: ['{name}{이/가} 사탕을 먹고 커졌어요!', '우와! 거대 {name} 등장!'] },
+    { id: 'dizzy', on: true, icon: '😵', name: '어질어질 역주행', weight: 3, dur: 1.4, power: 2, target: 'any', effect: 'back', cutin: false,
+      lines: ['{name}, 어지러워서 거꾸로 달려요!', '{name}! 그쪽 아니에요~'] },
+    { id: 'cheer', on: true, icon: '📣', name: '응원 파워', weight: 4, dur: 2, power: 2, target: 'back', effect: 'fast', cutin: false,
+      lines: ['친구들 응원을 받고 {name} 힘이 솟아요!', '{name} 응원 파워 충전!'] },
+    { id: 'banana', on: true, icon: '🍌', name: '바나나 껍질', weight: 3, dur: 1.6, power: 3, target: 'lead', effect: 'slow', cutin: false,
+      lines: ['{name}, 바나나 껍질을 밟았어요!', '미끌~ {name}{이/가} 휘청휘청!'] },
+    { id: 'wind', on: true, icon: '🌪️', name: '바람 타기', weight: 2, dur: 1.1, power: 4, target: 'any', effect: 'fast', cutin: true,
+      lines: ['{name}, 바람을 타고 슈웅~!', '{name}{이/가} 날아갑니다!'] },
+    { id: 'warp', on: true, icon: '✨', name: '순간이동', weight: 1, dur: .7, power: 2, target: 'back', effect: 'warp', cutin: true,
+      lines: ['뿅! {name}{이/가} 순간이동했어요!', '{name}, 어떻게 거기 있어요?!'] },
+  ],
+
+  // 중계 대사 ({name} 자리에 이름이 들어가요)
+  lineLabels: [
+    ['start', '출발할 때'],
+    ['lead', '선두가 바뀔 때 ({name})'],
+    ['half', '절반 지점 ({name} = 현재 1위)'],
+    ['final', '마지막 스퍼트'],
+    ['chase', '뒤에서 따라올 때 ({name})'],
+    ['comeback', '막판 대역전 ({name})'],
+    ['trip', '결승 직전 사건 ({name})'],
+    ['photo', '사진 판독 시작'],
+    ['first', '1등 골인 ({name})'],
+    ['win', '뽑기 당첨자 골인 ({name})'],
+    ['safe', '꼴찌 뽑기에서 통과 ({name})'],
+    ['endPick', '뽑기 완료 순간'],
+    ['endLast', '꼴찌가 정해진 순간'],
+    ['endOrder', '순서가 다 정해진 순간'],
+    ['chatter', '선수 혼잣말 (말풍선)'],
+  ],
   lines: {
-    start: ['출발했습니다! 말랑말랑 달려요~', '모두 힘차게 출발!', '탕! 경기가 시작됐어요!'],
-    lead: ['{n}{이/가} 선두로 나섭니다!', '{n}, 1등으로 치고 나가요!', '앞으로 쭉쭉! {n}{이/가} 맨 앞!'],
-    boost: ['{n} 부스터 발동! 슝~', '{n}{이/가} 엄청 빨라졌어요!', '{n}, 다리에 모터 달았나요?'],
-    super: ['{n}, 바람을 타고 슈웅~!', '{n}{이/가} 날아갑니다!'],
-    stun: ['앗! {n} 꽈당!', '{n}{이/가} 넘어졌어요! 괜찮아요?', '{n}, 바나나 밟았나 봐요!'],
-    nap: ['{n}{은/는} 잠깐 낮잠 중… 쿨쿨', '어라? {n}{이/가} 졸고 있어요!'],
-    chase: ['{n}, 뒤에서 무섭게 따라와요!', '{n}{이/가} 힘을 내고 있어요!', '{n}의 추격이 시작됐어요!'],
-    half: ['벌써 절반을 지났어요!', '반쯤 왔어요! 아직 몰라요~'],
-    final: ['마지막 직선 주로!', '결승선이 보여요! 두근두근!'],
-    photo: ['아슬아슬! 사진 판독 들어갑니다!', '거의 동시에! 느린 화면으로 봐요!'],
-    win: ['{n} 당첨! 축하해요~', '{n}{이/가} 들어왔어요! 당첨!'],
-    safe: ['{n} 세이프! 휴~', '{n}{은/는} 무사 통과!'],
-    order: ['{n} 결승선 통과!', '{n}{이/가} 들어왔어요!'],
-    endPick: ['당첨자가 모두 정해졌어요!', '두근두근 결과 발표!'],
+    start: ['출발했습니다! 과연 오늘의 주인공은 누구일까요?', '힘찬 출발! 모두 열심히 달려갑니다!'],
+    lead: ['{name} 선수 선두로 치고 나갑니다!', '선두가 바뀌었어요! 이번엔 {name} 선수!', '{name} 선수가 맨 앞으로 나섰어요!'],
+    half: ['벌써 절반! 현재 1위는 {name} 선수!', '반쯤 왔어요! 아직 아무도 몰라요!'],
+    final: ['마지막 스퍼트! 결승선이 코앞입니다!', '이제부터가 진짜! 마지막 힘을 짜냅니다!'],
+    chase: ['{name}, 뒤에서 무섭게 따라와요!', '{name}{이/가} 힘을 내고 있어요!'],
+    comeback: ['대역전! {name} 선수가 무섭게 치고 올라옵니다!', '{name}, 막판 스퍼트! 이대로 뒤집나요?!'],
+    trip: ['아앗! {name}, 결승 직전에 꽈당!', '{name}! 다 와서 넘어졌어요!'],
+    photo: ['간발의 차이! 사진 판독에 들어갑니다!', '누가 먼저일까요?! 판독 중입니다!'],
+    first: ['{name} 선수 1등으로 골인~!!', '1등은 바로 {name} 선수입니다!'],
+    win: ['{name} 당첨! 축하해요~', '{name}{이/가} 들어왔어요! 당첨!'],
+    safe: ['{name} 세이프! 휴~', '{name}{은/는} 무사 통과!'],
+    endPick: ['두구두구… 오늘의 주인공이 정해졌습니다!', '결정! 축하합니다~!'],
     endLast: ['꼴찌가 정해졌어요! 축하(?)해요~'],
     endOrder: ['모두 들어왔어요! 순서 확정!'],
+    chatter: ['가자!', '헥헥…', '나 먼저 간다~', '배고파…', '으쌰으쌰!', '조금만 더!', '다리 아파~', '우다다다!', '1등 할 거야!'],
   },
 };
 
-function pickOne(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function pickOne(arr) { return arr && arr.length ? arr[Math.floor(Math.random() * arr.length)] : ''; }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
 // 받침에 따라 이/가, 은/는, 을/를 고르기
 function josa(name, pair) {
@@ -39,8 +92,10 @@ function josa(name, pair) {
   if (ch < 0xAC00 || ch > 0xD7A3) return b;
   return (ch - 0xAC00) % 28 !== 0 ? a : b;
 }
-function fmt(t, name) {
-  return t.replace('{n}', name).replace(/\{(이\/가|은\/는|을\/를|과\/와)\}/g, (_, p) => josa(name, p));
+function fmt(t, name = '') {
+  return String(t)
+    .replace(/\{name\}/g, name).replace(/\{n\}/g, name)
+    .replace(/\{(이\/가|은\/는|을\/를|과\/와)\}/g, (_, p) => josa(name || '가', p));
 }
 function escHtml(s) {
   return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
