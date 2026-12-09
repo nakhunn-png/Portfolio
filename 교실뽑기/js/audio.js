@@ -240,7 +240,7 @@ const Sfx = (() => {
     }),
     slowOut: as('event', () => noise(.35, .09, 500, 0, { sweep: 3000 })),
     // 골라인 판독기: 선이 훑고 지나가는 소리 → 삑삑 고정 → 결과 딩동
-    scan: as('event', () => { tone(1800, .7, 'sine', .06, 0, -1300); noise(.7, .05, 4000, 0, { sweep: -3000 }); }),
+    scan: as('event', () => { tone(1800, 1.15, 'sine', .06, 0, -1300); noise(1.15, .05, 4000, 0, { sweep: -3000 }); }),
     lock: as('event', () => { tone(1320, .08, 'square', .07, 0, 0, { lp: 4000 }); tone(1320, .12, 'square', .07, .12, 0, { lp: 4000 }); }),
     verdict: as('event', () => { arp([76, 84, 88], .09, 'triangle', .16, .3); noise(.9, .08, 1500, .2, { atk: .15 }); }),
     horn: as('crowd', () => { [0, .02].forEach(w => tone(233, .9, 'sawtooth', .06, w, 0, { lp: 1800, vib: 5, vibAmt: 3 })); tone(349, .9, 'sawtooth', .05, .02, 0, { lp: 1800 }); }),

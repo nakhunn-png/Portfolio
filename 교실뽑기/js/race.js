@@ -122,9 +122,9 @@ const Race = (() => {
       const p = S.pz; p.t += real;
       p.k = clamp(p.k + (p.on ? real : -real) / .35, 0, 1);
       // 판독기 소리: 선 훑기 → 고정 → 결과
-      if (p.snd === 0 && p.t > .55) { p.snd = 1; Sfx.scan(); }
-      if (p.snd === 1 && p.t > 1.3) { p.snd = 2; Sfx.lock(); }
-      if (p.snd === 2 && p.t > 2.1) { p.snd = 3; Sfx.verdict(); $('#photoFrame').classList.add('done'); }
+      if (p.snd === 0 && p.t > .9) { p.snd = 1; Sfx.scan(); }
+      if (p.snd === 1 && p.t > 2.1) { p.snd = 2; Sfx.lock(); }
+      if (p.snd === 2 && p.t > 3.2) { p.snd = 3; Sfx.verdict(); $('#photoFrame').classList.add('done'); }
       if (!p.on && p.k <= 0) S.pz = null;
     }
 
@@ -425,7 +425,7 @@ const Race = (() => {
       // 캐릭터 몸 너비의 2/3보다 덜 차이 날 때만 판독 (뚜렷하게 앞서면 판독 없이 바로)
       const bodyM = 2 * geo.r / ppm;
       if (next && L - next.x < bodyM * 2 / 3) {
-        S.freeze = 3.4; S.pendingEnd = done; setPhoto(true); flash(); Sfx.shutter(); Sfx.drumroll(1.9); Sfx.music.duck(true);
+        S.freeze = 5.2; S.pendingEnd = done; setPhoto(true); flash(); Sfx.shutter(); Sfx.drumroll(2.9); Sfx.music.duck(true);
         // 결승선 쪽을 크게 확대해서 보여 주기
         S.camX = clamp(L - VIEW * .55, -VIEW * .24, L + 6 - VIEW);
         S.pz = { a: r, b: next, k: 0, t: 0, on: true, snd: 0 };
@@ -977,11 +977,12 @@ const Race = (() => {
       c.strokeRect(fx, trackT, q * 2, trackB - trackT); c.restore();
     }
 
-    [p.a, p.b].sort((u, v) => rk.indexOf(u) - rk.indexOf(v)).forEach((r, i) => {
+    // 위아래는 번호 순서대로 (작은 번호가 위). 이긴 쪽이 아래일 수도 있어요
+    [p.a, p.b].sort((u, v) => u.lane - v.lane).forEach((r, i) => {
       const gy = ty + (ph - standH) * (i ? .86 : .45);
       const cx = XF + (r.x - L) * mpp - R * Blob.reach(r.look);
       c.fillStyle = 'rgba(150,90,40,.2)'; c.beginPath(); c.ellipse(cx, gy + 2, R * .85, R * .18, 0, 0, TAU); c.fill();
-      Blob.draw(c, cx, gy, R, r.look, { mood: i ? 'dizzy' : 'boost', tilt: .1, crown: false });
+      Blob.draw(c, cx, gy, R, r.look, { mood: r === p.a ? 'boost' : 'dizzy', tilt: .1, crown: false });
       // 이름표 + 등수
       const fs = R * .42, rank = rk.indexOf(r) + 1;
       c.font = `${Math.round(fs)}px Jua`;
@@ -989,7 +990,7 @@ const Race = (() => {
       const tx = cx - R * 1.15 - tw, tyy = gy - R * .95 - th / 2;
       c.fillStyle = '#fff'; roundRect(tx, tyy, tw, th, th / 2); c.fill();
       c.lineWidth = 3; c.strokeStyle = '#e9dccb'; c.stroke();
-      c.fillStyle = rank === 1 ? '#ffb92e' : '#a9b4c9';
+      c.fillStyle = r === p.a ? '#ffb92e' : '#a9b4c9';
       c.beginPath(); c.arc(tx + th / 2, tyy + th / 2, th * .36, 0, TAU); c.fill();
       c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.font = `${Math.round(fs * .8)}px Jua`; c.fillText(rank, tx + th / 2, tyy + th / 2 + 1);
@@ -1000,7 +1001,7 @@ const Race = (() => {
 
     // 골라인 판독 선: 뒤 선수 앞끝까지 선이 훑고 와서 멈춰요
     const xb = front(p.b), xa = front(p.a);
-    const sweep = clamp((p.t - .55) / .75, 0, 1), se = 1 - Math.pow(1 - sweep, 3);
+    const sweep = clamp((p.t - .9) / 1.2, 0, 1), se = 1 - Math.pow(1 - sweep, 3);
     if (sweep > 0) {
       const lx = px + pw + (xb - px - pw) * se;
       // 결승선까지 모자란 구간
@@ -1022,7 +1023,7 @@ const Race = (() => {
       [[trackT, 1], [trackB, -1]].forEach(([y, d]) => { c.beginPath(); c.moveTo(lx - 11, y); c.lineTo(lx + 11, y); c.lineTo(lx, y + d * 14); c.closePath(); c.fill(); });
     }
     // 몇 cm 모자랐는지
-    const lockT = clamp((p.t - 1.35) / .3, 0, 1);
+    const lockT = clamp((p.t - 2.15) / .3, 0, 1);
     if (lockT > 0) {
       const cm = Math.max(1, Math.round((L - p.b.x) * 100));
       const label = `${cm}cm 차이!`, fs = Math.round(R * .34);
@@ -1040,7 +1041,7 @@ const Race = (() => {
       c.globalAlpha = e;
     }
     // 판독 결과
-    const vT = clamp((p.t - 2.1) / .25, 0, 1);
+    const vT = clamp((p.t - 3.2) / .25, 0, 1);
     if (vT > 0) {
       const pop = vT < 1 ? 1.25 - .25 * vT : 1;
       const mark = (x, y, ok) => {
