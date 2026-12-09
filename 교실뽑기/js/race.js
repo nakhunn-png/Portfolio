@@ -422,9 +422,9 @@ const Race = (() => {
     const done = S.finished.length >= S.need;
     if (decisive && S.o.photo) {
       const next = ranking().find(x => !x.fin);
-      // 캐릭터 몸 너비의 2/3보다 덜 차이 날 때만 판독 (뚜렷하게 앞서면 판독 없이 바로)
+      // 캐릭터 몸 너비 하나보다 덜 차이 날 때만 판독 (뚜렷하게 앞서면 판독 없이 바로)
       const bodyM = 2 * geo.r / ppm;
-      if (next && L - next.x < bodyM * 2 / 3) {
+      if (next && L - next.x < bodyM) {
         S.freeze = 5.2; S.pendingEnd = done; setPhoto(true); flash(); Sfx.shutter(); Sfx.drumroll(2.9); Sfx.music.duck(true);
         // 결승선 쪽을 크게 확대해서 보여 주기
         S.camX = clamp(L - VIEW * .55, -VIEW * .24, L + 6 - VIEW);
