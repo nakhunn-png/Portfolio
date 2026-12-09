@@ -131,8 +131,8 @@ const Race = (() => {
       // 판독기 소리: 선 훑기 → 고정 → 결과
       const hk = p.mode === 'hawk';
       if (p.snd === 0 && p.t > (hk ? .4 : .9)) { p.snd = 1; Sfx.scan(); }
-      if (p.snd === 1 && p.t > (hk ? 2.9 : 2.1)) { p.snd = 2; Sfx.lock(); }
-      if (p.snd === 2 && p.t > (hk ? 3.6 : 3.2)) { p.snd = 3; Sfx.verdict(); $('#photoFrame').classList.add('done'); }
+      if (p.snd === 1 && p.t > (hk ? 3.85 : 2.1)) { p.snd = 2; Sfx.lock(); }
+      if (p.snd === 2 && p.t > (hk ? 4.6 : 3.2)) { p.snd = 3; Sfx.verdict(); $('#photoFrame').classList.add('done'); }
       if (!p.on && p.k <= 0) S.pz = null;
     }
 
@@ -472,11 +472,13 @@ const Race = (() => {
       // 캐릭터 몸 너비 하나보다 덜 차이 날 때만 판독 (뚜렷하게 앞서면 판독 없이 바로)
       const bodyM = 2 * geo.r / ppm;
       if (next && L - next.x < bodyM) {
-        S.freeze = 5.2; S.pendingEnd = done; setPhoto(true); flash(); Sfx.shutter(); Sfx.drumroll(2.9); Sfx.music.duck(true);
-        // 결승선 쪽을 크게 확대해서 보여 주기
-        S.camX = clamp(L - VIEW * .55, -VIEW * .24, L + 6 - VIEW);
         // 판독 방식: 반반 확률로 사진 판독 또는 3D 판독(호크아이 스타일)
         const mode = Math.random() < .5 ? 'photo' : 'hawk';
+        // 판독까지 간 접전은 40% 확률로 5cm 이하 초접전으로 (번쩍하고 화면이 바뀌는 순간 살짝 붙여요)
+        if (Math.random() < .4) next.x = Math.max(next.x, L - (.01 + Math.random() * .04));
+        S.freeze = mode === 'hawk' ? 6.6 : 5.2; S.pendingEnd = done; setPhoto(true); flash(); Sfx.shutter(); Sfx.drumroll(mode === 'hawk' ? 4.2 : 2.9); Sfx.music.duck(true);
+        // 결승선 쪽을 크게 확대해서 보여 주기
+        S.camX = clamp(L - VIEW * .55, -VIEW * .24, L + 6 - VIEW);
         S.pz = { a: r, b: next, k: 0, t: 0, on: true, snd: 0, mode };
         $('#photoFrame span').innerHTML = mode === 'hawk' ? '<em>🎯</em>3D 판독 중<b>.</b><b>.</b><b>.</b>' : '<em>📷</em>사진 판독 중<b>.</b><b>.</b><b>.</b>';
         $('#photoFrame').classList.toggle('hawk', mode === 'hawk');
@@ -1056,7 +1058,7 @@ const Race = (() => {
     const vmin = Math.min(A.lane, B.lane) - 1, vmax = Math.max(A.lane, B.lane) + 1, nl = vmax - vmin + 1, vc = (vmin + vmax) / 2;
     const gapM = Math.max(.02, L - B.x);
     // 카메라: 0 = 뒤쪽 높은 곳, 1 = 위에서 내려다보기 / 확대
-    const cb = sm((p.t - 1.6) / 1.0), cz = sm((p.t - 2.5) / .8);
+    const cb = sm((p.t - 2.1) / 1.2), cz = sm((p.t - 3.2) / .9);
     const U0 = -14, U1 = 2.5;
     const hy = py + ph * .16, camHF = ph * 3.2, lwF = pw * 3.4 / nl, zc = 16;
     const ltop = Math.min(ph * .6 / nl, ph * .16);
@@ -1095,7 +1097,7 @@ const Race = (() => {
     poly([proj(0, vmin - .5), proj(0, vmax + .5)]); c.stroke(); c.restore();
 
     // 궤적 (통통 튀는 호)
-    const H2 = S.hist, tp = sm((p.t - .4) / 1.2);
+    const H2 = S.hist, tp = sm((p.t - .4) / 1.6);
     const nShow = Math.max(2, Math.floor(H2.length * tp));
     const cols = { [ia]: '#ffe14d', [ib]: '#ff7aa8' };
     [ia, ib].forEach(i => {
@@ -1136,7 +1138,7 @@ const Race = (() => {
       });
     }
     // 차이 표시
-    const lockT = sm((p.t - 2.95) / .3);
+    const lockT = sm((p.t - 3.85) / .3);
     if (lockT > 0) {
       const [xb, yb] = proj(B.x - L, B.lane, 0), [xf] = proj(0, B.lane, 0);
       const cm = Math.max(1, Math.round(gapM * 100));
@@ -1152,7 +1154,7 @@ const Race = (() => {
       c.globalAlpha = e;
     }
     // 결과: 통과 / 아깝다
-    const vT = sm((p.t - 3.6) / .25);
+    const vT = sm((p.t - 4.6) / .25);
     if (vT > 0) {
       [A, B].forEach(r => {
         const [x, y] = proj(r.x - L, r.lane, 0), win = r === A;
