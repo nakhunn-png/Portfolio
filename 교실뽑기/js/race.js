@@ -54,7 +54,7 @@ const Race = (() => {
         ev: null, evT: 0, evMax: 0, scale: 1, fin: false, place: 0, step: rand(0, TAU), win: false, tagW: 60,
       })),
       finished: [], camX: -VIEW * .24, parts: [], conf: [], floats: [],
-      leader: null, sayT: -9, flags: {}, sv: null, svK: 0, svDone: new Set(), mir: null, shake: 0, rings: [], endT: 0, hype: .3, boardT: 0, chaseT: 6, sent: false,
+      leader: null, sayT: -9, flags: {}, sv: null, svK: 0, svDone: new Set(), mir: null, shake: 0, rings: [], hist: [], histT: 0, endT: 0, hype: .3, boardT: 0, chaseT: 6, sent: false,
     };
     S.nextEv = 1.2 + nextGap();
     // 비밀 설정: 들어올 순서가 정해져 있으면 선수마다 목표 등수(tp)를 붙여 둬요
@@ -129,9 +129,10 @@ const Race = (() => {
       const p = S.pz; p.t += real;
       p.k = clamp(p.k + (p.on ? real : -real) / .35, 0, 1);
       // 판독기 소리: 선 훑기 → 고정 → 결과
-      if (p.snd === 0 && p.t > .9) { p.snd = 1; Sfx.scan(); }
-      if (p.snd === 1 && p.t > 2.1) { p.snd = 2; Sfx.lock(); }
-      if (p.snd === 2 && p.t > 3.2) { p.snd = 3; Sfx.verdict(); $('#photoFrame').classList.add('done'); }
+      const hk = p.mode === 'hawk';
+      if (p.snd === 0 && p.t > (hk ? .4 : .9)) { p.snd = 1; Sfx.scan(); }
+      if (p.snd === 1 && p.t > (hk ? 2.9 : 2.1)) { p.snd = 2; Sfx.lock(); }
+      if (p.snd === 2 && p.t > (hk ? 3.6 : 3.2)) { p.snd = 3; Sfx.verdict(); $('#photoFrame').classList.add('done'); }
       if (!p.on && p.k <= 0) S.pz = null;
     }
 
@@ -261,6 +262,10 @@ const Race = (() => {
       if (!r.fin && r.x >= L && S.phase === 'run') finish(r);
       if (r.v > .4 && Math.random() < r.v * ts * .5) dust(r);
     }
+
+    // 3D 판독용 궤적: 최근 3초 동안 선수 위치와 통통 튀는 높이
+    S.histT -= ts;
+    if (S.histT <= 0) { S.histT = .04; S.hist.push(S.racers.map(r => [r.x, Math.abs(Math.sin(r.step * 2.2))])); if (S.hist.length > 80) S.hist.shift(); }
 
     if (S.phase !== 'run' || S.freeze > 0) return;
 
@@ -470,7 +475,11 @@ const Race = (() => {
         S.freeze = 5.2; S.pendingEnd = done; setPhoto(true); flash(); Sfx.shutter(); Sfx.drumroll(2.9); Sfx.music.duck(true);
         // 결승선 쪽을 크게 확대해서 보여 주기
         S.camX = clamp(L - VIEW * .55, -VIEW * .24, L + 6 - VIEW);
-        S.pz = { a: r, b: next, k: 0, t: 0, on: true, snd: 0 };
+        // 판독 방식: 반반 확률로 사진 판독 또는 3D 판독(호크아이 스타일)
+        const mode = Math.random() < .5 ? 'photo' : 'hawk';
+        S.pz = { a: r, b: next, k: 0, t: 0, on: true, snd: 0, mode };
+        $('#photoFrame span').innerHTML = mode === 'hawk' ? '<em>🎯</em>3D 판독 중<b>.</b><b>.</b><b>.</b>' : '<em>📷</em>사진 판독 중<b>.</b><b>.</b><b>.</b>';
+        $('#photoFrame').classList.toggle('hawk', mode === 'hawk');
         say(pickOne(L_('photo')), 3);
         return;
       }
@@ -647,7 +656,7 @@ const Race = (() => {
     drawGrass(cam);
     drawParts();
     drawMiracle();
-    if (S.pz && S.pz.k > 0) { c.setTransform(DPR, 0, 0, DPR, 0, 0); drawPhoto(S.pz); }
+    if (S.pz && S.pz.k > 0) { c.setTransform(DPR, 0, 0, DPR, 0, 0); (S.pz.mode === 'hawk' ? drawHawk : drawPhoto)(S.pz); }
   }
 
   function cloud(x, y, s, faceOn) {
@@ -1023,6 +1032,148 @@ const Race = (() => {
         c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx + len, yy); c.stroke();
       }
     }
+  }
+
+
+  // 3D 판독 (호크아이 스타일)
+  // ① 선수 뒤 높은 곳에서 본 가상 트랙 위에 두 선수가 달려온 궤적을 그리고
+  // ② 카메라가 위로 날아올라 내려다보는 화면으로 바뀐 뒤
+  // ③ 결승선을 크게 확대해 누가 먼저 닿았는지 보여 줘요
+  function drawHawk(p) {
+    const e = p.k * p.k * (3 - 2 * p.k);
+    const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+    c.fillStyle = `rgba(10,18,40,${.55 * e})`; c.fillRect(0, 0, W, H);
+    const px = W * .05, py = H * .13, pw = W * .9, ph = H * .78;
+    c.save(); c.globalAlpha = e;
+    const s0 = .85 + .15 * e;
+    c.translate(W / 2, py + ph / 2); c.scale(s0, s0); c.translate(-W / 2, -(py + ph / 2));
+    c.fillStyle = '#e8f6ff'; roundRect(px - 8, py - 8, pw + 16, ph + 16, 22); c.fill();
+    c.save(); roundRect(px, py, pw, ph, 16); c.clip();
+    const bg = c.createLinearGradient(0, py, 0, py + ph); bg.addColorStop(0, '#0d1b3d'); bg.addColorStop(1, '#16305e');
+    c.fillStyle = bg; c.fillRect(px, py, pw, ph);
+
+    const A = p.a, B = p.b, ia = S.racers.indexOf(A), ib = S.racers.indexOf(B);
+    const vmin = Math.min(A.lane, B.lane) - 1, vmax = Math.max(A.lane, B.lane) + 1, nl = vmax - vmin + 1, vc = (vmin + vmax) / 2;
+    const gapM = Math.max(.02, L - B.x);
+    // 카메라: 0 = 뒤쪽 높은 곳, 1 = 위에서 내려다보기 / 확대
+    const cb = sm((p.t - 1.6) / 1.0), cz = sm((p.t - 2.5) / .8);
+    const U0 = -14, U1 = 2.5;
+    const hy = py + ph * .16, camHF = ph * 3.2, lwF = pw * 3.4 / nl, zc = 16;
+    const ltop = Math.min(ph * .6 / nl, ph * .16);
+    const sWide = pw * .86 / (U1 - U0), sZoom = pw * .42 / (gapM + .6);
+    const sTop = sWide + (sZoom - sWide) * cz, uc = -5.5 + (5.5 - gapM / 2) * cz;
+    const proj = (u, v, h = 0) => {
+      const z = Math.max(1.2, u + zc);
+      const wx = px + pw / 2 + (v - vc) * lwF / z, wy = hy + camHF / z - h * camHF * .06 / z;
+      const tx = px + pw * .5 + (u - uc) * sTop, ty = py + ph * .55 + (v - vc) * ltop - h * ltop * .25 * (1 - cz);
+      return [wx + (tx - wx) * cb, wy + (ty - wy) * cb];
+    };
+    const poly = (pts) => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); };
+    const along = (v, h = 0, u0 = U0, u1 = U1, n = 24) => Array.from({ length: n + 1 }, (_, i) => proj(u0 + (u1 - u0) * i / n, v, h));
+
+    // 가상 트랙
+    const edgeL = along(vmin - .5), edgeR = along(vmax + .5).reverse();
+    poly(edgeL.concat(edgeR)); c.closePath();
+    c.fillStyle = '#1f7a8c'; c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2;
+    for (let v = vmin - .5; v <= vmax + .51; v++) { poly(along(v)); c.stroke(); }
+    // 두 선수 레인 살짝 밝게
+    [A, B].forEach(r => {
+      poly(along(r.lane - .5).concat(along(r.lane + .5).reverse())); c.closePath();
+      c.fillStyle = 'rgba(255,255,255,.07)'; c.fill();
+    });
+    // 거리 눈금
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.font = `${Math.round(ph * .028)}px Jua`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let u = -12; u <= 0; u += 2) {
+      c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 1;
+      poly([proj(u, vmin - .5), proj(u, vmax + .5)]); c.stroke();
+      if (u < 0 && cb < .5) { const q = proj(u, vmin - .9); c.globalAlpha = e * (1 - cb * 2); c.fillText(`${100 + u}m`, q[0], q[1]); c.globalAlpha = e; }
+    }
+    // 결승선 (빛나는 띠)
+    c.save(); c.shadowColor = '#ffe14d'; c.shadowBlur = 16;
+    c.strokeStyle = '#fff'; c.lineWidth = 4 + 6 * cz;
+    poly([proj(0, vmin - .5), proj(0, vmax + .5)]); c.stroke(); c.restore();
+
+    // 궤적 (통통 튀는 호)
+    const H2 = S.hist, tp = sm((p.t - .4) / 1.2);
+    const nShow = Math.max(2, Math.floor(H2.length * tp));
+    const cols = { [ia]: '#ffe14d', [ib]: '#ff7aa8' };
+    [ia, ib].forEach(i => {
+      const r = S.racers[i];
+      const pts = H2.slice(0, nShow).map(h => proj(h[i][0] - L, r.lane, h[i][1] * 1.4));
+      if (tp >= 1) pts.push(proj(r.x - L, r.lane, 0));
+      c.save(); c.shadowColor = cols[i]; c.shadowBlur = 12;
+      c.strokeStyle = cols[i]; c.lineWidth = 4; c.lineJoin = 'round'; poly(pts); c.stroke(); c.restore();
+      // 그림자 선 (바닥)
+      c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 3;
+      poly(H2.slice(0, nShow).map(h => proj(h[i][0] - L, r.lane, 0))); c.stroke();
+      // 머리: 선수 얼굴
+      const last = pts[pts.length - 1];
+      const zr = Math.max(1.2, (tp >= 1 ? r.x - L : H2[nShow - 1][i][0] - L) + zc);
+      const rr = Math.max(16, (lwF / zr) * .55 * (1 - cb) + ltop * .45 * cb);
+      if (tp < 1 || cz < .3) {
+        c.globalAlpha = e * (1 - cz / .3 * (tp >= 1 ? 1 : 0));
+        Blob.draw(c, last[0], last[1] + rr * .3, rr * .62, r.look, { mood: 'boost' });
+        c.globalAlpha = e;
+      }
+    });
+
+    // 위에서 본 발자국 표시 (선수 맨 앞 위치)
+    if (cz > 0) {
+      [A, B].forEach(r => {
+        const [x, y] = proj(r.x - L, r.lane, 0), win = r === A;
+        const rx = Math.max(10, sTop * .12), ry = ltop * .34;
+        c.globalAlpha = e * cz;
+        c.fillStyle = win ? 'rgba(255,225,77,.9)' : 'rgba(255,122,168,.9)';
+        c.beginPath(); c.ellipse(x - rx, y, rx, ry, 0, 0, TAU); c.fill();
+        c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke();
+        // 표시 뒤에 작은 선수
+        Blob.draw(c, x - rx * 2 - ry * 1.1, y + ry * .9, ry * .9, r.look, { mood: win ? 'boost' : 'dizzy' });
+        // 이름
+        c.fillStyle = '#fff'; c.font = `${Math.round(ry * .55 + 8)}px Jua`; c.textAlign = 'right'; c.textBaseline = 'middle';
+        c.fillText(r.name, x - rx * 2 - ry * 2.3, y);
+        c.globalAlpha = e;
+      });
+    }
+    // 차이 표시
+    const lockT = sm((p.t - 2.95) / .3);
+    if (lockT > 0) {
+      const [xb, yb] = proj(B.x - L, B.lane, 0), [xf] = proj(0, B.lane, 0);
+      const cm = Math.max(1, Math.round(gapM * 100));
+      c.globalAlpha = e * lockT;
+      c.fillStyle = 'rgba(255,77,109,.35)'; c.fillRect(xb, yb - ltop * .45, xf - xb, ltop * .9);
+      c.strokeStyle = '#ff4d6d'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(xb, yb - ltop * .5); c.lineTo(xb, yb + ltop * .5); c.stroke();
+      const label = `${cm}cm 모자라요`, fs = Math.round(Math.max(18, ltop * .3));
+      c.font = `${fs}px Jua`; const tw = c.measureText(label).width + fs * 1.2, th = fs * 1.5;
+      const lx = xf + 16, ly = yb - th / 2;
+      c.fillStyle = '#ff4d6d'; roundRect(lx, ly, tw, th, th / 2); c.fill();
+      c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(label, lx + tw / 2, ly + th / 2 + 1);
+      c.globalAlpha = e;
+    }
+    // 결과: 통과 / 아깝다
+    const vT = sm((p.t - 3.6) / .25);
+    if (vT > 0) {
+      [A, B].forEach(r => {
+        const [x, y] = proj(r.x - L, r.lane, 0), win = r === A;
+        const txt = win ? '통과!' : '아깝다!', fs = Math.round(Math.max(22, ltop * .42));
+        c.save(); c.globalAlpha = e * vT; c.translate(win ? x + fs * 2 : x - fs * .5, y - ltop * .62); c.scale(1.3 - .3 * vT, 1.3 - .3 * vT);
+        c.font = `${fs}px Jua`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.lineWidth = 6; c.strokeStyle = '#0d1b3d'; c.strokeText(txt, 0, 0);
+        c.fillStyle = win ? '#5ff0b0' : '#ff7aa8'; c.fillText(txt, 0, 0);
+        c.restore();
+      });
+      const msg = `판독 결과: ${A.name} 먼저 들어왔어요!`, fs = Math.round(ph * .045);
+      c.font = `${fs}px Jua`; const tw = c.measureText(msg).width + fs * 2, th = fs * 1.8;
+      c.globalAlpha = e * vT;
+      c.fillStyle = 'rgba(255,255,255,.95)'; roundRect(px + pw / 2 - tw / 2, py + ph - th - 18, tw, th, th / 2); c.fill();
+      c.fillStyle = '#16305e'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(msg, px + pw / 2, py + ph - th / 2 - 17);
+      c.globalAlpha = e;
+    }
+    // 오른쪽 위 작은 표시
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `${Math.round(ph * .035)}px Jua`; c.textAlign = 'right'; c.textBaseline = 'top';
+    c.fillText(cb < .5 ? '● 궤적 재생' : cz < .5 ? '● 위에서 보기' : '● 결승선 확대', px + pw - 20, py + 16);
+    c.restore(); c.restore();
   }
 
   // 사진 판독: 결승선 앞 두 선수를 나란히 크게 찍은 사진
