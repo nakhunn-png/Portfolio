@@ -1,4 +1,4 @@
-/* 말랑 레이스 — 첫 화면, 창, 결과 */
+/* 얌얌 랜덤 레이스 — 첫 화면, 창, 결과 */
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const st = () => Store.s;

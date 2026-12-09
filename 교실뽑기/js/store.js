@@ -1,4 +1,4 @@
-/* 말랑 레이스 — 설정·명단·기록 저장 (이 브라우저에만 남아요) */
+/* 얌얌 랜덤 레이스 — 설정·명단·기록 저장 (이 브라우저에만 남아요) */
 const Store = (() => {
   const KEY = 'mallang-race-v1';
   const uid = () => 'c' + Math.random().toString(36).slice(2, 8);
@@ -56,7 +56,7 @@ const Store = (() => {
     importJson(text) {
       const o = JSON.parse(text);
       const data = o && o.data ? o.data : o;
-      if (!data || !Array.isArray(data.classes)) throw new Error('말랑 레이스 백업 파일이 아니에요');
+      if (!data || !Array.isArray(data.classes)) throw new Error('얌얌 랜덤 레이스 백업 파일이 아니에요');
       s = normalize(data); save();
     },
   };
