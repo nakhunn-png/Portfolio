@@ -271,7 +271,7 @@ const Settings = (() => {
   }
   function randomLook() {
     const color = pickOne(DATA.colors); let c2 = pickOne(DATA.colors); if (c2 === color) c2 = DATA.colors[(DATA.colors.indexOf(color) + 4) % DATA.colors.length];
-    return { color, c2, acc: pickOne(DATA.accs), eye: pickOne(['dot', 'round', 'happy']) };
+    return { color, c2, acc: pickOne(DATA.accs), eye: pickOne(['dot', 'round', 'happy']), ear: pickOne(DATA.ears) };
   }
 
   function onClick(ev) {

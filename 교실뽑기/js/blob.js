@@ -19,7 +19,72 @@ const Blob = (() => {
     const color = DATA.colors[h % DATA.colors.length];
     let c2 = DATA.colors[(h >>> 17) % DATA.colors.length];
     if (c2 === color) c2 = DATA.colors[(DATA.colors.indexOf(color) + 4) % DATA.colors.length];
-    return { color, c2, acc: DATA.accs[(h >>> 5) % DATA.accs.length], eye: DATA.eyes[(h >>> 11) % DATA.eyes.length] };
+    return { color, c2, acc: DATA.accs[(h >>> 5) % DATA.accs.length], eye: DATA.eyes[(h >>> 11) % DATA.eyes.length], ear: DATA.ears[(h >>> 23) % DATA.ears.length] };
+  }
+  // 예전 모양(귀 없음)은 소품이 토끼·고양이면 그 귀로
+  const earOf = lk => lk.ear || (lk.acc === 'bunny' || lk.acc === 'cat' ? lk.acc : 'none');
+  const PINK = 'rgba(255,140,170,.6)';
+
+  // 머리 뒤에 붙는 귀
+  function earsBack(c, lk, w, h, r) {
+    const ear = earOf(lk), dark = shade(lk.color, -.3);
+    const fill = () => { c.fillStyle = lk.color; c.fill(); outline(c, dark, r); };
+    const inner = () => { c.fillStyle = PINK; c.fill(); };
+    [-1, 1].forEach(s => {
+      switch (ear) {
+        case 'bunny':
+          ell(c, s * .34 * w, -1.22 * h, .21 * w, .46 * h, s * .14); fill();
+          ell(c, s * .34 * w, -1.18 * h, .09 * w, .3 * h, s * .14); inner(); break;
+        case 'cat':
+          c.beginPath();
+          c.moveTo(s * .82 * w, -.5 * h); c.quadraticCurveTo(s * .78 * w, -1.05 * h, s * .62 * w, -1.18 * h);
+          c.quadraticCurveTo(s * .4 * w, -1.05 * h, s * .14 * w, -.92 * h); c.closePath(); fill();
+          c.beginPath(); c.moveTo(s * .66 * w, -.78 * h); c.lineTo(s * .6 * w, -1.02 * h); c.lineTo(s * .42 * w, -.86 * h); c.closePath(); inner(); break;
+        case 'fox':
+          c.beginPath();
+          c.moveTo(s * .86 * w, -.45 * h); c.quadraticCurveTo(s * .9 * w, -1.15 * h, s * .72 * w, -1.42 * h);
+          c.quadraticCurveTo(s * .45 * w, -1.15 * h, s * .12 * w, -.94 * h); c.closePath(); fill();
+          c.beginPath(); c.moveTo(s * .74 * w, -1.38 * h); c.quadraticCurveTo(s * .6 * w, -1.2 * h, s * .58 * w, -1.08 * h);
+          c.lineTo(s * .76 * w, -1.12 * h); c.closePath(); c.fillStyle = '#fff'; c.fill();
+          c.beginPath(); c.moveTo(s * .7 * w, -.8 * h); c.lineTo(s * .68 * w, -1.12 * h); c.lineTo(s * .44 * w, -.9 * h); c.closePath(); inner(); break;
+        case 'bear':
+          ell(c, s * .64 * w, -.84 * h, .27 * r, .27 * r); fill();
+          ell(c, s * .64 * w, -.82 * h, .14 * r, .14 * r); inner(); break;
+        case 'mouse':
+          ell(c, s * .74 * w, -.78 * h, .38 * r, .36 * r); fill();
+          ell(c, s * .74 * w, -.76 * h, .22 * r, .2 * r); inner(); break;
+        case 'hamster':
+          ell(c, s * .55 * w, -.9 * h, .17 * r, .15 * r); fill();
+          ell(c, s * .55 * w, -.89 * h, .08 * r, .07 * r); inner(); break;
+      }
+    });
+  }
+  // 얼굴 옆에 늘어지는 귀 (몸 앞에 그려요)
+  function earsFront(c, lk, w, h, r) {
+    const ear = earOf(lk), col = shade(lk.color, -.2), dark = shade(lk.color, -.4);
+    if (ear === 'dog') {
+      [-1, 1].forEach(s => {
+        c.save(); c.translate(s * .84 * w, -.66 * h); c.rotate(-s * .32);
+        c.beginPath(); c.moveTo(-.14 * r, 0);
+        c.bezierCurveTo(-.3 * r, .25 * r, -.26 * r, .74 * r, 0, .74 * r);
+        c.bezierCurveTo(.26 * r, .74 * r, .3 * r, .25 * r, .14 * r, 0); c.closePath();
+        c.fillStyle = col; c.fill(); outline(c, dark, r, .07);
+        c.restore();
+      });
+    } else if (ear === 'lop') {
+      [-1, 1].forEach(s => {
+        c.save(); c.translate(s * .62 * w, -.86 * h); c.rotate(-s * .55);
+        ell(c, 0, .44 * r, .17 * r, .5 * r); c.fillStyle = lk.color; c.fill(); outline(c, dark, r, .07);
+        ell(c, 0, .5 * r, .08 * r, .34 * r); c.fillStyle = PINK; c.fill();
+        c.restore();
+      });
+    } else if (ear === 'tuft') {
+      c.lineWidth = Math.max(1.2, r * .07); c.strokeStyle = shade(lk.color, -.3); c.lineCap = 'round';
+      [-.13, 0, .13].forEach((dx, i) => {
+        c.beginPath(); c.moveTo(dx * r, -.96 * h);
+        c.quadraticCurveTo(dx * r + (i - 1) * .12 * r, -1.25 * h, dx * r + (i - 1) * .2 * r + .05 * r, -1.2 * h); c.stroke();
+      });
+    }
   }
   const accCol = lk => lk.c2 || DATA.colors[(DATA.colors.indexOf(lk.color) + 4) % DATA.colors.length] || '#FF9DB8';
 
@@ -38,23 +103,7 @@ const Blob = (() => {
 
   function backAcc(c, lk, w, h, r) {
     const dark = shade(lk.color, -.3);
-    if (lk.acc === 'bunny') {
-      [-1, 1].forEach(s => {
-        ell(c, s * .34 * w, -1.22 * h, .21 * w, .46 * h, s * .14);
-        c.fillStyle = lk.color; c.fill(); outline(c, dark, r);
-        ell(c, s * .34 * w, -1.18 * h, .09 * w, .3 * h, s * .14);
-        c.fillStyle = 'rgba(255,140,170,.6)'; c.fill();
-      });
-    } else if (lk.acc === 'cat') {
-      [-1, 1].forEach(s => {
-        c.beginPath();
-        c.moveTo(s * .82 * w, -.5 * h); c.quadraticCurveTo(s * .78 * w, -1.05 * h, s * .62 * w, -1.18 * h);
-        c.quadraticCurveTo(s * .4 * w, -1.05 * h, s * .14 * w, -.92 * h); c.closePath();
-        c.fillStyle = lk.color; c.fill(); outline(c, dark, r);
-        c.beginPath(); c.moveTo(s * .66 * w, -.78 * h); c.lineTo(s * .6 * w, -1.02 * h); c.lineTo(s * .42 * w, -.86 * h); c.closePath();
-        c.fillStyle = 'rgba(255,140,170,.55)'; c.fill();
-      });
-    } else if (lk.acc === 'antenna') {
+    if (lk.acc === 'antenna') {
       [-1, 1].forEach(s => {
         c.beginPath(); c.moveTo(s * .22 * w, -.94 * h); c.quadraticCurveTo(s * .3 * w, -1.3 * h, s * .44 * w, -1.42 * h);
         outline(c, dark, r, .07);
@@ -224,6 +273,7 @@ const Blob = (() => {
     c.translate(0, -.75 * h);
     if (o.alpha != null) c.globalAlpha = o.alpha;
 
+    earsBack(c, lk, w, h, r);
     backAcc(c, lk, w, h, r);
     bodyPath(c, w, h);
     const g = c.createRadialGradient(-w * .3, -h * .55, r * .08, 0, -h * .1, r * 1.35);
@@ -236,6 +286,7 @@ const Blob = (() => {
     ell(c, -w * .26, -h * .74, w * .05, h * .04); c.fill();
 
     face(c, lk, w, h, r, mood);
+    earsFront(c, lk, w, h, r);
     frontAcc(c, lk, w, h, r);
     if (o.crown) crown(c, h, r);
     c.restore();
@@ -254,11 +305,11 @@ const Blob = (() => {
   // 순위표·명단에 쓰는 작은 그림 (한 번 그려서 기억)
   const cache = new Map();
   function icon(lk, size = 48, mood = 'normal') {
-    const key = [lk.color, lk.c2, lk.acc, lk.eye, size, mood].join('|');
+    const key = [lk.color, lk.c2, lk.acc, lk.eye, earOf(lk), size, mood].join('|');
     if (cache.has(key)) return cache.get(key);
     const cv = document.createElement('canvas'); cv.width = cv.height = size;
     const c = cv.getContext('2d');
-    const tall = ['bunny', 'antenna', 'sprout', 'party'].includes(lk.acc);
+    const tall = ['antenna', 'sprout', 'party'].includes(lk.acc) || ['bunny', 'fox'].includes(earOf(lk));
     const r = size * (tall ? .29 : .33);
     draw(c, size / 2, size * .95, r, lk, { mood });
     const url = cv.toDataURL(); cache.set(key, url); return url;

@@ -5,7 +5,9 @@ const DATA = {
     '임채원', '한유진', '오지호', '서다인', '신이안', '권소율', '황준서', '안예린', '송태오', '류나은', '홍건우'],
 
   colors: ['#FFD95E', '#FF9DB8', '#7EDDD0', '#B6A2FF', '#8CC4FF', '#FFB077', '#B6E77F', '#E3A6FF', '#FF8E8E', '#9EE6FF'],
-  accs: ['none', 'sprout', 'party', 'bunny', 'cat', 'bow', 'beanie', 'glasses', 'flower', 'leaf', 'headphones', 'headband', 'antenna', 'star'],
+  accs: ['none', 'none', 'sprout', 'party', 'bow', 'beanie', 'glasses', 'flower', 'leaf', 'headphones', 'headband', 'antenna', 'star'],
+  // 동물 귀 (소품과 따로 골라요)
+  ears: ['bunny', 'cat', 'bear', 'dog', 'mouse', 'fox', 'hamster', 'lop', 'tuft', 'bunny', 'cat', 'bear', 'none'],
   eyes: ['dot', 'round', 'happy', 'dot', 'round'],
 
   cheers: ['GO!', '화이팅!', '가자~!', '♥', '최고!', '달려!', '★', '힘내!'],

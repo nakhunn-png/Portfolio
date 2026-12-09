@@ -51,7 +51,13 @@ const Store = (() => {
     const c = cls();
     return c.students.filter(n => !c.off.includes(n) && !(s.excludeDone && c.done.includes(n)));
   }
-  function lookOf(name, c = cls()) { return (c.looks && c.looks[name]) || Blob.look(name); }
+  function lookOf(name, c = cls()) {
+    const lk = c.looks && c.looks[name];
+    if (!lk) return Blob.look(name);
+    // 귀가 생기기 전에 저장한 모양에는 이름에 맞는 귀를 붙여 줘요
+    if (!lk.ear) lk.ear = lk.acc === 'bunny' || lk.acc === 'cat' ? lk.acc : Blob.look(name).ear;
+    return lk;
+  }
 
   return {
     get s() { return s; },
