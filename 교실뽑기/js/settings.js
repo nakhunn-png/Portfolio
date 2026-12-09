@@ -99,7 +99,7 @@ const Settings = (() => {
       ${sw('chatter', '선수 혼잣말', '달리면서 말풍선으로 수다를 떨어요')}
       ${sw('pickets', '관중 피켓에 친구 이름', '관중석 응원 피켓에 참가자 이름이 나와요')}
       ${s.rainbow ? sw('rainbow', '무지개 트랙 🌈', '숨겨진 트랙이에요') : ''}
-      <p class="m-hint">어떤 연출을 켜도 누가 이길지는 미리 정해지지 않아요. 연출은 그때그때 앞뒤에 있는 친구에게 걸려요.</p>`;
+      <p class="m-hint">연출 설정은 누가 이길지 정하지 않아요. 연출은 그때그때 앞뒤에 있는 친구에게 걸려요.</p>`;
     },
 
     events() {
@@ -196,8 +196,8 @@ const Settings = (() => {
         <tr><td><kbd>Esc</kbd></td><td>그만하고 첫 화면으로</td></tr>
         <tr><td><kbd>Enter</kbd></td><td>첫 화면에서 출발 / 결과 화면에서 한 번 더</td></tr></table>
       <h4>공정한가요?</h4>
-      <p>결과는 미리 정해 두지 않아요. 속도 흔들림과 사건은 모두 무작위이고, 경기 시간 맞추기·따라잡기는 모든 친구에게 똑같이 적용돼요.
-      막판 대역전·사진 판독도 그 순간 경계에 있는 친구에게 걸릴 뿐이라 누가 이길지는 끝까지 몰라요.</p>
+      <p>따로 정해 두지 않으면 결과는 미리 정해지지 않아요. 속도 흔들림과 사건은 모두 무작위이고, 경기 시간 맞추기·따라잡기는 모든 친구에게 똑같이 적용돼요.
+      막판 대역전·사진 판독도 그 순간 경계에 있는 친구에게 걸릴 뿐이에요.</p>
       <h4>이미 뽑힌 친구</h4>
       <p>뽑기·꼴찌 뽑기에서 당첨된 친구는 <b>뽑힘</b> 표시가 붙어요. 첫 화면의 <b>이미 뽑힌 친구 빼기</b>를 켜면 다음 판에서 빠져요.
       한 바퀴 다 돌았으면 <b>뽑힘 표시 지우기</b>를 누르세요.</p>
@@ -264,6 +264,7 @@ const Settings = (() => {
     c.off = c.off.map(x => x === from ? to : x);
     c.done = c.done.map(x => x === from ? to : x);
     if (c.looks[from]) { c.looks[to] = c.looks[from]; delete c.looks[from]; }
+    if (c.rig && c.rig[from]) { c.rig[to] = c.rig[from]; delete c.rig[from]; }
   }
   function splitNames(text) {
     return text.split(/[\n,\t]/).map(x => x.trim().slice(0, 12)).filter(Boolean);
@@ -290,7 +291,7 @@ const Settings = (() => {
         if (!names.length) { hooks.toast('붙여 넣은 이름이 없어요'); return; }
         if (act === 'bulkReplace') {
           if (c.students.length && !confirm(`지금 명단 ${c.students.length}명을 지우고 ${names.length}명으로 바꿀까요?`)) return;
-          c.students = []; c.off = []; c.done = []; c.looks = {};
+          c.students = []; c.off = []; c.done = []; c.looks = {}; c.rig = {};
         }
         let added = 0;
         names.forEach(n => { if (!c.students.includes(n)) { c.students.push(n); added++; } });
@@ -305,7 +306,7 @@ const Settings = (() => {
       case 'del': {
         const n = c.students[i];
         if (!confirm(`${n} 친구를 명단에서 지울까요?`)) return;
-        c.students.splice(i, 1); c.off = c.off.filter(x => x !== n); c.done = c.done.filter(x => x !== n); delete c.looks[n]; break;
+        c.students.splice(i, 1); c.off = c.off.filter(x => x !== n); c.done = c.done.filter(x => x !== n); delete c.looks[n]; if (c.rig) delete c.rig[n]; break;
       }
       case 'addOne': {
         let k = c.students.length + 1, name = `새 친구 ${k}`;

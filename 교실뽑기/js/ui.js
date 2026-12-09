@@ -131,6 +131,8 @@
     runRace();
   }
   let lastOpts = null;
+  // 비밀 설정이 있으면 들어올 순서를 미리 정해 경기에 넘겨요
+  function withPlan(o) { return { ...o, targetOrder: Secret.plan(o.players.map(p => p.name), o.mode, o.m) }; }
   // 설정 창에서 정한 연출 값을 경기에 넘기기
   function raceCfg() {
     const s = st();
@@ -142,7 +144,7 @@
   }
   function runRace() {
     show('race'); $('#result').classList.remove('on'); $('#result').innerHTML = '';
-    Race.start(lastOpts, showResult);
+    Race.start(withPlan(lastOpts), showResult);
   }
   function exitRace() {
     Race.stop(); show('lobby'); renderRoster();
@@ -156,6 +158,7 @@
     hs.push({ at: Date.now(), cls: c.name, title: res.title, mode: res.mode, names: res.winners.map(w => w.name) });
     if (hs.length > 300) hs.splice(0, hs.length - 300);
     Store.save();
+    Secret.afterRace();
     const kicker = res.mode === 'order' ? '📋 순서 발표' : res.mode === 'last' ? '🐢 꼴찌 발표' : '🎉 당첨 발표';
     const list = res.mode === 'last' ? res.winners.slice().reverse() : res.winners;
     const items = list.map((w, i) => {
@@ -238,6 +241,10 @@
     $('#rcFast').onclick = () => Race.cycleSpeed();
     $('#rcExit').onclick = exitRace;
 
+    // 교사용 비밀 설정: 제목을 세 번 누르기
+    $('.logo-text').addEventListener('click', e => { if (e.detail === 3) Secret.request(); });
+    Secret.hooks = { toast, changed() { } };
+
     // 숨은 점: 빠르게 다섯 번 누르면 무지개 트랙
     let taps = [];
     $('#secretDot').onclick = e => {
@@ -250,7 +257,7 @@
     };
 
     addEventListener('keydown', e => {
-      if (modalOpen()) { if (e.key === 'Escape') Settings.isOpen ? Settings.close() : ($('#modalRoot').innerHTML = ''); return; }
+      if (modalOpen()) { if (e.key === 'Escape') Secret.isOpen ? Secret.close() : Settings.isOpen ? Settings.close() : ($('#modalRoot').innerHTML = ''); return; }
       const inField = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
       if ($('#race').classList.contains('active')) {
         if (e.code === 'Space') { e.preventDefault(); Race.togglePause(); }

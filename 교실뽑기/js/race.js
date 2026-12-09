@@ -56,6 +56,11 @@ const Race = (() => {
       leader: null, sayT: -9, flags: {}, endT: 0, hype: .3, boardT: 0, chaseT: 6, sent: false,
     };
     S.nextEv = 1.2 + nextGap();
+    // 비밀 설정: 들어올 순서가 정해져 있으면 선수마다 목표 등수(tp)를 붙여 둬요
+    if (Array.isArray(o.targetOrder)) {
+      S.rigged = true;
+      S.racers.forEach(r => { const i = o.targetOrder.indexOf(r.name); r.tp = i < 0 ? n - 1 : i; });
+    }
     resize();
     if (document.fonts) document.fonts.ready.then(() => S && layout());
     buildHud();
@@ -149,7 +154,11 @@ const Race = (() => {
 
     // 사진 판독을 켜면 막판 경계 두 선수를 바짝 붙여 줘요
     let nudge = null;
-    if (S.phase === 'run' && o.photo && kk >= 1 && unf.length > kk) {
+    // 비밀 설정: 선두가 60%를 지나면 남은 선수마다 도착 시각을 정해 그 순서대로 들어오게 해요
+    const rankOf = new Map(); rk.forEach((r, i) => rankOf.set(r, i));
+    if (S.rigged && S.phase === 'run' && !S.lock && leadX > L * .6) lockSchedule();
+    const rigStr = S.rigged ? clamp((leadX / L - .1) / .5, 0, 1) : 0;
+    if (!S.rigged && S.phase === 'run' && o.photo && kk >= 1 && unf.length > kk) {
       const a = unf[kk - 1], b = unf[kk];
       if (L - a.x < 7 && a.x - b.x < 3.5 && a.x - b.x > .25) nudge = b;
     }
@@ -182,6 +191,15 @@ const Race = (() => {
         }
         if (r === nudge) mul *= 1.12;
         target = S.baseV * S.gK * r.cond * wob * rub * mul;
+        if (S.rigged && r.sched != null) {
+          // 정해진 시각에 결승선에 닿는 빠르기 (가까워질수록 흔들림 없이)
+          const rem = r.sched - S.t;
+          const w = rem > 1.5 ? 1 + .07 * Math.sin(TAU * r.f2 * S.t + r.p2) : 1;
+          target = (L + .05 - r.x) / Math.max(.2, rem) * w; k = 8;
+        } else if (S.rigged) {
+          // 그 전에는 목표 등수 쪽으로 살살 끌어당기기
+          target *= 1 + clamp((rankOf.get(r) - r.tp) / S.n * 1.3, -.3, .3) * rigStr;
+        }
       }
       r.v += (target - r.v) * Math.min(1, ts * k);
       r.x = Math.max(0, r.x + r.v * ts);
@@ -212,7 +230,7 @@ const Race = (() => {
     }
 
     // 막판 대역전: 경계 바로 밖 선수는 스퍼트, 경계 안 마지막 선수는 결승 직전 사건
-    if (o.comeback && kk >= 1) {
+    if (o.comeback && kk >= 1 && !S.rigged) {
       if (!S.flags.spurt && lead.x > L * .68 && unf.length > kk) {
         S.flags.spurt = true;
         const who = unf[Math.min(unf.length - 1, kk + Math.floor(Math.random() * 2))];
@@ -247,10 +265,25 @@ const Race = (() => {
     }
   }
 
+  function lockSchedule() {
+    S.lock = true;
+    const un = S.racers.filter(r => !r.fin).sort((a, b) => a.tp - b.tp);
+    const gap = clamp(5 / un.length, .24, .55);
+    const vMax = S.baseV * Math.max(1, S.gK) * 2.1;
+    let R0 = Math.max(3.5, S.o.dur - S.t);
+    un.forEach((r, j) => { R0 = Math.max(R0, (L - r.x) / vMax - j * gap); });
+    un.forEach((r, j) => {
+      r.sched = S.t + R0 + j * gap;
+      if (r.ev && !['fast', 'giant'].includes(r.ev.effect)) r.ev = null;
+    });
+  }
+
   function trigger() {
     const list = S.evList;
     let q = Math.random() * list.reduce((a, e) => a + e.weight, 0), ev = list[0];
     for (const e of list) { if ((q -= e.weight) < 0) { ev = e; break; } }
+    // 도착 시각이 정해진 뒤에는 멈추는 사건 대신 빨라지는 사건만 (보이는 재미만)
+    if (S.lock && !['fast', 'giant', 'warp'].includes(ev.effect)) return;
     const rk = ranking().filter(r => !r.fin && !r.ev && r.x < L - 4);
     if (!rk.length) return;
     const n = rk.length;
@@ -806,5 +839,5 @@ const Race = (() => {
   // 시험용: 화면이 가려져 있어도 경기를 앞으로 돌려 볼 때
   function _tick(sec, step = 1 / 30) { for (let t = 0; t < sec && S; t += step) { if (!S.paused) update(step); } if (S) draw(); return S && { phase: S.phase, t: S.t.toFixed(1), fin: S.finished.length }; }
 
-  return { init, start, stop, togglePause, cycleSpeed, more, _tick, get running() { return !!S; } };
+  return { init, start, stop, togglePause, cycleSpeed, more, _tick, _state: () => S, get running() { return !!S; } };
 })();

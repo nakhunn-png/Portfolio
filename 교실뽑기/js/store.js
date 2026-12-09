@@ -3,7 +3,7 @@ const Store = (() => {
   const KEY = 'mallang-race-v1';
   const uid = () => 'c' + Math.random().toString(36).slice(2, 8);
 
-  function newClass(name, students = []) { return { id: uid(), name, students, off: [], done: [], looks: {} }; }
+  function newClass(name, students = []) { return { id: uid(), name, students, off: [], done: [], looks: {}, rig: {} }; }
 
   function defaults() {
     const c = newClass('우리 반', DATA.sampleNames.slice(0, 17));
@@ -19,6 +19,8 @@ const Store = (() => {
       // 소리
       sound: true, vol: 70, sfx: { count: true, event: true, crowd: true, fanfare: true },
       history: [],
+      // 비밀 설정 (교사용)
+      rigOnce: true, rigPw: '',
     };
   }
 
@@ -28,7 +30,7 @@ const Store = (() => {
     if (!o || !Array.isArray(o.classes) || !o.classes.length) return d;
     const s = Object.assign(d, o);
     if (typeof o.events === 'boolean') { s.eventsOn = o.events; delete s.events; }
-    s.classes.forEach(c => { c.off = c.off || []; c.done = c.done || []; c.looks = c.looks || {}; c.students = c.students || []; });
+    s.classes.forEach(c => { c.off = c.off || []; c.done = c.done || []; c.looks = c.looks || {}; c.rig = c.rig || {}; c.students = c.students || []; });
     if (!s.classes.some(c => c.id === s.classId)) s.classId = s.classes[0].id;
     s.lines = Object.assign(clone(DATA.lines), o.lines || {});
     s.sfx = Object.assign(defaults().sfx, o.sfx || {});
