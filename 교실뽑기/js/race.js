@@ -1,0 +1,690 @@
+/* 말랑 레이스 — 경기 진행과 화면 그리기 */
+const Race = (() => {
+  const L = 60;          // 트랙 길이(m)
+  const VIEW = 40;       // 한 화면에 보이는 거리(m)
+  const TAU = Math.PI * 2;
+  const $ = s => document.querySelector(s);
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const sr = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  let cv, c, W = 0, H = 0, DPR = 1, ppm = 1, sc = 1, geo = {};
+  let S = null, raf = 0, last = 0, onDone = null;
+
+  /* ───────── 준비 ───────── */
+  function init() {
+    cv = $('#raceCanvas'); c = cv.getContext('2d');
+    addEventListener('resize', resize);
+  }
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ppm = W / VIEW; sc = Math.min(H / 816, W / 1400) || 1;
+    geo = { standT: H * .27, standB: H * .345, trackT: H * .358, trackB: H * .952 };
+    if (S) layout();
+  }
+  function layout() {
+    geo.laneH = (geo.trackB - geo.trackT) / S.n;
+    geo.r = clamp(geo.laneH * .74, 9, 46 * sc);
+    geo.fs = clamp(geo.laneH * .46, 10, 19 * sc);
+    c.font = `${geo.fs}px Jua`;
+    S.racers.forEach(r => { r.tagW = c.measureText(r.name).width + geo.fs * 2.4; });
+  }
+
+  function start(o, done) {
+    onDone = done;
+    cancelAnimationFrame(raf);
+    const ps = shuffle(o.players.slice());
+    const n = ps.length;
+    S = {
+      o, n, t: 0, real: 0, phase: 'count', cd: 3.7, cdShown: 0, speed: 1, paused: false,
+      slow: 1, slowTarget: 1, photo: false, gK: 1, baseV: L / o.dur,
+      need: o.mode === 'pick' ? o.m : o.mode === 'last' ? n - o.m : n,
+      racers: ps.map((p, i) => ({
+        ...p, look: Blob.look(p.name), lane: i, x: 0, v: 0,
+        cond: rand(.96, 1.04), p1: rand(0, TAU), p2: rand(0, TAU), f1: rand(.15, .4), f2: rand(.7, 1.3),
+        ev: null, evT: 0, nextEv: 1.2 + nextGap(o.dur), fin: false, place: 0, step: rand(0, TAU), win: false, tagW: 60,
+      })),
+      finished: [], camX: -VIEW * .24, parts: [], conf: [], floats: [],
+      leader: null, sayT: -9, flags: {}, endT: 0, hype: .3, boardT: 0, chaseT: 6, sent: false,
+    };
+    resize();
+    if (document.fonts) document.fonts.ready.then(() => S && layout());
+    buildHud();
+    setPhoto(false); $('#pauseBadge').classList.remove('on'); $('#cutin').innerHTML = '';
+    $('#ticker').style.display = o.commentary ? '' : 'none';
+    $('#tickerText').textContent = '선수들이 출발선에 섰어요!';
+    $('#rcFast').textContent = '⏩';
+    big('준비~', 'ready');
+    last = performance.now();
+    raf = requestAnimationFrame(loop);
+  }
+  function nextGap(dur) { return -Math.log(1 - Math.random()) * dur / 1.3; }
+
+  function stop() {
+    cancelAnimationFrame(raf); S = null;
+    ['#bigText', '#flash'].forEach(s => $(s).className = s === '#bigText' ? 'big-text' : 'flash');
+    setPhoto(false); $('#cutin').innerHTML = ''; $('#pauseBadge').classList.remove('on');
+  }
+
+  /* ───────── 진행 ───────── */
+  function loop(now) {
+    raf = requestAnimationFrame(loop);
+    if (!S) return;
+    const real = Math.min(.05, (now - last) / 1000); last = now;
+    if (!S.paused) update(real);
+    draw();
+  }
+
+  function ranking() {
+    return S.racers.slice().sort((a, b) =>
+      a.fin && b.fin ? a.place - b.place : a.fin ? -1 : b.fin ? 1 : b.x - a.x);
+  }
+
+  function update(real) {
+    S.real += real;
+    const dt = real * S.speed;
+    S.slow += (S.slowTarget - S.slow) * Math.min(1, real * 5);
+    const ts = dt * S.slow;
+
+    if (S.phase === 'count') {
+      S.cd -= dt;
+      const k = Math.ceil(S.cd);
+      if (k <= 3 && k >= 1 && k !== S.cdShown) { S.cdShown = k; big(String(k), 'num'); Sfx.count(); }
+      if (S.cd <= 0) {
+        S.phase = 'run'; big('GO!', 'go'); Sfx.go(); Sfx.cheer(); S.hype = 1.4;
+        say(pickOne(DATA.lines.start), 3);
+      }
+    } else {
+      physics(ts);
+    }
+
+    S.hype = Math.max(.25, S.hype - real * .3);
+    stepParts(ts, real);
+    camera(real);
+
+    S.boardT -= real;
+    if (S.boardT <= 0) { S.boardT = .25; updateBoard(); }
+    updateDots();
+
+    if (S.phase === 'end') {
+      S.endT += real;
+      if (S.endT > 2.8 && !S.sent) { S.sent = true; onDone && onDone(S.result); }
+    }
+  }
+
+  function physics(ts) {
+    S.t += ts;
+    const rs = S.racers, o = S.o;
+    const rk = ranking();
+    const leadX = Math.min(L, rk[0].x);
+
+    // 전체 빠르기 조절: 경기 시간에 맞춰 경계선 선수가 들어오도록 (모두에게 똑같이 적용)
+    if (S.phase === 'run') {
+      const bx = Math.min(L, rk[Math.min(S.need, S.n) - 1].x);
+      const expect = Math.min(L, S.t / o.dur * L);
+      const want = clamp(1 + (expect - bx) / L * 2.4, .7, 1.6);
+      S.gK += (want - S.gK) * Math.min(1, ts * .8);
+    }
+
+    for (const r of rs) {
+      r.cond = clamp(r.cond + ((1 - r.cond) * .3 + (Math.random() - .5) * .9) * ts, .86, 1.14);
+      const wob = 1 + .15 * Math.sin(TAU * r.f1 * S.t + r.p1) + .06 * Math.sin(TAU * r.f2 * S.t + r.p2);
+      const rub = 1 + Math.min(.4, Math.max(0, leadX - r.x) / L * 2);
+
+      if (r.ev) { r.evT -= ts; if (r.evT <= 0) { r.ev = null; r.nextEv = S.t + nextGap(o.dur); } }
+      else if (S.phase === 'run' && o.events && !r.fin && S.t >= r.nextEv && S.slowTarget === 1 && r.x < L - 4) trigger(r);
+
+      let target, k = 3;
+      if (r.fin) { target = r.x < L + 4 ? S.baseV * .5 : 0; k = 1.5; }
+      else if (S.phase === 'end') { target = 0; k = 2.2; }
+      else {
+        let mul = 1;
+        if (r.ev === 'boost') { mul = 1.9; k = 6; }
+        else if (r.ev === 'super') { mul = 2.6; k = 7; }
+        else if (r.ev === 'stun') { mul = r.evT > .4 ? 0 : .5; k = 12; }
+        else if (r.ev === 'nap') { mul = 0; k = 6; }
+        target = S.baseV * S.gK * r.cond * wob * rub * mul;
+      }
+      r.v += (target - r.v) * Math.min(1, ts * k);
+      r.x += r.v * ts;
+      r.step += r.v * ts * 1.35;
+
+      if (!r.fin && r.x >= L && S.phase === 'run') finish(r);
+
+      // 흙먼지
+      if (r.v > .4 && Math.random() < r.v * ts * .5) dust(r);
+    }
+
+    if (S.phase !== 'run') return;
+
+    // 선두 바뀜, 구간 중계
+    const lead = rk[0];
+    if (lead !== S.leader && S.t > 2.5 && !lead.fin) { S.leader = lead; say(fmt(pickOne(DATA.lines.lead), lead.name), 1); }
+    if (!S.flags.half && lead.x > L * .5) { S.flags.half = true; say(pickOne(DATA.lines.half), 2); }
+    if (!S.flags.final && lead.x > L * .78) { S.flags.final = true; say(pickOne(DATA.lines.final), 2); S.hype = 1.6; Sfx.cheer(); }
+    S.chaseT -= ts;
+    if (S.chaseT <= 0) {
+      S.chaseT = rand(4, 7);
+      const pool = rk.slice(1, Math.min(rk.length, S.need + 3)).filter(r => !r.fin && r.v > S.baseV * S.gK * 1.15);
+      if (pool.length) say(fmt(pickOne(DATA.lines.chase), pickOne(pool).name), 1);
+    }
+
+    // 사진 판독: 당락 경계에서 아슬아슬하면 느린 화면
+    if (o.slowmo) {
+      const unf = rk.filter(r => !r.fin);
+      const kk = o.mode === 'order' ? (S.finished.length ? 0 : 1) : S.need - S.finished.length;
+      let close = false;
+      if (kk >= 1 && unf.length > kk) {
+        const a = unf[kk - 1], b = unf[kk];
+        close = L - a.x < 3.4 && a.x - b.x < 1.2 && L - b.x < 4.6;
+      }
+      if (close && !S.photo) { setPhoto(true); say(pickOne(DATA.lines.photo), 3); Sfx.whoosh(); }
+      if (!close && S.photo) setPhoto(false);
+    }
+  }
+
+  function trigger(r) {
+    const pool = [['boost', 45], ['stun', 28], ['super', 10]];
+    if (r.x < L * .7) pool.push(['nap', 17]);
+    let q = Math.random() * pool.reduce((a, p) => a + p[1], 0), type = 'boost';
+    for (const [k, w] of pool) { if ((q -= w) < 0) { type = k; break; } }
+    r.ev = type; r.evT = { boost: 1.5, super: 1.1, stun: 1.1, nap: 1.9 }[type];
+    const txt = { boost: '슝!', super: '슈웅~!', stun: '꽈당!', nap: '쿨쿨…' }[type];
+    float(r, txt, type === 'stun' || type === 'nap' ? '#7a6ea0' : '#ff5c93');
+    const onScreen = sx(r.x) > -20 && sx(r.x) < W + 20;
+    if (type === 'boost' || type === 'super') { onScreen && Sfx.boost(); sparks(r, 7, '#fff7c2'); }
+    else if (type === 'stun') { onScreen && Sfx.bonk(); sparks(r, 6, '#e8c49c'); }
+    else onScreen && Sfx.nap();
+    if (Math.random() < .75) say(fmt(pickOne(DATA.lines[type]), r.name), 1);
+  }
+
+  function finish(r) {
+    r.fin = true; r.place = S.finished.push(r);
+    const mode = S.o.mode;
+    if (mode === 'pick') { r.win = true; float(r, '당첨!', '#ff3d7f', true); say(fmt(pickOne(DATA.lines.win), r.name), 2); }
+    else if (mode === 'order') { float(r, r.place + '등', '#ff8a3d', true); say(fmt(pickOne(DATA.lines.order), r.name), 1); }
+    else { float(r, '세이프!', '#2fb39e', true); say(fmt(pickOne(DATA.lines.safe), r.name), 1); }
+    Sfx.finish(); sparks(r, 14, null);
+    S.hype = Math.max(S.hype, 1.3);
+    if (S.finished.length >= S.need) end();
+  }
+
+  function end() {
+    S.phase = 'end'; S.endT = 0; S.slowTarget = 1; setPhoto(false);
+    const mode = S.o.mode;
+    let winners;
+    if (mode === 'pick') winners = S.finished.slice(0, S.o.m);
+    else if (mode === 'order') winners = S.finished.slice();
+    else {
+      winners = ranking().filter(r => !r.fin);
+      winners.forEach((r, i) => { r.win = true; r.place = S.n - winners.length + 1 + i; });
+    }
+    S.result = {
+      mode, m: S.o.m, n: S.n, title: S.o.title,
+      winners: winners.map(r => ({ name: r.name, num: r.num, look: r.look, place: r.place })),
+    };
+    flash(); Sfx.fanfare(); confetti(170); S.hype = 2.2;
+    cutin(mode === 'order' ? '순서 확정!' : mode === 'last' ? '꼴찌 확정!' : '당첨 확정!');
+    say(pickOne(mode === 'order' ? DATA.lines.endOrder : mode === 'last' ? DATA.lines.endLast : DATA.lines.endPick), 3);
+  }
+
+  function camera(real) {
+    let target;
+    const minX = -VIEW * .24, maxX = L + 6 - VIEW;
+    if (S.phase === 'count') target = minX;
+    else if (S.phase === 'end') target = maxX;
+    else {
+      const rk = ranking(), unf = rk.filter(r => !r.fin);
+      const kk = S.o.mode === 'order' ? 1 : Math.max(1, S.need - S.finished.length);
+      const fr = unf[Math.min(unf.length - 1, kk - 1)] || rk[rk.length - 1];
+      const leadX = Math.min(rk[0].x, L + 3);
+      target = Math.max(fr.x - VIEW * .62, leadX - VIEW * .88);
+    }
+    target = clamp(target, minX, maxX);
+    S.camX += (target - S.camX) * Math.min(1, real * 2.2);
+  }
+
+  /* ───────── 효과 ───────── */
+  function laneY(r) { return geo.trackT + geo.laneH * (r.lane + .5) + geo.r * .62; }
+  function sx(xm) { return (xm - S.camX) * ppm; }
+
+  function dust(r) {
+    S.parts.push({ k: 'dust', wx: r.x - geo.r * 1.6 / ppm, y: laneY(r) - 2, vx: -rand(.3, 1.2), vy: -rand(4, 14), life: .6, max: .6, s: rand(3, 6) * sc + geo.r * .08, col: 'rgba(214,170,120,' });
+  }
+  function sparks(r, n, col) {
+    const cols = ['#ff7aa8', '#ffd23f', '#7eddd0', '#b6a2ff', '#8cc4ff'];
+    for (let i = 0; i < n; i++) {
+      const a = rand(0, TAU), sp = rand(40, 140) * sc;
+      S.parts.push({ k: 'spark', wx: r.x - geo.r * .9 / ppm, y: laneY(r) - geo.r * 1.1, vxp: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40 * sc, life: .8, max: .8, s: rand(2.5, 5) * sc + 1, col: col || pickOne(cols) });
+    }
+  }
+  function float(r, text, col, bigOne) { S.floats.push({ r, text, col, life: bigOne ? 1.8 : 1.2, max: bigOne ? 1.8 : 1.2, big: !!bigOne }); }
+  function confetti(n) {
+    const cols = ['#ff7aa8', '#ffd23f', '#7eddd0', '#b6a2ff', '#8cc4ff', '#ffb077', '#b6e77f'];
+    for (let i = 0; i < n; i++) {
+      S.conf.push({ x: rand(0, W), y: rand(-H * .4, -10), vx: rand(-60, 60), vy: rand(60, 220), rot: rand(0, TAU), vr: rand(-8, 8), w: rand(6, 12) * sc + 2, h: rand(3, 7) * sc + 1, col: pickOne(cols), life: rand(3, 5) });
+    }
+  }
+  function stepParts(ts, real) {
+    for (const p of S.parts) {
+      p.life -= ts;
+      if (p.k === 'dust') { p.wx += p.vx * ts; p.y += p.vy * ts; p.s += ts * 8; }
+      else { p.wx += p.vxp * ts / ppm; p.y += p.vy * ts; p.vy += 260 * sc * ts; }
+    }
+    S.parts = S.parts.filter(p => p.life > 0);
+    for (const f of S.floats) f.life -= real;
+    S.floats = S.floats.filter(f => f.life > 0);
+    for (const p of S.conf) { p.life -= real; p.x += p.vx * real + Math.sin(p.rot) * 20 * real; p.y += p.vy * real; p.rot += p.vr * real; }
+    S.conf = S.conf.filter(p => p.life > 0 && p.y < H + 20);
+  }
+
+  /* ───────── DOM 연출 ───────── */
+  function restartAnim(el, cls) { el.classList.remove(...cls.split(' ')); void el.offsetWidth; el.classList.add(...cls.split(' ')); }
+  function big(text, kind) { const el = $('#bigText'); el.textContent = text; el.className = 'big-text'; void el.offsetWidth; el.className = 'big-text show ' + kind; }
+  function flash() { restartAnim($('#flash'), 'on'); }
+  function cutin(text) {
+    const el = $('#cutin'); el.innerHTML = `<div class="ci-band"><span>${escHtml(text)}</span></div>`;
+  }
+  function setPhoto(on) {
+    if (S) { S.photo = on; S.slowTarget = on ? .28 : 1; }
+    $('#vignette').classList.toggle('on', on); $('#photoFrame').classList.toggle('on', on);
+  }
+  function say(text, prio = 1) {
+    if (!S) return;
+    if (!S.o.commentary && prio < 3) return;
+    const gap = S.real - S.sayT;
+    if ((prio < 2 && gap < 2.2) || (prio < 3 && gap < .9)) return;
+    S.sayT = S.real;
+    const el = $('#tickerText'); el.textContent = text; restartAnim(el, 'pop');
+  }
+
+  function buildHud() {
+    const o = S.o;
+    const badge = o.mode === 'pick' ? `${o.m}명 당첨` : o.mode === 'last' ? `꼴찌 ${o.m}명` : `${S.n}명 순서`;
+    $('#hudTitle').innerHTML =
+      `<div class="ht-pill">${escHtml(o.title)}<em>${badge}</em></div>` +
+      `<div class="ht-bar"><div class="ht-track"><div class="ht-fill" id="htFill"></div></div>` +
+      S.racers.map(r => `<i class="ht-dot" style="background:${r.look.color}"></i>`).join('') +
+      `<span class="ht-flag"></span></div>`;
+    S.dots = [...document.querySelectorAll('#hudTitle .ht-dot')];
+    S.fill = $('#htFill');
+    updateBoard();
+  }
+  function updateDots() {
+    let lead = 0;
+    S.racers.forEach((r, i) => {
+      const p = clamp(r.x / L, 0, 1); lead = Math.max(lead, p);
+      S.dots[i].style.left = `calc(12px + (100% - 44px) * ${p.toFixed(4)})`;
+      S.dots[i].classList.toggle('win', r.win);
+    });
+    S.fill.style.width = (lead * 100).toFixed(2) + '%';
+  }
+  function updateBoard() {
+    const rk = ranking(), o = S.o, n = S.n;
+    const row = (r, rank, extra = '') => {
+      const zone = (o.mode === 'pick' && rank <= o.m) || (o.mode === 'last' && rank > n - o.m);
+      return `<div class="bd-row ${zone ? 'zone' : ''} ${rank === 1 && o.mode !== 'last' ? 'top' : ''} ${extra}">` +
+        `<span class="bd-rk r${Math.min(rank, 4)}">${rank}</span><img src="${Blob.icon(r.look, 48)}" alt="">` +
+        `<b>${escHtml(r.name)}</b>${r.fin && o.mode !== 'last' ? '<i>🏁</i>' : ''}${r.win && o.mode === 'last' && S.phase === 'end' ? '<i>👑</i>' : ''}</div>`;
+    };
+    let html;
+    if (o.mode === 'last') {
+      const k = Math.min(n, Math.max(o.m, 4), 6);
+      html = `<div class="bd-title">꼴찌 후보 · 실시간</div>` +
+        rk.slice(n - k).map((r, i) => row(r, n - k + i + 1)).join('') +
+        `<div class="bd-foot"><span class="bd-lbl">🐇 선두</span><img src="${Blob.icon(rk[0].look, 48)}" alt=""><b>${escHtml(rk[0].name)}</b></div>`;
+    } else {
+      const k = Math.min(n, o.mode === 'pick' ? clamp(o.m, 5, 8) : 5);
+      const tail = rk[n - 1];
+      html = `<div class="bd-title">실시간 순위</div>` +
+        rk.slice(0, k).map((r, i) => row(r, i + 1)).join('') +
+        (n > k ? `<div class="bd-foot"><span class="bd-lbl">🐢 꼴찌</span><img src="${Blob.icon(tail.look, 48)}" alt=""><b>${escHtml(tail.name)}</b></div>` : '');
+    }
+    $('#board').innerHTML = html;
+  }
+
+  /* ───────── 그리기 ───────── */
+  function draw() {
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const cam = S.camX * ppm;
+    drawSky(cam);
+    drawStands(cam);
+    drawTrack(cam);
+    drawRacers();
+    drawGrass(cam);
+    drawParts();
+  }
+
+  function cloud(x, y, s, faceOn) {
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.arc(x, y, s, 0, TAU); c.arc(x + s * .95, y + s * .22, s * .72, 0, TAU); c.arc(x - s * .9, y + s * .28, s * .66, 0, TAU);
+    c.arc(x + s * .3, y - s * .35, s * .7, 0, TAU);
+    c.fill();
+    c.fillRect(x - s * 1.5, y + s * .3, s * 3.1, s * .62);
+    if (faceOn) {
+      c.fillStyle = '#9a8fb5';
+      c.beginPath(); c.arc(x - s * .25, y + s * .1, s * .07, 0, TAU); c.arc(x + s * .35, y + s * .1, s * .07, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(255,140,170,.55)';
+      c.beginPath(); c.arc(x - s * .5, y + s * .35, s * .1, 0, TAU); c.arc(x + s * .6, y + s * .35, s * .1, 0, TAU); c.fill();
+    }
+  }
+
+  function drawSky(cam) {
+    const g = c.createLinearGradient(0, 0, 0, geo.standT);
+    g.addColorStop(0, '#8dd2f8'); g.addColorStop(1, '#d8f2ff');
+    c.fillStyle = g; c.fillRect(0, 0, W, geo.standT + 2);
+
+    // 해님
+    const sxp = Math.max(70 * sc, W * .045), syp = H * .1, sr0 = 52 * sc;
+    c.save(); c.translate(sxp, syp); c.rotate(S.real * .15);
+    c.fillStyle = '#ffe58a';
+    for (let i = 0; i < 12; i++) {
+      c.rotate(TAU / 12); c.beginPath(); c.moveTo(-sr0 * .16, -sr0 * 1.18); c.lineTo(0, -sr0 * 1.52); c.lineTo(sr0 * .16, -sr0 * 1.18); c.fill();
+    }
+    c.restore();
+    c.fillStyle = '#ffd84d'; c.beginPath(); c.arc(sxp, syp, sr0, 0, TAU); c.fill();
+    c.lineWidth = 3 * sc; c.strokeStyle = '#ffc531'; c.stroke();
+    c.fillStyle = '#4a3a2a'; c.strokeStyle = '#4a3a2a'; c.lineWidth = 3.2 * sc; c.lineCap = 'round';
+    c.beginPath(); c.ellipse(sxp - sr0 * .32, syp - sr0 * .12, sr0 * .07, sr0 * .11, 0, 0, TAU); c.ellipse(sxp + sr0 * .32, syp - sr0 * .12, sr0 * .07, sr0 * .11, 0, 0, TAU); c.fill();
+    c.beginPath(); c.arc(sxp, syp + sr0 * .05, sr0 * .3, .2 * Math.PI, .8 * Math.PI); c.stroke();
+    c.fillStyle = 'rgba(255,130,120,.55)';
+    c.beginPath(); c.arc(sxp - sr0 * .58, syp + sr0 * .18, sr0 * .13, 0, TAU); c.arc(sxp + sr0 * .58, syp + sr0 * .18, sr0 * .13, 0, TAU); c.fill();
+
+    // 구름
+    const P = 760 * sc, off = cam * .06 + S.real * 6;
+    const defs = [[.08, .09, 1], [.5, .16, .8], [.78, .07, 1.15]];
+    for (let k = Math.floor(off / P) - 1; k <= Math.ceil((off + W) / P); k++) {
+      defs.forEach(([dx, dy, s], j) => cloud(k * P + dx * P - off + 200 * sc, H * dy, 40 * sc * s, j === 2 && k % 2 === 0));
+    }
+
+    // 언덕
+    const hill = (f, base, a1, a2, col, ph) => {
+      const o = cam * f;
+      c.fillStyle = col; c.beginPath(); c.moveTo(0, geo.standT + 2);
+      for (let x = 0; x <= W + 8; x += 8) {
+        const X = (x + o) / sc;
+        c.lineTo(x, geo.standT - H * (base + a1 * Math.sin(X * .0042 + ph) + a2 * Math.sin(X * .011 + ph * 2)));
+      }
+      c.lineTo(W, geo.standT + 2); c.fill();
+    };
+    hill(.12, .075, .03, .015, '#cdeeb8', 0);
+    hill(.2, .04, .022, .012, '#ace08e', 2);
+
+    // 나무
+    const TP = 330 * sc, to = cam * .3;
+    for (let k = Math.floor(to / TP) - 1; k <= Math.ceil((to + W) / TP); k++) {
+      const x = k * TP + sr(k) * TP * .6 - to, pink = sr(k * 3.3) > .45;
+      const base = geo.standT, th = 48 * sc, cr = (28 + sr(k * 7) * 10) * sc;
+      c.fillStyle = '#b07a4f'; c.fillRect(x - 4 * sc, base - th, 8 * sc, th);
+      c.fillStyle = pink ? '#ffb3c8' : '#7fd18b';
+      c.beginPath(); c.arc(x, base - th - cr * .6, cr, 0, TAU); c.fill();
+      c.strokeStyle = pink ? '#f08fae' : '#5db96c'; c.lineWidth = 2 * sc; c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.45)'; c.beginPath(); c.arc(x - cr * .35, base - th - cr, cr * .28, 0, TAU); c.fill();
+    }
+
+    // 깃발 줄
+    const BP = 360 * sc, bo = cam * .55, topY = H * .19, cols = ['#ff7aa8', '#ffd23f', '#7eddd0', '#b6a2ff', '#ffb077', '#8cc4ff', '#b6e77f'];
+    for (let k = Math.floor(bo / BP) - 1; k <= Math.ceil((bo + W) / BP); k++) {
+      const x1 = k * BP - bo, x2 = x1 + BP;
+      c.strokeStyle = '#fff'; c.lineWidth = 4 * sc; c.beginPath(); c.moveTo(x1, topY - 6 * sc); c.lineTo(x1, geo.standT); c.stroke();
+      c.strokeStyle = '#a58fb8'; c.lineWidth = 1.5 * sc;
+      c.beginPath(); c.moveTo(x1, topY); c.quadraticCurveTo((x1 + x2) / 2, topY + 40 * sc, x2, topY); c.stroke();
+      const nF = 10;
+      for (let i = 1; i < nF; i++) {
+        const t = i / nF, x = x1 + (x2 - x1) * t, y = topY + 2 * (1 - t) * t * 40 * sc;
+        c.fillStyle = cols[(i + k * 3 + 70) % cols.length];
+        c.beginPath(); c.moveTo(x - 9 * sc, y); c.lineTo(x + 9 * sc, y); c.lineTo(x, y + 20 * sc); c.closePath(); c.fill();
+      }
+    }
+  }
+
+  function drawStands(cam) {
+    const t = geo.standT, b = geo.standB, hgt = b - t;
+    c.fillStyle = '#f6e4c4'; c.fillRect(0, t, W, hgt + (geo.trackT - b));
+    c.fillStyle = '#fbefd9'; c.fillRect(0, t, W, 4 * sc);
+    c.fillStyle = '#ecd3aa'; c.fillRect(0, t + hgt * .52, W, 2 * sc);
+
+    const sp = 24 * sc, o = cam * .92, hr = 8.5 * sc;
+    const cols = DATA.colors;
+    const hype = S.hype;
+    const names = S.racers;
+    for (let row = 0; row < 2; row++) {
+      const y0 = t + hgt * (row ? .78 : .3);
+      const shift = row ? sp / 2 : 0;
+      const i0 = Math.floor((o - shift) / sp) - 1, i1 = Math.ceil((o - shift + W) / sp) + 1;
+      for (let i = i0; i <= i1; i++) {
+        const id = i * 2 + row;
+        if (sr(id) < .08) continue;
+        const x = i * sp + shift - o;
+        const jump = Math.abs(Math.sin(S.real * (6 + sr(id * 5) * 3) + id)) * (1 + hype * 3.2) * sc;
+        Blob.mini(c, x, y0 - jump, hr, cols[Math.floor(sr(id * 3.7) * cols.length)]);
+        // 응원 피켓
+        if (row === 0 && sr(id * 9.1) < .085) {
+          const useName = sr(id * 2.3) < .5;
+          const text = useName ? names[Math.floor(sr(id * 4.1) * names.length)].name + ' 힘내!' : DATA.cheers[Math.floor(sr(id * 6.7) * DATA.cheers.length)];
+          c.font = `${Math.round(11 * sc + 2)}px Jua`;
+          const tw = c.measureText(text).width + 10 * sc, th = 16 * sc + 2;
+          const sy = y0 - jump - hr - th - 6 * sc;
+          c.strokeStyle = '#8a7a6a'; c.lineWidth = 1.5 * sc; c.beginPath(); c.moveTo(x, sy + th); c.lineTo(x, y0 - jump - hr * .6); c.stroke();
+          c.fillStyle = '#fff'; c.strokeStyle = '#4a3f5c'; c.lineWidth = 1.2 * sc;
+          roundRect(x - tw / 2, sy, tw, th, 3 * sc); c.fill(); c.stroke();
+          c.fillStyle = text === '♥' ? '#ff5c8a' : '#3d3550'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText(text, x, sy + th / 2 + 1);
+        }
+      }
+    }
+    // 울타리
+    c.fillStyle = '#fff';
+    c.fillRect(0, b + 2 * sc, W, 3 * sc);
+    const fp = 46 * sc, fo = cam % fp;
+    for (let x = -fo; x < W; x += fp) c.fillRect(x, b - 4 * sc, 3 * sc, 10 * sc);
+  }
+
+  function roundRect(x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+
+  function drawTrack(cam) {
+    const T = geo.trackT, B = geo.trackB, n = S.n, lh = geo.laneH;
+    if (S.o.rainbow) {
+      const rc = ['#ffd6de', '#ffe3c8', '#fff3c4', '#dcf5d0', '#d3efff', '#e3dcff'];
+      for (let i = 0; i < n; i++) { c.fillStyle = rc[i % rc.length]; c.fillRect(0, T + lh * i, W, lh + 1); }
+    } else {
+      c.fillStyle = '#fddcb6'; c.fillRect(0, T, W, B - T);
+    }
+    // 가장자리
+    c.fillStyle = '#f2b07a'; c.fillRect(0, T - 3 * sc, W, 3 * sc); c.fillRect(0, B, W, 3 * sc);
+    c.fillStyle = '#fff'; c.fillRect(0, T - 6 * sc, W, 3 * sc); c.fillRect(0, B + 3 * sc, W, 3 * sc);
+
+    // 레인 점선
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = Math.max(1, 1.6 * sc);
+    c.setLineDash([24 * sc, 14 * sc]); c.lineDashOffset = cam;
+    c.beginPath();
+    for (let i = 1; i < n; i++) { const y = Math.round(T + lh * i) + .5; c.moveTo(0, y); c.lineTo(W, y); }
+    c.stroke(); c.setLineDash([]);
+
+    // 거리 표시
+    c.font = `${Math.round(20 * sc + 4)}px Jua`; c.textBaseline = 'middle'; c.textAlign = 'left';
+    for (let m = 10; m < L; m += 10) {
+      const x = sx(m); if (x < -60 || x > W + 60) continue;
+      c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(x - 1.5 * sc, T, 3 * sc, B - T);
+      c.fillStyle = 'rgba(255,255,255,.95)';
+      c.fillText(m + 'm', x + 8 * sc, T + 20 * sc); c.fillText(m + 'm', x + 8 * sc, B - 18 * sc);
+    }
+    // 출발선
+    const x0 = sx(0);
+    if (x0 > -20) { c.fillStyle = '#fff'; c.fillRect(x0 - 2 * sc, T, 5 * sc, B - T); }
+    // 결승선 (체크무늬)
+    const xf = sx(L);
+    if (xf > -60 && xf < W + 60) {
+      const q = Math.max(6, 12 * sc), cols = Math.ceil((B - T) / q);
+      for (let j = 0; j < cols; j++) for (let i = 0; i < 2; i++) {
+        c.fillStyle = (i + j) % 2 ? '#3d3550' : '#fff';
+        c.fillRect(xf + i * q, T + j * q, q, Math.min(q, B - (T + j * q)));
+      }
+      // 결승 깃발
+      c.fillStyle = '#fff'; c.fillRect(xf + q - 2 * sc, geo.standT - 48 * sc, 4 * sc, T - geo.standT + 48 * sc);
+      c.fillStyle = '#ff6b9d'; roundRect(xf + q + 2 * sc, geo.standT - 50 * sc, 70 * sc, 28 * sc, 6 * sc); c.fill();
+      c.fillStyle = '#fff'; c.font = `${Math.round(16 * sc + 2)}px Jua`; c.textAlign = 'center';
+      c.fillText('결승!', xf + q + 37 * sc, geo.standT - 35 * sc);
+    }
+  }
+
+  function drawRacers() {
+    const rr = geo.r, fs = geo.fs, o = S.o;
+    const rk = S.phase === 'count' ? null : ranking();
+    const rankOf = new Map(); if (rk) rk.forEach((r, i) => rankOf.set(r, i + 1));
+    c.textBaseline = 'middle';
+    for (const r of S.racers) {
+      const gy = laneY(r);
+      const fx = sx(r.x), cx = fx - rr * .95;
+      const running = S.phase !== 'count' && r.v > .25;
+      const hop = running ? Math.abs(Math.sin(r.step * 2.2)) * rr * .26 : 0;
+      const wig = S.phase === 'count' ? .05 * Math.sin(S.real * 9 + r.lane) : 0;
+      const sq = running ? .07 * Math.cos(r.step * 4.4) : wig;
+
+      // 화면 왼쪽 밖이면 꼬리표만
+      if (cx + rr < 0) {
+        c.globalAlpha = .9;
+        c.font = `${Math.round(fs * .85)}px Jua`;
+        const tw = c.measureText(r.name).width + fs * 1.6;
+        c.fillStyle = '#fff'; roundRect(4, gy - rr * .7 - fs * .55, tw, fs * 1.1, fs * .55); c.fill();
+        c.fillStyle = '#8f86a0'; c.textAlign = 'left'; c.fillText('◀ ' + r.name, 4 + fs * .4, gy - rr * .7 + 1);
+        c.globalAlpha = 1; continue;
+      }
+
+      // 그림자 & 당첨 후광
+      c.fillStyle = 'rgba(150,90,40,.17)';
+      c.beginPath(); c.ellipse(cx, gy + 1, rr * (.85 - hop / rr * .5), rr * .18, 0, 0, TAU); c.fill();
+      if (r.win) {
+        c.fillStyle = 'rgba(255,215,64,.35)';
+        c.beginPath(); c.ellipse(cx, gy - rr * .7, rr * 1.45, rr * 1.25, 0, 0, TAU); c.fill();
+      }
+
+      // 이름표
+      const tagH = fs * 1.35, tw = r.tagW, tx = cx - rr * 1.05 - tw, ty = gy - rr * .75 - tagH / 2;
+      const rank = rankOf.get(r) || 0;
+      const zone = rank && ((o.mode === 'pick' && rank <= o.m) || (o.mode === 'last' && rank > S.n - o.m));
+      c.fillStyle = r.win ? '#fff6cf' : 'rgba(255,255,255,.93)';
+      roundRect(tx, ty, tw, tagH, tagH / 2); c.fill();
+      c.lineWidth = 1.2; c.strokeStyle = r.win ? '#ffcf3f' : '#e9dccb'; c.stroke();
+      const bR = tagH * .36, bx = tx + tagH * .5;
+      c.fillStyle = rank === 1 && o.mode !== 'last' ? '#ffb92e' : zone ? '#ff8db4' : '#9a91ab';
+      c.beginPath(); c.arc(bx, gy - rr * .75, bR, 0, TAU); c.fill();
+      c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = `${Math.round(fs * .68)}px Jua`;
+      c.fillText(r.num, bx, gy - rr * .75 + 1);
+      c.fillStyle = '#3d3550'; c.textAlign = 'left'; c.font = `${fs}px Jua`;
+      c.fillText(r.name, bx + bR + fs * .3, gy - rr * .75 + 1);
+
+      // 부스터 바람줄
+      if (r.ev === 'boost' || r.ev === 'super') {
+        c.strokeStyle = r.ev === 'super' ? 'rgba(126,221,208,.9)' : 'rgba(255,255,255,.95)'; c.lineWidth = 2.5 * sc + 1; c.lineCap = 'round';
+        for (let i = 0; i < 3; i++) {
+          const yy = gy - rr * (.35 + i * .4) - hop, len = rr * (1 + ((S.real * 7 + i) % 1));
+          c.beginPath(); c.moveTo(cx - rr * 1.2, yy); c.lineTo(cx - rr * 1.2 - len, yy); c.stroke();
+        }
+      }
+
+      let mood = 'normal';
+      if (r.ev === 'stun') mood = 'dizzy';
+      else if (r.ev === 'nap') mood = 'sleep';
+      else if (r.ev === 'boost' || r.ev === 'super') mood = 'boost';
+      else if (r.win) mood = 'win';
+      const tilt = r.ev === 'stun' ? Math.sin(S.real * 18) * .25 : (r.ev === 'boost' || r.ev === 'super') ? .14 : running ? .05 : 0;
+      Blob.draw(c, cx, gy - hop, rr, r.look, { sx: 1 + sq * .6, sy: 1 - sq, mood, tilt, crown: r.win });
+
+      // 어질어질 별 / 쿨쿨
+      if (r.ev === 'stun') {
+        c.fillStyle = '#ffd23f';
+        for (let i = 0; i < 3; i++) {
+          const a = S.real * 6 + i * TAU / 3;
+          star(cx + Math.cos(a) * rr * .8, gy - rr * 1.75 + Math.sin(a) * rr * .22, rr * .17 + 1.5);
+        }
+      } else if (r.ev === 'nap') {
+        c.fillStyle = '#7a6ea0'; c.textAlign = 'center';
+        for (let i = 0; i < 2; i++) {
+          const ph = (S.real * .9 + i * .5) % 1;
+          c.globalAlpha = 1 - ph; c.font = `${Math.round(fs * (.8 + ph * .6))}px Jua`;
+          c.fillText('Z', cx + rr * (.6 + ph * .8), gy - rr * (1.6 + ph * 1.2));
+        }
+        c.globalAlpha = 1;
+      }
+    }
+
+    // 떠오르는 글씨
+    c.textAlign = 'center';
+    for (const f of S.floats) {
+      const r = f.r, p = 1 - f.life / f.max;
+      const x = sx(r.x) - rr * .95, y = laneY(r) - rr * 2.2 - p * 34 * sc;
+      const size = (f.big ? fs * 1.35 : fs * 1.05) * (p < .12 ? .6 + p * 3.3 : 1);
+      c.globalAlpha = Math.min(1, f.life / .35);
+      c.font = `${Math.round(size)}px Jua`;
+      c.lineWidth = Math.max(3, size * .22); c.strokeStyle = '#fff'; c.lineJoin = 'round';
+      c.strokeText(f.text, x, y); c.fillStyle = f.col; c.fillText(f.text, x, y);
+      c.globalAlpha = 1;
+    }
+  }
+
+  function star(x, y, r) {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r * .45 : r;
+      c.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
+    }
+    c.closePath(); c.fill();
+  }
+
+  function drawGrass(cam) {
+    const t = geo.trackB + 6 * sc;
+    c.fillStyle = '#9edd7c'; c.fillRect(0, t, W, H - t);
+    const sp = 46 * sc, off = cam % (sp * 2);
+    c.fillStyle = '#8fd26c';
+    for (let x = -off; x < W; x += sp * 2) c.fillRect(x, t, sp, H - t);
+    // 꽃
+    const fp = 120 * sc, i0 = Math.floor(cam / fp) - 1, i1 = Math.ceil((cam + W) / fp) + 1;
+    for (let i = i0; i <= i1; i++) {
+      if (sr(i * 1.9) < .45) continue;
+      const x = i * fp + sr(i) * fp - cam, y = t + (H - t) * (.35 + sr(i * 2.7) * .45), fr = 3.2 * sc + 1;
+      c.fillStyle = ['#fff', '#ffc2d6', '#fff3a8'][i & 1 ? 1 : sr(i * 5) < .5 ? 0 : 2];
+      for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; c.beginPath(); c.arc(x + Math.cos(a) * fr, y + Math.sin(a) * fr, fr * .8, 0, TAU); c.fill(); }
+      c.fillStyle = '#ffcf3f'; c.beginPath(); c.arc(x, y, fr * .6, 0, TAU); c.fill();
+    }
+  }
+
+  function drawParts() {
+    for (const p of S.parts) {
+      const x = sx(p.wx), a = Math.max(0, p.life / p.max);
+      if (p.k === 'dust') { c.fillStyle = p.col + (a * .5).toFixed(3) + ')'; c.beginPath(); c.arc(x, p.y, p.s, 0, TAU); c.fill(); }
+      else { c.globalAlpha = a; c.fillStyle = p.col; star(x, p.y, p.s); c.globalAlpha = 1; }
+    }
+    for (const p of S.conf) {
+      c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.globalAlpha = Math.min(1, p.life);
+      c.fillStyle = p.col; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.rot * 1.3)) + 1);
+      c.restore();
+    }
+  }
+
+  /* ───────── 조작 ───────── */
+  function togglePause(force) {
+    if (!S || S.phase === 'end') return;
+    S.paused = force != null ? force : !S.paused;
+    $('#pauseBadge').classList.toggle('on', S.paused);
+    $('#rcPause').textContent = S.paused ? '▶' : '⏸';
+  }
+  function cycleSpeed() {
+    if (!S) return;
+    S.speed = S.speed === 1 ? 2 : S.speed === 2 ? 3 : 1;
+    $('#rcFast').textContent = S.speed === 1 ? '⏩' : '⏩×' + S.speed;
+  }
+  function more() { if (S) { confetti(60); Sfx.cheer(); } }
+
+  // 시험용: 화면이 가려져 있어도 경기를 앞으로 돌려 볼 때
+  function _tick(sec, step = 1 / 30) { for (let t = 0; t < sec && S; t += step) { if (!S.paused) update(step); } if (S) draw(); return S && { phase: S.phase, t: S.t.toFixed(1), fin: S.finished.length }; }
+
+  return { init, start, stop, togglePause, cycleSpeed, more, _tick, get running() { return !!S; } };
+})();

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>말랑 레이스 - 두근두근 뽑기 대작전</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏁</text></svg>">
+</head>
+<body>
+  <!-- 첫 화면 -->
+  <section id="lobby" class="screen active">
+    <canvas id="lobbyBg"></canvas>
+    <header class="lobby-head">
+      <div class="logo" id="logo" title="말랑 레이스">
+        <span class="logo-mark">🏁</span>
+        <span class="logo-text">말랑 레이스</span>
+        <span class="logo-sub">두근두근 뽑기 대작전</span>
+        <i id="secretDot"></i>
+      </div>
+      <div class="head-btns">
+        <button class="btn sm" id="btnSound" title="소리 켜기/끄기">🔊</button>
+        <button class="btn sm" id="btnFull" title="전체 화면">⛶</button>
+        <button class="btn sm" id="btnSettings">⚙️ 설정</button>
+      </div>
+    </header>
+
+    <main class="lobby-main">
+      <div class="card roster-card">
+        <div class="card-title">
+          <span>🙋 오늘의 선수들</span>
+          <select id="classSelect" class="cls-select" title="반 선택"></select>
+          <span class="pcount" id="playerCount"></span>
+        </div>
+        <div class="hint">이름을 누르면 이번 경기에서 빠져요 (결석·이미 발표한 친구)</div>
+        <div id="rosterChips" class="chips"></div>
+        <div class="roster-actions">
+          <button class="btn sm" id="btnEditRoster">✏️ 명단 편집</button>
+          <button class="btn sm" id="btnAllOn">모두 참가</button>
+          <label class="check"><input type="checkbox" id="excludeDone"> 이미 뽑힌 친구 빼기</label>
+          <button class="btn sm ghost" id="btnResetDone">뽑힘 표시 지우기</button>
+        </div>
+      </div>
+
+      <div class="card mode-card">
+        <div class="card-title"><span>🎯 무엇을 정할까요?</span></div>
+        <input id="raceTitle" class="title-input" maxlength="30" placeholder="경기 제목 (예: 오늘의 발표자는?)">
+        <div class="modes">
+          <button class="mode" data-mode="pick"><em>🎁</em><b>뽑기</b><span>먼저 들어온 친구 당첨!</span></button>
+          <button class="mode" data-mode="order"><em>📋</em><b>순서 정하기</b><span>들어온 순서대로!</span></button>
+          <button class="mode" data-mode="last"><em>🐢</em><b>꼴찌 뽑기</b><span>늦게 온 친구 당첨!</span></button>
+        </div>
+        <div class="opt-row" id="pickRow">
+          <span id="pickLabel">뽑을 인원</span>
+          <div class="stepper"><button id="pickMinus">−</button><b id="pickCount">1</b><button id="pickPlus">+</button></div>
+          <span>명</span>
+        </div>
+        <div class="opt-row">
+          <span>경기 시간</span>
+          <input type="range" id="durRange" min="10" max="90" step="5">
+          <b id="durLabel" class="dur-label">30초</b>
+        </div>
+        <button id="btnStart" class="start-btn">출발! 🏁</button>
+      </div>
+    </main>
+  </section>
+
+  <!-- 경기 화면 -->
+  <section id="race" class="screen">
+    <canvas id="raceCanvas"></canvas>
+    <div id="hudTitle" class="hud-title"></div>
+    <div id="board" class="board"></div>
+    <div id="ticker" class="ticker"><span class="tk-label">🎙️ 실황</span><span id="tickerText" class="tk-text"></span></div>
+    <div id="vignette" class="vignette"></div>
+    <div id="photoFrame" class="photo-frame"><i></i><i></i><i></i><i></i><span>● 판독 중</span></div>
+    <div id="cutin" class="cutin"></div>
+    <div id="bigText" class="big-text"></div>
+    <div id="flash" class="flash"></div>
+    <div id="pauseBadge" class="pause-badge">⏸ 잠깐 멈춤<small>스페이스바를 누르면 계속해요</small></div>
+    <div class="race-ctrl">
+      <button class="btn sm" id="rcPause" title="멈춤 (스페이스바)">⏸</button>
+      <button class="btn sm" id="rcFast" title="빨리 감기">⏩</button>
+      <button class="btn sm" id="rcSound" title="소리">🔊</button>
+      <button class="btn sm" id="rcExit" title="그만하기 (Esc)">✕</button>
+    </div>
+    <div id="result" class="result"></div>
+  </section>
+
+  <div id="modalRoot"></div>
+  <div id="toast" class="toast"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/blob.js"></script>
+  <script src="js/race.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
