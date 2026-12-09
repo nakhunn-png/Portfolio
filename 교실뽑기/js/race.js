@@ -174,9 +174,14 @@ const Race = (() => {
       if (L - a.x < 7 * K && a.x - b.x < 3.5 * K && a.x - b.x > .25 * K) nudge = b;
     }
 
+    // 70m를 넘으면 막판 접전: 빨라지는 효과는 줄이고, 선두 가까이 무리를 바짝 모아요
+    const late = S.rigged ? 0 : clamp((leadX / L - .7) / .3, 0, 1);
+    const second = unf[1];
+    if (late > 0 && !S.flags.late) { S.flags.late = true; S.hype = Math.max(S.hype, 1.4); }
+
     for (const r of rs) {
       r.cond = clamp(r.cond + ((1 - r.cond) * .3 + (Math.random() - .5) * S.condAmp) * ts, .84, 1.16);
-      const wob = 1 + S.wob1 * Math.sin(TAU * r.f1 * S.t + r.p1) + S.wob2 * Math.sin(TAU * r.f2 * S.t + r.p2);
+      const wob = 1 + (S.wob1 * Math.sin(TAU * r.f1 * S.t + r.p1) + S.wob2 * Math.sin(TAU * r.f2 * S.t + r.p2)) * (1 + .7 * late);
       const rub = 1 + Math.min(.45, Math.max(0, leadX - r.x) / L * S.rubber);
 
       if (r.ev) { r.evT -= ts; if (r.evT <= 0) r.ev = null; }
@@ -204,6 +209,14 @@ const Race = (() => {
           }
         }
         if (r === nudge) mul *= 1.12;
+        if (late > 0 && !r.fin) {
+          // 빨라지는 효과는 막판에 반 넘게 줄이기 (1등이 혼자 날아가 보이지 않게)
+          if (mul > 1) mul = 1 + (mul - 1) * (1 - .65 * late);
+          // 선두와 가까운 무리는 바짝 따라붙고, 혼자 앞선 1등은 살짝 숨이 차요
+          const gap = leadX - r.x;
+          if (gap > 0 && gap < 14 * K) mul *= 1 + .26 * late * clamp(gap / (5 * K), 0, 1);
+          if (r === unf[0] && second && r.x - second.x > .8 * K) mul *= 1 - .14 * late;
+        }
         target = S.baseV * S.gK * r.cond * wob * rub * mul;
         if (S.rigged && r.sched != null) {
           // 정해진 시각에 결승선에 닿는 빠르기 (가까워질수록 흔들림 없이)
@@ -251,7 +264,7 @@ const Race = (() => {
       if (!S.flags.spurt && lead.x > L * .68 && unf.length > kk) {
         S.flags.spurt = true;
         const who = unf[Math.min(unf.length - 1, kk + Math.floor(Math.random() * 2))];
-        apply(who, { icon: '🔥', name: '대역전 스퍼트', effect: 'fast', power: 3, dur: 2.6, cutin: true, lines: L_('comeback') }, true);
+        apply(who, { icon: '🔥', name: '대역전 스퍼트', effect: 'fast', power: 1.4, dur: 3.4, cutin: true, lines: L_('comeback') }, true);
       }
       const fake = unf[kk - 1];
       if (!S.flags.trip && fake && L - fake.x < 3.2 * K && unf.length > kk && !fake.ev) {
