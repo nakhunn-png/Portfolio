@@ -97,6 +97,15 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 }
 .chip.off { opacity: .42; background: #f4efe9; text-decoration: line-through; }
 .chip.off img { filter: grayscale(1); }
+.chip.nofit { opacity: .3; background: #f4efe9; }
+.chip.nofit img { filter: grayscale(1); }
+.chip.girl .num { background: #ffe0ec; color: #d9578a; }
+.chip.boy .num { background: #dcefff; color: #3f7fc4; }
+.who-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; font-family: 'Jua', sans-serif; font-size: 15px; color: var(--ink2); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: #f4eff9; }
+.seg button { border: 0; background: none; padding: 6px 12px; border-radius: 999px; font-family: 'Jua', sans-serif; font-size: 15px; color: var(--ink2); cursor: pointer; }
+.seg button:hover { background: #fff; }
+.seg button.on { background: var(--pink); color: #fff; box-shadow: 0 2px 0 #c9407a; }
 .chip.done::after {
   content: '✓ 뽑힘'; position: absolute; top: -9px; right: -4px; font-size: 11px; padding: 1px 6px;
   border-radius: 999px; background: var(--mint); color: #fff; text-decoration: none;
@@ -473,6 +482,10 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .st-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .st-row { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 16px; background: #f8f5fb; transition: opacity .15s; }
 .st-row.off { opacity: .55; }
+.st-row.blank { background: none; border: 2px dashed #eee4f6; }
+.st-row.blank .st-ico, .st-row.blank .mini-chk, .st-row.blank .st-gen { visibility: hidden; }
+.st-gen { flex: none; width: 34px; height: 32px; border: 2px solid #cfe5fb; border-radius: 10px; background: #eef7ff; color: #3f7fc4; font-family: 'Jua', sans-serif; font-size: 15px; cursor: pointer; }
+.st-gen.f { border-color: #ffc6da; background: #fff0f5; color: #d9578a; }
 .st-num { flex: none; width: 22px; text-align: center; font-size: 12px; color: var(--muted); }
 .st-ico { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: #fff; }
 .st-ico:hover { transform: rotate(-8deg) scale(1.08); }

@@ -51,18 +51,18 @@ const Settings = (() => {
       return `<h4>반</h4>
       <div class="sm-row">
         <select id="sClass" class="sm-select">${s.classes.map(k =>
-          `<option value="${k.id}" ${k.id === c.id ? 'selected' : ''}>${e(k.name)} (${k.students.length}명)</option>`).join('')}</select>
+          `<option value="${k.id}" ${k.id === c.id ? 'selected' : ''}>${e(k.name)} (${Store.count(k)}명)</option>`).join('')}</select>
         <button class="btn sm" data-act="newCls">＋ 새 반</button>
         <button class="btn sm" data-act="renCls">이름 바꾸기</button>
         <button class="btn sm" data-act="delCls" ${s.classes.length < 2 ? 'disabled' : ''}>반 삭제</button>
       </div>
       <h4>이름 한꺼번에 넣기</h4>
-      <textarea id="sBulk" class="sm-area" rows="3" placeholder="엑셀이나 메모장에서 복사해서 붙여넣으세요. 줄바꿈 또는 쉼표로 구분해요.&#10;예) 김하늘, 이바다, 박구름"></textarea>
+      <textarea id="sBulk" class="sm-area" rows="3" placeholder="엑셀이나 메모장에서 복사해서 붙여넣으세요. 줄바꿈·쉼표·/ 로 구분해요.&#10;예) 김하늘, 이바다, 박구름&#10;빈칸은 빈 번호가 돼요. 예) 김하늘//박구름 → 박구름은 3번"></textarea>
       <div class="sm-row">
         <button class="btn sm primary" data-act="bulkAdd">명단에 추가</button>
         <button class="btn sm" data-act="bulkReplace">명단 새로 바꾸기 (기존 삭제)</button>
       </div>
-      <h4>명단 <small>${c.students.length}명 · 캐릭터를 누르면 모양이 바뀌어요</small></h4>
+      <h4>명단 <small>${Store.count(c)}명 · 캐릭터를 누르면 모양이 바뀌어요 · 남/여 를 누르면 바뀌어요 · 이름을 지우면 빈 번호가 돼요</small></h4>
       <div class="sm-row">
         <button class="btn sm" data-act="allOn">모두 참가</button>
         <button class="btn sm" data-act="allLook">🎲 모두 모양 바꾸기</button>
@@ -70,10 +70,11 @@ const Settings = (() => {
         <button class="btn sm ghost" data-act="clearDone">뽑힘 모두 지우기</button>
       </div>
       <div class="st-grid">${c.students.map((n, i) => `
-        <div class="st-row ${c.off.includes(n) ? 'off' : ''}" data-i="${i}">
+        <div class="st-row ${n && c.off.includes(n) ? 'off' : ''} ${n ? '' : 'blank'}" data-i="${i}">
           <span class="st-num">${i + 1}</span>
-          <button class="st-ico" data-act="look" title="모양 바꾸기"><img src="${Blob.icon(Store.lookOf(n, c), 64)}" alt=""></button>
-          <input class="st-name" value="${e(n)}" maxlength="12" aria-label="${i + 1}번 이름">
+          <button class="st-ico" data-act="look" title="모양 바꾸기">${n ? `<img src="${Blob.icon(Store.lookOf(n, c), 64)}" alt="">` : ''}</button>
+          <button class="st-gen ${c.gender[n] === 'f' ? 'f' : ''}" data-act="gen" title="누르면 남/여가 바뀌어요">${c.gender[n] === 'f' ? '여' : '남'}</button>
+          <input class="st-name" value="${e(n)}" maxlength="12" placeholder="(빈 번호)" aria-label="${i + 1}번 이름">
           <label class="mini-chk"><input type="checkbox" class="st-on" ${c.off.includes(n) ? '' : 'checked'}> 참가</label>
           <label class="mini-chk"><input type="checkbox" class="st-done" ${c.done.includes(n) ? 'checked' : ''}> 뽑힘</label>
           <button class="st-del" data-act="del" title="명단에서 지우기">🗑</button>
@@ -234,9 +235,11 @@ const Settings = (() => {
       else if (t.classList.contains('st-done')) { c.done = c.done.filter(x => x !== n); if (t.checked) c.done.push(n); save(); }
       else if (t.classList.contains('st-name') && ev.type === 'change') {
         const nn = t.value.trim().slice(0, 12);
-        if (!nn) { t.value = n; return; }
-        if (nn !== n && c.students.includes(nn)) { hooks.toast('같은 이름이 이미 있어요'); t.value = n; return; }
-        rename(c, n, nn); save(); render();
+        if (nn === n) return;
+        if (!nn) { forget(c, n); c.students[i] = ''; save(); render(); return; }   // 이름을 지우면 빈 번호
+        if (c.students.includes(nn)) { hooks.toast('같은 이름이 이미 있어요'); t.value = n; return; }
+        if (!n) c.students[i] = nn; else rename(c, n, nn);
+        save(); render();
       }
       return;
     }
@@ -268,9 +271,19 @@ const Settings = (() => {
     c.done = c.done.map(x => x === from ? to : x);
     if (c.looks[from]) { c.looks[to] = c.looks[from]; delete c.looks[from]; }
     if (c.rig && c.rig[from]) { c.rig[to] = c.rig[from]; delete c.rig[from]; }
+    if (c.gender[from]) { c.gender[to] = c.gender[from]; delete c.gender[from]; }
   }
+  // 이름에 딸린 정보(빠짐·뽑힘·모양·비밀·성별) 지우기
+  function forget(c, n) {
+    if (!n) return;
+    c.off = c.off.filter(x => x !== n); c.done = c.done.filter(x => x !== n);
+    delete c.looks[n]; if (c.rig) delete c.rig[n]; delete c.gender[n];
+  }
+  // 줄바꿈·쉼표·탭·/ 로 나눠요. 사이의 빈칸은 빈 번호로 남기고, 맨 끝 빈칸만 버려요
   function splitNames(text) {
-    return text.split(/[\n,\t]/).map(x => x.trim().slice(0, 12)).filter(Boolean);
+    const a = text.replace(/\r/g, '').split(/[\n,\t/]/).map(x => x.trim().slice(0, 12));
+    while (a.length && !a[a.length - 1]) a.pop();
+    return a;
   }
   function randomLook() {
     const color = pickOne(DATA.colors); let c2 = pickOne(DATA.colors); if (c2 === color) c2 = DATA.colors[(DATA.colors.indexOf(color) + 4) % DATA.colors.length];
@@ -292,25 +305,32 @@ const Settings = (() => {
         s.classes = s.classes.filter(k => k.id !== c.id); s.classId = s.classes[0].id; break;
       case 'bulkAdd': case 'bulkReplace': {
         const names = splitNames(main.querySelector('#sBulk').value);
-        if (!names.length) { hooks.toast('붙여 넣은 이름이 없어요'); return; }
+        const real = names.filter(Boolean).length;
+        if (!real) { hooks.toast('붙여 넣은 이름이 없어요'); return; }
         if (act === 'bulkReplace') {
-          if (c.students.length && !confirm(`지금 명단 ${c.students.length}명을 지우고 ${names.length}명으로 바꿀까요?`)) return;
-          c.students = []; c.off = []; c.done = []; c.looks = {}; c.rig = {};
+          if (Store.count(c) && !confirm(`지금 명단 ${Store.count(c)}명을 지우고 ${real}명으로 바꿀까요?`)) return;
+          c.students = []; c.off = []; c.done = []; c.looks = {}; c.rig = {}; c.gender = {};
         }
-        let added = 0;
-        names.forEach(n => { if (!c.students.includes(n)) { c.students.push(n); added++; } });
-        hooks.toast(`${added}명 넣었어요` + (added < names.length ? ` (겹치는 이름 ${names.length - added}명은 뺐어요)` : ''));
+        // 겹치는 이름은 번호가 밀리지 않도록 빈 번호로 남겨요
+        let added = 0, dup = 0, blank = 0;
+        names.forEach(n => {
+          if (!n) { c.students.push(''); blank++; }
+          else if (c.students.includes(n)) { c.students.push(''); dup++; }
+          else { c.students.push(n); added++; }
+        });
+        hooks.toast(`${added}명 넣었어요` + (blank ? ` · 빈 번호 ${blank}개` : '') + (dup ? ` · 겹치는 이름 ${dup}명은 빈 번호로` : ''));
         break;
       }
       case 'allOn': c.off = []; break;
       case 'clearDone': c.done = []; break;
-      case 'allLook': c.students.forEach(n => { c.looks[n] = randomLook(); }); break;
-      case 'sort': c.students.sort((a, b2) => a.localeCompare(b2, 'ko')); break;
-      case 'look': { const n = c.students[i]; c.looks[n] = randomLook(); b.querySelector('img').src = Blob.icon(c.looks[n], 64); save(); return; }
+      case 'allLook': c.students.forEach(n => { if (n) c.looks[n] = randomLook(); }); break;
+      case 'sort': c.students = c.students.filter(Boolean).sort((a, b2) => a.localeCompare(b2, 'ko')); break;
+      case 'gen': { const n = c.students[i]; if (!n) return; if (c.gender[n] === 'f') delete c.gender[n]; else c.gender[n] = 'f'; b.classList.toggle('f', c.gender[n] === 'f'); b.textContent = c.gender[n] === 'f' ? '여' : '남'; save(); return; }
+      case 'look': { const n = c.students[i]; if (!n) return; c.looks[n] = randomLook(); b.querySelector('img').src = Blob.icon(c.looks[n], 64); save(); return; }
       case 'del': {
         const n = c.students[i];
-        if (!confirm(`${n} 친구를 명단에서 지울까요?`)) return;
-        c.students.splice(i, 1); c.off = c.off.filter(x => x !== n); c.done = c.done.filter(x => x !== n); delete c.looks[n]; if (c.rig) delete c.rig[n]; break;
+        if (n && !confirm(`${n} 친구를 명단에서 지울까요? (뒤 번호가 하나씩 당겨져요. 번호를 그대로 두려면 이름만 지우세요)`)) return;
+        c.students.splice(i, 1); forget(c, n); break;
       }
       case 'addOne': {
         let k = c.students.length + 1, name = `새 친구 ${k}`;

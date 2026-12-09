@@ -35,10 +35,11 @@ const Secret = (() => {
   function open() {
     root = document.getElementById('modalRoot');
     const c = Store.cls(), s = st(), info = modeInfo();
-    const n = c.students.length;
+    const n = Store.count(c);
     const placeOpts = v => `<option value="0">자동</option>` +
       Array.from({ length: n }, (_, i) => `<option value="${i + 1}" ${+v === i + 1 ? 'selected' : ''}>${i + 1}등으로 들어오기</option>`).join('');
     const rows = c.students.map((name, i) => {
+      if (!name) return '';
       const r = c.rig[name] || {}, playing = Store.players().includes(name);
       return `<div class="sec-row ${playing ? '' : 'out'} ${r.want && r.want !== 'rand' || r.place ? 'set' : ''}" data-i="${i}">
         <img src="${Blob.icon(Store.lookOf(name, c), 64)}" alt=""><b>${e(name)}</b>${playing ? '' : '<small>이번에 빠짐</small>'}

@@ -95,12 +95,14 @@
   }
   function renderRoster() {
     const c = Store.cls(), s = st();
-    $('#rosterChips').innerHTML = c.students.length ? c.students.map((n, i) => {
-      const done = c.done.includes(n), out = c.off.includes(n) || (s.excludeDone && done);
-      return `<button class="chip ${out ? 'off' : ''} ${done ? 'done' : ''}" data-name="${escHtml(n)}">` +
+    $('#rosterChips').innerHTML = Store.count(c) ? c.students.map((n, i) => {
+      if (!n) return '';
+      const done = c.done.includes(n), out = c.off.includes(n) || (s.excludeDone && done), fit = Store.fits(n, i, c);
+      return `<button class="chip ${out ? 'off' : ''} ${fit ? '' : 'nofit'} ${done ? 'done' : ''} ${c.gender[n] === 'f' ? 'girl' : 'boy'}" data-name="${escHtml(n)}">` +
         `<img src="${Blob.icon(Store.lookOf(n, c), 64)}" alt=""><span class="num">${i + 1}</span>${escHtml(n)}</button>`;
     }).join('') : '<div class="empty">명단이 비어 있어요.<br>✏️ 명단 편집을 눌러 이름을 넣어 주세요.</div>';
     $('#excludeDone').checked = s.excludeDone;
+    $$('#whoSeg button').forEach(b => b.classList.toggle('on', b.dataset.who === (s.who || 'all')));
     $('#playerCount').textContent = `${Store.players().length}명 참가`;
     renderMode();
   }
@@ -208,12 +210,14 @@
     $('#rosterChips').addEventListener('click', e => {
       const chip = e.target.closest('.chip'); if (!chip) return;
       const c = Store.cls(), n = chip.dataset.name, s = st();
+      if (chip.classList.contains('nofit')) { toast('위에서 고른 참가 대상(짝수·홀수·남자·여자)에 맞지 않아 빠졌어요'); return; }
       if (c.off.includes(n)) c.off = c.off.filter(x => x !== n);
       else if (s.excludeDone && c.done.includes(n)) { c.done = c.done.filter(x => x !== n); toast(`${n} 뽑힘 표시를 지웠어요`); }
       else c.off.push(n);
       Store.save(); Sfx.click(); renderRoster();
     });
     $('#btnAllOn').onclick = () => { Store.cls().off = []; Store.save(); renderRoster(); };
+    $$('#whoSeg button').forEach(b => b.onclick = () => { st().who = b.dataset.who; Store.save(); Sfx.click(); renderRoster(); });
     $('#excludeDone').onchange = e => { st().excludeDone = e.target.checked; Store.save(); renderRoster(); };
     $('#btnResetDone').onclick = () => { Store.cls().done = []; Store.save(); renderRoster(); toast('뽑힘 표시를 지웠어요'); };
     $('#btnEditRoster').onclick = () => Settings.open('roster');
