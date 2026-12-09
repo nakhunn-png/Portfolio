@@ -315,5 +315,15 @@ const Blob = (() => {
     const url = cv.toDataURL(); cache.set(key, url); return url;
   }
 
-  return { look, draw, mini, icon, shade };
+  // 몸 반지름 대비 오른쪽으로 가장 멀리 튀어나온 곳 (귀·소품 포함)
+  function reach(lk) {
+    const ear = earOf(lk);
+    let x = 1;
+    if (ear === 'dog') x = Math.max(x, 1.13);
+    if (ear === 'mouse') x = Math.max(x, 1.12);
+    if (lk.acc === 'headphones') x = Math.max(x, 1.17);
+    return x;
+  }
+
+  return { look, draw, mini, icon, shade, reach };
 })();

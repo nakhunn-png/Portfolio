@@ -118,7 +118,15 @@ const Race = (() => {
       if ((S.sv.after < 0 && S.sv.r.fin) || S.sv.t > 4 || S.freeze > 0) svEnd();
     }
     S.svK = clamp(S.svK + (S.sv ? real : -real) / .3, 0, 1);
-    if (S.pz) { S.pz.k = clamp(S.pz.k + (S.pz.on ? real : -real) / .35, 0, 1); if (!S.pz.on && S.pz.k <= 0) S.pz = null; }
+    if (S.pz) {
+      const p = S.pz; p.t += real;
+      p.k = clamp(p.k + (p.on ? real : -real) / .35, 0, 1);
+      // 판독기 소리: 선 훑기 → 고정 → 결과
+      if (p.snd === 0 && p.t > .55) { p.snd = 1; Sfx.scan(); }
+      if (p.snd === 1 && p.t > 1.3) { p.snd = 2; Sfx.lock(); }
+      if (p.snd === 2 && p.t > 2.1) { p.snd = 3; Sfx.verdict(); $('#photoFrame').classList.add('done'); }
+      if (!p.on && p.k <= 0) S.pz = null;
+    }
 
     if (S.phase === 'count') {
       S.cd -= dt;
@@ -414,11 +422,13 @@ const Race = (() => {
     const done = S.finished.length >= S.need;
     if (decisive && S.o.photo) {
       const next = ranking().find(x => !x.fin);
-      if (next && L - next.x < 1.3 * K) {
-        S.freeze = 2.3; S.pendingEnd = done; setPhoto(true); flash(); Sfx.shutter(); Sfx.drumroll(2.2); Sfx.music.duck(true);
+      // 캐릭터 몸 너비의 2/3보다 덜 차이 날 때만 판독 (뚜렷하게 앞서면 판독 없이 바로)
+      const bodyM = 2 * geo.r / ppm;
+      if (next && L - next.x < bodyM * 2 / 3) {
+        S.freeze = 3.4; S.pendingEnd = done; setPhoto(true); flash(); Sfx.shutter(); Sfx.drumroll(1.9); Sfx.music.duck(true);
         // 결승선 쪽을 크게 확대해서 보여 주기
         S.camX = clamp(L - VIEW * .55, -VIEW * .24, L + 6 - VIEW);
-        S.pz = { a: r, b: next, k: 0, on: true };
+        S.pz = { a: r, b: next, k: 0, t: 0, on: true, snd: 0 };
         say(pickOne(L_('photo')), 3);
         return;
       }
@@ -516,6 +526,7 @@ const Race = (() => {
   }
   function setPhoto(on) {
     $('#vignette').classList.toggle('on', on || !!(S && S.photo)); $('#photoFrame').classList.toggle('on', on);
+    if (on) $('#photoFrame').classList.remove('done');
   }
   function say(text, prio = 1) {
     if (!S) return;
@@ -939,12 +950,36 @@ const Race = (() => {
     for (let j = 0; j * q < ph - standH; j++) for (let i = 0; i < 2; i++) {
       c.fillStyle = (i + j) % 2 ? '#3d3550' : '#fff'; c.fillRect(fx + i * q, ty + j * q, q, q);
     }
-    // 두 선수
-    const R = ph * .15, mpp = R * 2.3 / K;
-    const rk = ranking();
+    // 두 선수 (차이가 아주 작으면 더 크게 확대해서)
+    const R = ph * .15, real = R * ppm / geo.r;
+    const mpp = clamp(R * .9 / Math.max(.005, p.a.x - p.b.x), real, real * 5);
+    const XF = fx;                               // 결승선 앞쪽 끝 (선수 맨 앞이 여기에 닿으면 골인)
+    const front = r => XF + (r.x - L) * mpp;
+    const rk = ranking(), tags = new Map();
+    const trackT = ty, trackB = py + ph;
+
+    // 판독기 격자
+    const g = clamp((p.t - .3) / .4, 0, 1);
+    if (g > 0) {
+      c.strokeStyle = `rgba(80,200,255,${.16 * g})`; c.lineWidth = 1;
+      c.beginPath();
+      for (let x = XF % 36; x < px + pw; x += 36) { c.moveTo(x, trackT); c.lineTo(x, trackB); }
+      for (let y = trackT; y < trackB; y += 36) { c.moveTo(px, y); c.lineTo(px + pw, y); }
+      c.stroke();
+      // 훑고 지나가는 빛 띠
+      const sy = trackT + ((p.t * .9) % 1) * (trackB - trackT);
+      const gr = c.createLinearGradient(0, sy - 40, 0, sy + 4);
+      gr.addColorStop(0, 'rgba(80,200,255,0)'); gr.addColorStop(1, `rgba(80,200,255,${.22 * g})`);
+      c.fillStyle = gr; c.fillRect(px, sy - 40, pw, 44);
+      // 결승선 빛나는 테두리
+      c.save(); c.shadowColor = '#ffe14d'; c.shadowBlur = 18 * g;
+      c.strokeStyle = `rgba(255,225,77,${.9 * g})`; c.lineWidth = 4;
+      c.strokeRect(fx, trackT, q * 2, trackB - trackT); c.restore();
+    }
+
     [p.a, p.b].sort((u, v) => rk.indexOf(u) - rk.indexOf(v)).forEach((r, i) => {
       const gy = ty + (ph - standH) * (i ? .86 : .45);
-      const cx = fx + q * 2 + (r.x - L) * mpp - R * .95;
+      const cx = XF + (r.x - L) * mpp - R * Blob.reach(r.look);
       c.fillStyle = 'rgba(150,90,40,.2)'; c.beginPath(); c.ellipse(cx, gy + 2, R * .85, R * .18, 0, 0, TAU); c.fill();
       Blob.draw(c, cx, gy, R, r.look, { mood: i ? 'dizzy' : 'boost', tilt: .1, crown: false });
       // 이름표 + 등수
@@ -960,7 +995,72 @@ const Race = (() => {
       c.font = `${Math.round(fs * .8)}px Jua`; c.fillText(rank, tx + th / 2, tyy + th / 2 + 1);
       c.fillStyle = '#3d3550'; c.textAlign = 'left'; c.font = `${Math.round(fs)}px Jua`;
       c.fillText(r.name, tx + th * .95, tyy + th / 2 + 1);
+      tags.set(r, { x: tx, y: tyy + th / 2, gy });
     });
+
+    // 골라인 판독 선: 뒤 선수 앞끝까지 선이 훑고 와서 멈춰요
+    const xb = front(p.b), xa = front(p.a);
+    const sweep = clamp((p.t - .55) / .75, 0, 1), se = 1 - Math.pow(1 - sweep, 3);
+    if (sweep > 0) {
+      const lx = px + pw + (xb - px - pw) * se;
+      // 결승선까지 모자란 구간
+      if (sweep >= 1) {
+        const pulse = .5 + .5 * Math.sin(p.t * 9);
+        c.fillStyle = `rgba(255,77,109,${.16 + .1 * pulse})`; c.fillRect(xb, trackT, Math.max(0, XF - xb), trackB - trackT);
+        c.strokeStyle = 'rgba(255,77,109,.6)'; c.lineWidth = 2;
+        c.beginPath(); for (let y = trackT - (XF - xb); y < trackB; y += 14) { c.moveTo(xb, y); c.lineTo(XF, y + (XF - xb)); } 
+        c.save(); c.beginPath(); c.rect(xb, trackT, Math.max(0, XF - xb), trackB - trackT); c.clip(); c.stroke(); c.restore();
+      }
+      c.save();
+      c.shadowColor = sweep >= 1 ? '#ff4d6d' : '#50c8ff'; c.shadowBlur = 16;
+      c.strokeStyle = sweep >= 1 ? '#ff4d6d' : '#7fe0ff'; c.lineWidth = 5;
+      c.beginPath(); c.moveTo(lx, trackT); c.lineTo(lx, trackB); c.stroke();
+      c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.stroke();
+      c.restore();
+      // 위아래 삼각 표시
+      c.fillStyle = sweep >= 1 ? '#ff4d6d' : '#50c8ff';
+      [[trackT, 1], [trackB, -1]].forEach(([y, d]) => { c.beginPath(); c.moveTo(lx - 11, y); c.lineTo(lx + 11, y); c.lineTo(lx, y + d * 14); c.closePath(); c.fill(); });
+    }
+    // 몇 cm 모자랐는지
+    const lockT = clamp((p.t - 1.35) / .3, 0, 1);
+    if (lockT > 0) {
+      const cm = Math.max(1, Math.round((L - p.b.x) * 100));
+      const label = `${cm}cm 차이!`, fs = Math.round(R * .34);
+      c.font = `${fs}px Jua`; const tw = c.measureText(label).width + fs * 1.2, th = fs * 1.5;
+      // 두 선수 사이 높이, 결승선 오른쪽 빈 곳에
+      const tb = tags.get(p.b), ta = tags.get(p.a);
+      const my = (ta.gy + tb.gy) / 2 - R * .75;
+      const lx = XF + q * 2 + R * .5, ly = my - th / 2;
+      c.globalAlpha = e * lockT;
+      // 모자란 구간 괄호 → 글씨로 이어지는 선
+      c.strokeStyle = '#ff4d6d'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(xb, my); c.lineTo(XF + q * 2 + R * .5, my); c.moveTo(xb, my - 8); c.lineTo(xb, my + 8); c.moveTo(XF, my - 8); c.lineTo(XF, my + 8); c.stroke();
+      c.fillStyle = '#ff4d6d'; roundRect(lx, ly, tw, th, th / 2); c.fill();
+      c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(label, lx + tw / 2, ly + th / 2 + 1);
+      c.globalAlpha = e;
+    }
+    // 판독 결과
+    const vT = clamp((p.t - 2.1) / .25, 0, 1);
+    if (vT > 0) {
+      const pop = vT < 1 ? 1.25 - .25 * vT : 1;
+      const mark = (x, y, ok) => {
+        c.save(); c.translate(x, y); c.scale(pop, pop);
+        c.fillStyle = ok ? '#2fb39e' : '#ff4d6d'; c.beginPath(); c.arc(0, 0, R * .32, 0, TAU); c.fill();
+        c.strokeStyle = '#fff'; c.lineWidth = R * .09; c.lineCap = 'round'; c.beginPath();
+        if (ok) { c.moveTo(-R * .14, 0); c.lineTo(-R * .03, R * .11); c.lineTo(R * .16, -R * .12); }
+        else { c.moveTo(-R * .11, -R * .11); c.lineTo(R * .11, R * .11); c.moveTo(R * .11, -R * .11); c.lineTo(-R * .11, R * .11); }
+        c.stroke(); c.restore();
+      };
+      const ta = tags.get(p.a), tb = tags.get(p.b);
+      mark(ta.x - R * .42, ta.y, true); mark(tb.x - R * .42, tb.y, false);
+      // 결과 띠 (관중석 위에)
+      const msg = `판독 결과: ${p.a.name} 먼저 들어왔어요!`, fs = Math.round(R * .36);
+      c.font = `${fs}px Jua`; const tw = c.measureText(msg).width + fs * 2, th = fs * 1.8;
+      c.globalAlpha = e * vT;
+      c.fillStyle = 'rgba(40,28,60,.9)'; roundRect(px + pw / 2 - tw / 2, py + standH / 2 - th / 2, tw, th, th / 2); c.fill();
+      c.fillStyle = '#ffe14d'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(msg, px + pw / 2, py + standH / 2 + 1);
+      c.globalAlpha = e;
+    }
     c.restore(); c.restore();
   }
 
