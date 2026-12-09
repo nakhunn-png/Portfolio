@@ -35,6 +35,9 @@ const Store = (() => {
     s.lines = Object.assign(clone(DATA.lines), o.lines || {});
     s.sfx = Object.assign(defaults().sfx, o.sfx || {});
     if (!Array.isArray(s.evList)) s.evList = clone(DATA.defaultEvents);
+    // 새로 생긴 기본 사건을 예전 저장본에도 한 번만 넣어 줘요
+    if ((o.evVer || 1) < 2) { const old = ['boost', 'trip', 'nap', 'lace', 'candy', 'dizzy', 'cheer', 'banana', 'wind', 'warp']; DATA.defaultEvents.forEach(e => { if (!old.includes(e.id) && !s.evList.some(x => x.id === e.id)) s.evList.push(clone(e)); }); }
+    s.evVer = 2;
     if (!Array.isArray(s.history)) s.history = [];
     return s;
   }
