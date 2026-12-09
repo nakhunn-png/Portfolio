@@ -1,13 +1,13 @@
 /* 얌얌 랜덤 레이스 — 경기 진행과 화면 그리기 */
 const Race = (() => {
-  const L = 60;          // 트랙 길이(m)
+  const L = 100;         // 트랙 길이(m) — 100m 달리기
+  const K = L / 60;      // 예전 60m 기준 거리 값을 늘리는 배수
   const VIEW = 40;       // 한 화면에 보이는 거리(m)
   const TAU = Math.PI * 2;
   const $ = s => document.querySelector(s);
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const sr = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
   let cv, c, W = 0, H = 0, DPR = 1, ppm = 1, sc = 1, geo = {};
   let S = null, raf = 0, last = 0, onDone = null;
@@ -36,7 +36,8 @@ const Race = (() => {
   function start(o, done) {
     onDone = done;
     cancelAnimationFrame(raf);
-    const ps = shuffle(o.players.slice());
+    // 레인은 명단 번호 순서대로 (1번이 맨 위)
+    const ps = o.players.slice().sort((a, b) => (a.num || 0) - (b.num || 0));
     const n = ps.length;
     const chaos = clamp((o.chaos ?? 50) / 100, 0, 1);
     S = {
@@ -86,7 +87,7 @@ const Race = (() => {
   function loop(now) {
     raf = requestAnimationFrame(loop);
     if (!S) return;
-    const real = Math.min(.05, (now - last) / 1000); last = now;
+    const real = clamp((now - last) / 1000, 0, .05); last = now;
     if (!S.paused) update(real);
     draw();
   }
@@ -168,7 +169,7 @@ const Race = (() => {
     const rigStr = S.rigged ? clamp((leadX / L - .1) / .5, 0, 1) : 0;
     if (!S.rigged && S.phase === 'run' && o.photo && kk >= 1 && unf.length > kk) {
       const a = unf[kk - 1], b = unf[kk];
-      if (L - a.x < 7 && a.x - b.x < 3.5 && a.x - b.x > .25) nudge = b;
+      if (L - a.x < 7 * K && a.x - b.x < 3.5 * K && a.x - b.x > .25 * K) nudge = b;
     }
 
     for (const r of rs) {
@@ -251,7 +252,7 @@ const Race = (() => {
         apply(who, { icon: '🔥', name: '대역전 스퍼트', effect: 'fast', power: 3, dur: 2.6, cutin: true, lines: L_('comeback') }, true);
       }
       const fake = unf[kk - 1];
-      if (!S.flags.trip && fake && L - fake.x < 3.2 && unf.length > kk && !fake.ev) {
+      if (!S.flags.trip && fake && L - fake.x < 3.2 * K && unf.length > kk && !fake.ev) {
         S.flags.trip = true;
         apply(fake, { icon: '💥', name: '결승 직전 꽈당', effect: 'stop', power: 1, dur: 1.05, cutin: false, lines: L_('trip') }, true);
       }
@@ -262,7 +263,7 @@ const Race = (() => {
       let close = false;
       if (kk >= 1 && unf.length > kk) {
         const a = unf[kk - 1], b = unf[kk];
-        close = L - a.x < 3.4 && a.x - b.x < 1.2 && L - b.x < 4.6;
+        close = L - a.x < 3.4 * K && a.x - b.x < 1.2 * K && L - b.x < 4.6 * K;
       }
       if (close && !S.photo) { S.photo = true; S.slowTarget = .28; $('#vignette').classList.add('on'); if (!o.photo) say(pickOne(L_('photo')), 3); Sfx.whoosh(); }
       if (!close && S.photo) { S.photo = false; S.slowTarget = S.sv ? SV_RATE : 1; $('#vignette').classList.remove('on'); }
@@ -272,7 +273,7 @@ const Race = (() => {
         const cand = [];
         if (!S.finished.length && unf[0]) cand.push(unf[0]);
         if (kk >= 1 && unf[kk - 1]) cand.push(unf[kk - 1]);
-        const who = cand.find(r => L - r.x < 1.9 && L - r.x > .4 && !S.svDone.has(S.finished.length));
+        const who = cand.find(r => L - r.x < 1.9 * K && L - r.x > .4 * K && !S.svDone.has(S.finished.length));
         if (who) svStart(who);
       }
     }
@@ -317,7 +318,7 @@ const Race = (() => {
     for (const e of list) { if ((q -= e.weight) < 0) { ev = e; break; } }
     // 도착 시각이 정해진 뒤에는 멈추는 사건 대신 빨라지는 사건만 (보이는 재미만)
     if (S.lock && !['fast', 'giant', 'warp', 'jump'].includes(ev.effect)) return;
-    const rk = ranking().filter(r => !r.fin && !r.ev && r.x < L - 4);
+    const rk = ranking().filter(r => !r.fin && !r.ev && r.x < L - 4 * K);
     if (!rk.length) return;
     const n = rk.length;
     let pool = rk;
@@ -333,7 +334,7 @@ const Race = (() => {
       ev = Object.assign({}, ev, { effect: pick, name: `${ev.name}: ${DATA.effects[pick].label}`, power: Math.max(1, ev.power || 2) });
     }
     if (ev.effect === 'swap') {
-      const others = ranking().filter(o => o !== r && !o.fin && o.x < L - 3 && Math.abs(o.x - r.x) > 1.5);
+      const others = ranking().filter(o => o !== r && !o.fin && o.x < L - 3 * K && Math.abs(o.x - r.x) > 1.5 * K);
       if (!others.length) return;
       const o2 = pickOne(others);
       const tx = r.x; r.x = o2.x; o2.x = tx;
@@ -345,7 +346,7 @@ const Race = (() => {
     r.ev = ev; r.evT = r.evMax = Math.max(.3, +ev.dur || 1);
     const bad = ['stop', 'sleep', 'slow', 'back', 'tiny', 'spin'].includes(ev.effect);
     if (ev.effect === 'warp') {
-      r.x = Math.min(L - .6, r.x + 1.5 * (ev.power || 1));
+      r.x = Math.min(L - .6, r.x + 1.5 * K * (ev.power || 1));
       sparks(r, 16, null); Sfx.warp();
     }
     float(r, `${ev.icon || ''} ${ev.name}`.trim(), bad ? '#7a6ea0' : '#ff5c93', force);
@@ -373,7 +374,7 @@ const Race = (() => {
     const done = S.finished.length >= S.need;
     if (decisive && S.o.photo) {
       const next = ranking().find(x => !x.fin);
-      if (next && L - next.x < 1.3) {
+      if (next && L - next.x < 1.3 * K) {
         S.freeze = 2.3; S.pendingEnd = done; setPhoto(true); flash(); Sfx.shutter();
         // 결승선 쪽을 크게 확대해서 보여 주기
         S.camX = clamp(L - VIEW * .55, -VIEW * .24, L + 6 - VIEW);
@@ -794,7 +795,7 @@ const Race = (() => {
       if (eff === 'back') { c.translate(cx * 2, 0); c.scale(-1, 1); }
       if (eff === 'spin') { const my = gy - hop - rs * .75; c.translate(cx, my); c.rotate(S.real * 14); c.translate(-cx, -my); }
       // 슬로 비디오: 결승선 근처 선수 잔상
-      if (S.svK > .05 && running && L - r.x < 9) {
+      if (S.svK > .05 && running && L - r.x < 9 * K) {
         for (let i = 3; i >= 1; i--) {
           c.save(); c.globalAlpha = .16 * S.svK * (4 - i) / 3;
           Blob.draw(c, cx - i * rr * .55, gy - hop * .6, rs, r.look, { mood, tilt });
@@ -888,7 +889,7 @@ const Race = (() => {
       c.fillStyle = (i + j) % 2 ? '#3d3550' : '#fff'; c.fillRect(fx + i * q, ty + j * q, q, q);
     }
     // 두 선수
-    const R = ph * .15, mpp = R * 2.3;
+    const R = ph * .15, mpp = R * 2.3 / K;
     const rk = ranking();
     [p.a, p.b].sort((u, v) => rk.indexOf(u) - rk.indexOf(v)).forEach((r, i) => {
       const gy = ty + (ph - standH) * (i ? .86 : .45);
@@ -941,7 +942,7 @@ const Race = (() => {
   function drawParts() {
     for (const p of S.parts) {
       const x = sx(p.wx), a = Math.max(0, p.life / p.max);
-      if (p.k === 'dust') { c.fillStyle = p.col + (a * .5).toFixed(3) + ')'; c.beginPath(); c.arc(x, p.y, p.s, 0, TAU); c.fill(); }
+      if (p.k === 'dust') { c.fillStyle = p.col + (a * .5).toFixed(3) + ')'; c.beginPath(); c.arc(x, p.y, Math.max(.5, p.s), 0, TAU); c.fill(); }
       else { c.globalAlpha = a; c.fillStyle = p.col; star(x, p.y, p.s); c.globalAlpha = 1; }
     }
     for (const p of S.conf) {
