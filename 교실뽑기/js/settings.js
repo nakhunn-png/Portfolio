@@ -1,4 +1,4 @@
-/* 얌얌 랜덤 레이스 — 설정 창 (학생 명단 · 경기 연출 · 이벤트 · 중계 대사 · 소리 · 기록·백업 · 도움말) */
+/* 냠냠 말랑 랜덤 레이스 — 설정 창 (학생 명단 · 경기 연출 · 이벤트 · 중계 대사 · 소리 · 기록·백업 · 도움말) */
 const Settings = (() => {
   const TABS = [
     ['roster', '🙋', '학생 명단'], ['race', '🏁', '경기 연출'], ['events', '🎲', '이벤트'],
@@ -330,10 +330,10 @@ const Settings = (() => {
         const q = v => `"${String(v).replace(/"/g, '""')}"`;
         const lines = [['날짜', '반', '제목', '방식', '결과'].join(',')].concat(s.history.map(h =>
           [new Date(h.at).toLocaleString('ko-KR'), h.cls, h.title, { pick: '뽑기', order: '순서', last: '꼴찌' }[h.mode], h.names.join(' / ')].map(q).join(',')));
-        download('얌얌랜덤레이스_기록.csv', '﻿' + lines.join('\r\n'), 'text/csv');
+        download('냠냠말랑랜덤레이스_기록.csv', '﻿' + lines.join('\r\n'), 'text/csv');
         return;
       }
-      case 'export': download(`얌얌랜덤레이스_백업_${new Date().toISOString().slice(0, 10)}.json`, Store.exportJson(), 'application/json'); return;
+      case 'export': download(`냠냠말랑랜덤레이스_백업_${new Date().toISOString().slice(0, 10)}.json`, Store.exportJson(), 'application/json'); return;
       case 'resetAll':
         if (!confirm('모든 반 명단·설정·기록을 지우고 처음 상태로 돌릴까요? 되돌릴 수 없어요.')) return;
         Store.reset(); hooks.toast('처음 상태로 돌렸어요'); break;
