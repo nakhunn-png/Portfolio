@@ -243,6 +243,18 @@ const Sfx = (() => {
     scan: as('event', () => { tone(1800, 1.15, 'sine', .06, 0, -1300); noise(1.15, .05, 4000, 0, { sweep: -3000 }); }),
     lock: as('event', () => { tone(1320, .08, 'square', .07, 0, 0, { lp: 4000 }); tone(1320, .12, 'square', .07, .12, 0, { lp: 4000 }); }),
     verdict: as('event', () => { arp([76, 84, 88], .09, 'triangle', .16, .3); noise(.9, .08, 1500, .2, { atk: .15 }); }),
+    // 꼴찌의 기적: 우우웅 힘 모으기 → 콰앙 출발 → 슉슉 추월
+    charge: as('event', () => {
+      tone(110, 1.6, 'sawtooth', .07, 0, 660, { lp: 1800, vib: 14, vibAmt: 20, atk: .3 });
+      tone(220, 1.6, 'square', .04, 0, 1100, { lp: 2400, vib: 9, vibAmt: 30, atk: .4 });
+      noise(1.6, .06, 600, 0, { sweep: 4000, atk: 1.2 });
+    }),
+    launch: as('event', () => {
+      tone(160, .9, 'sine', .7, 0, -130); noise(.8, .35, 500, 0, { sweep: -300, q: .4 });
+      noise(1.1, .14, 900, .05, { sweep: 5000 }); tone(300, .8, 'sawtooth', .07, .05, 1400, { lp: 3500 });
+      arp([72, 79, 84, 91, 96], .06, 'square', .06, .14, .35);
+    }),
+    pass: as('event', n => { if (gate('pass', 120)) { noise(.16, .1, 1500 + n * 120, 0, { sweep: 2000 }); tone(mtof(76 + Math.min(n, 12)), .1, 'square', .06, .04, 0, { lp: 4000 }); } }),
     horn: as('crowd', () => { [0, .02].forEach(w => tone(233, .9, 'sawtooth', .06, w, 0, { lp: 1800, vib: 5, vibAmt: 3 })); tone(349, .9, 'sawtooth', .05, .02, 0, { lp: 1800 }); }),
     cheer: as('crowd', () => { noise(1.4, .1, 1300, 0, { atk: .15 }); noise(1.2, .06, 2400, .1, { atk: .2 }); for (let i = 0; i < 5; i++) tone(1800 + Math.random() * 900, .25, 'sine', .03, .1 + i * .18, 400); }),
     whoosh: as('crowd', () => noise(.45, .12, 700, 0, { sweep: 1600 })),
