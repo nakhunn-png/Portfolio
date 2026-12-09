@@ -78,7 +78,7 @@ const Race = (() => {
   const L_ = key => (S.o.lines && S.o.lines[key]) || DATA.lines[key] || [];
 
   function stop() {
-    cancelAnimationFrame(raf); S = null;
+    cancelAnimationFrame(raf); S = null; Sfx.music.stop(.2); Sfx.crowd(0);
     ['#bigText', '#flash'].forEach(s => $(s).className = s === '#bigText' ? 'big-text' : 'flash');
     setPhoto(false); $('#cutin').innerHTML = ''; $('#announce').innerHTML = ''; $('#slowVid').classList.remove('on'); $('#pauseBadge').classList.remove('on');
   }
@@ -106,7 +106,7 @@ const Race = (() => {
     // 사진 판독: 잠깐 화면 멈춤
     if (S.freeze > 0) {
       S.freeze -= real; ts = 0;
-      if (S.freeze <= 0) { setPhoto(false); if (S.pz) S.pz.on = false; if (S.pendingEnd) { S.pendingEnd = false; end(); } }
+      if (S.freeze <= 0) { setPhoto(false); Sfx.music.duck(false); if (S.pz) S.pz.on = false; if (S.pendingEnd) { S.pendingEnd = false; end(); } }
     }
     if (S.zoom) { S.zoom.t += real; if (S.zoom.t > S.zoom.max) S.zoom = null; }
     if (S.sv) {
@@ -121,9 +121,9 @@ const Race = (() => {
     if (S.phase === 'count') {
       S.cd -= dt;
       const k = Math.ceil(S.cd);
-      if (k <= 3 && k >= 1 && k !== S.cdShown) { S.cdShown = k; big(String(k), 'num'); Sfx.count(); }
+      if (k <= 3 && k >= 1 && k !== S.cdShown) { S.cdShown = k; big(String(k), 'num'); Sfx.count(k); }
       if (S.cd <= 0) {
-        S.phase = 'run'; big('GO!', 'go'); Sfx.go(); Sfx.cheer(); S.hype = 1.4;
+        S.phase = 'run'; big('GO!', 'go'); Sfx.go(); Sfx.cheer(); Sfx.music.start(1); S.hype = 1.4;
         say(pickOne(L_('start')), 3);
       }
     } else if (ts > 0) {
@@ -131,6 +131,8 @@ const Race = (() => {
     }
 
     S.hype = Math.max(.25, S.hype - real * .3);
+    S.crowdT = (S.crowdT || 0) - real;
+    if (S.crowdT <= 0) { S.crowdT = .25; Sfx.crowd(S.sent || S.paused ? 0 : S.phase === 'count' ? .3 : S.hype); }
     stepParts(ts, real);
     camera(real);
 
@@ -231,10 +233,10 @@ const Race = (() => {
 
     // 선두 바뀜, 구간 중계
     const lead = rk[0];
-    if (lead !== S.leader && S.t > 2.5 && !lead.fin) { S.leader = lead; say(fmt(pickOne(L_('lead')), lead.name), 1); }
+    if (lead !== S.leader && S.t > 2.5 && !lead.fin) { S.leader = lead; say(fmt(pickOne(L_('lead')), lead.name), 1); Sfx.ding(); }
     if (!S.flags.half && lead.x > L * .5) { S.flags.half = true; say(fmt(pickOne(L_('half')), lead.name), 2); }
     if (!S.flags.final && lead.x > L * .78) {
-      S.flags.final = true; say(pickOne(L_('final')), 2); S.hype = 1.6; Sfx.cheer();
+      S.flags.final = true; say(pickOne(L_('final')), 2); S.hype = 1.6; Sfx.cheer(); Sfx.horn(); Sfx.music.level(2);
       if (o.cutin) announce('마지막 스퍼트!', '🔥');
     }
     S.chaseT -= ts;
@@ -292,11 +294,11 @@ const Race = (() => {
   const SV_RATE = .3;
   function svStart(r) {
     S.sv = { r, t: 0, after: -1 }; S.svR = r; S.svN = (S.svN || 0) + 1; S.svDone.add(S.finished.length);
-    S.slowTarget = SV_RATE; $('#slowVid').classList.add('on'); Sfx.whoosh();
+    S.slowTarget = SV_RATE; $('#slowVid').classList.add('on'); Sfx.slowIn(); Sfx.music.slow(true);
   }
   function svEnd() {
     if (!S.sv) return;
-    S.sv = null; S.slowTarget = S.photo ? .28 : 1; $('#slowVid').classList.remove('on');
+    S.sv = null; S.slowTarget = S.photo ? .28 : 1; $('#slowVid').classList.remove('on'); Sfx.music.slow(false);
   }
 
   function lockSchedule() {
@@ -339,7 +341,7 @@ const Race = (() => {
       const o2 = pickOne(others);
       const tx = r.x; r.x = o2.x; o2.x = tx;
       const tv = r.v; r.v = o2.v; o2.v = tv;
-      sparks(o2, 14, null); sparks(r, 14, null); Sfx.warp();
+      sparks(o2, 14, null); sparks(r, 14, null);
       float(o2, '🔄 바뀌었다!', '#7a6ea0', true);
     }
     if (!r) return;
@@ -347,11 +349,11 @@ const Race = (() => {
     const bad = ['stop', 'sleep', 'slow', 'back', 'tiny', 'spin'].includes(ev.effect);
     if (ev.effect === 'warp') {
       r.x = Math.min(L - .6, r.x + 1.5 * K * (ev.power || 1));
-      sparks(r, 16, null); Sfx.warp();
+      sparks(r, 16, null);
     }
     float(r, `${ev.icon || ''} ${ev.name}`.trim(), bad ? '#7a6ea0' : '#ff5c93', force);
     const onScreen = sx(r.x) > -20 && sx(r.x) < W + 20;
-    if (onScreen) { if (bad) (ev.effect === 'sleep' ? Sfx.nap : Sfx.bonk)(); else if (ev.effect !== 'warp' && ev.effect !== 'swap') Sfx.boost(); }
+    if (onScreen || force) Sfx.event(ev);
     sparks(r, 7, bad ? '#e8c49c' : '#fff7c2');
     if (ev.lines && ev.lines.length && (force || Math.random() < .8)) say(fmt(pickOne(ev.lines), r.name), force ? 2 : 1);
     if (ev.cutin && S.o.cutin && S.real - S.cutinT > 2.6) {
@@ -367,7 +369,7 @@ const Race = (() => {
     if (mode === 'pick') { r.win = true; float(r, '당첨!', '#ff3d7f', true); say(fmt(pickOne(L_(r.place === 1 ? 'first' : 'win')), r.name), 2); }
     else if (mode === 'order') { float(r, r.place + '등', '#ff8a3d', true); if (r.place === 1) say(fmt(pickOne(L_('first')), r.name), 2); else say(r.name + ' ' + r.place + '등!', 1); }
     else { float(r, '세이프!', '#2fb39e', true); say(fmt(pickOne(L_('safe')), r.name), 1); }
-    Sfx.finish(); sparks(r, 14, null);
+    Sfx.finish(r.place); sparks(r, 14, null);
     S.hype = Math.max(S.hype, 1.3);
 
     const decisive = mode === 'order' ? S.finished.length === 1 : S.finished.length === S.need;
@@ -375,7 +377,7 @@ const Race = (() => {
     if (decisive && S.o.photo) {
       const next = ranking().find(x => !x.fin);
       if (next && L - next.x < 1.3 * K) {
-        S.freeze = 2.3; S.pendingEnd = done; setPhoto(true); flash(); Sfx.shutter();
+        S.freeze = 2.3; S.pendingEnd = done; setPhoto(true); flash(); Sfx.shutter(); Sfx.drumroll(2.2); Sfx.music.duck(true);
         // 결승선 쪽을 크게 확대해서 보여 주기
         S.camX = clamp(L - VIEW * .55, -VIEW * .24, L + 6 - VIEW);
         S.pz = { a: r, b: next, k: 0, on: true };
@@ -400,7 +402,7 @@ const Race = (() => {
       mode, m: S.o.m, n: S.n, title: S.o.title,
       winners: winners.map(r => ({ name: r.name, num: r.num, look: r.look, place: r.place })),
     };
-    flash(); Sfx.fanfare(); confetti(170); S.hype = 2.2;
+    flash(); Sfx.music.stop(.3); Sfx.fanfare(); confetti(170); S.hype = 2.2;
     announce(mode === 'order' ? '순서 확정!' : mode === 'last' ? '꼴찌 확정!' : '당첨 확정!', mode === 'last' ? '🐢' : '🎉');
     say(pickOne(L_(mode === 'order' ? 'endOrder' : mode === 'last' ? 'endLast' : 'endPick')), 3);
   }
@@ -956,6 +958,7 @@ const Race = (() => {
   function togglePause(force) {
     if (!S || S.phase === 'end') return;
     S.paused = force != null ? force : !S.paused;
+    Sfx.music.pause(S.paused); Sfx.crowd(S.paused ? 0 : S.hype);
     $('#pauseBadge').classList.toggle('on', S.paused);
     $('#rcPause').textContent = S.paused ? '▶' : '⏸';
   }

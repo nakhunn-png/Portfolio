@@ -17,7 +17,7 @@ const Store = (() => {
       evList: clone(DATA.defaultEvents),
       lines: clone(DATA.lines),
       // 소리
-      sound: true, vol: 70, sfx: { count: true, event: true, crowd: true, fanfare: true },
+      sound: true, vol: 70, sfx: { bgm: true, count: true, event: true, crowd: true, fanfare: true },
       history: [],
       // 비밀 설정 (교사용)
       rigOnce: true, rigPw: '',

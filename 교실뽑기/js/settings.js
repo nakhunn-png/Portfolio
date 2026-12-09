@@ -154,9 +154,10 @@ const Settings = (() => {
       <div class="set-row"><span><b>소리 크기</b><small>교실 스피커에 맞춰 조절해요</small></span>
         <span class="rng"><input type="range" min="0" max="100" step="5" data-num="vol" value="${s.vol}"><b>${s.vol}</b></span></div>
       <h4>소리 종류</h4>
+      ${row('bgm', '배경 음악', '달리는 동안 신나는 반주 (막판엔 빨라지고, 슬로 비디오에선 느려져요)')}
       ${row('count', '카운트다운', '3, 2, 1, 출발 소리')}
-      ${row('event', '효과음', '부스터·꽈당·골인 같은 소리')}
-      ${row('crowd', '관중 함성', '출발·막판에 와~ 하는 소리')}
+      ${row('event', '효과음', '사건마다 다른 소리 (점프 띠용, 꽈당, 벌 윙윙…), 골인 종소리, 사진 판독 두구두구')}
+      ${row('crowd', '관중 소리', '경기가 달아오를수록 커지는 웅성웅성과 함성, 막판 나팔')}
       ${row('fanfare', '축하 팡파르', '당첨이 정해질 때')}`;
     },
 
