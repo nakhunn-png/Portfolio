@@ -54,7 +54,7 @@ const Race = (() => {
         ev: null, evT: 0, evMax: 0, scale: 1, fin: false, place: 0, step: rand(0, TAU), win: false, tagW: 60,
       })),
       finished: [], camX: -VIEW * .24, parts: [], conf: [], floats: [],
-      leader: null, sayT: -9, flags: {}, sv: null, svK: 0, svDone: new Set(), mir: null, shake: 0, rings: [], hist: [], histT: 0, endT: 0, hype: .3, boardT: 0, chaseT: 6, sent: false,
+      leader: null, sayT: -9, flags: {}, sv: null, svK: 0, svDone: new Set(), mir: null, shake: 0, rings: [], hist: [], histT: 0, cf: null, endT: 0, hype: .3, boardT: 0, chaseT: 6, sent: false,
     };
     S.nextEv = 1.2 + nextGap();
     // 비밀 설정: 들어올 순서가 정해져 있으면 선수마다 목표 등수(tp)를 붙여 둬요
@@ -165,7 +165,7 @@ const Race = (() => {
   }
 
   function physics(ts) {
-    S.t += ts;
+    S.t += ts; S.tickN = (S.tickN || 0) + 1; S.lastTs = ts;
     const rs = S.racers, o = S.o;
     const rk = ranking();
     const leadX = Math.min(L, rk[0].x);
@@ -190,7 +190,16 @@ const Race = (() => {
     if (!S.rigged && S.phase === 'run' && o.photo && kk >= 1 && unf.length > kk) {
       const a = unf[kk - 1], b = unf[kk];
       if (L - a.x < 7 * K && a.x - b.x < 3.5 * K && a.x - b.x > .25 * K) nudge = b;
+      // 초접전 연출: 경계 선수가 결승선 6m 앞에 오면, 뒤 선수와 1.1m 안쪽일 때 50% 확률로
+      // 뒤 선수의 빠르기를 조금씩 맞춰 결승선 1~5cm 앞에서 아깝게 들어오게 해요 (순간이동 없이)
+      if (!S.cf && L - a.x < 6 && !a.miracle && !b.miracle && !a.ev && !b.ev) {
+        const gap = a.x - b.x;
+        S.cf = { a, b, m: .01 + Math.random() * .04, on: L - a.x > 3 && gap > 0 && gap < 1.1 && Math.random() < (S.o.closeP ?? .5) };
+      }
     }
+    // 초접전 진행 중: 둘 중 하나가 사건을 맞거나 순서가 바뀌면 그만둬요
+    const cf = S.cf && S.cf.on && !S.cf.a.fin && S.phase === 'run' ? S.cf : null;
+    if (cf && (cf.a.ev || cf.b.ev || cf.b.x >= cf.a.x || cf.b.fin)) cf.on = false;
 
     // 70m를 넘으면 막판 접전: 빨라지는 효과는 줄이고, 선두 가까이 무리를 바짝 모아요
     const late = S.rigged ? 0 : clamp((leadX / L - .7) / .3, 0, 1);
@@ -236,6 +245,13 @@ const Race = (() => {
           if (r === unf[0] && second && r.x - second.x > .8 * K) mul *= 1 - .14 * late;
         }
         target = S.baseV * S.gK * r.cond * wob * rub * mul;
+        // 초접전 중 앞 선수는 일정한 빠르기로 (도착 시각을 예측할 수 있게)
+        if (cf && cf.on && r === cf.a) { if (cf.av == null) cf.av = r.v; target = cf.av; k = 3; }
+        if (cf && cf.on && r === cf.b) {
+          // 앞 선수가 결승선에 닿는 순간 딱 '결승선 - m' 자리에 오도록 빠르기를 계산
+          const tl = (L - cf.a.x) / Math.max(.5, cf.a.v);
+          if (tl > .01) { target = clamp((L - cf.m - r.x) / tl, cf.a.v * .7, cf.a.v * 1.4); k = 30; }
+        }
         if (r.miracle && S.mir && S.mir.phase === 'charge') { target = 0; k = 7; }
         else if (r.miracle) {
           // 목표 순위(1등 또는 2등)에 오를 때까지는 로켓처럼, 오른 뒤에는 그 자리를 지켜요
@@ -256,7 +272,9 @@ const Race = (() => {
         }
       }
       r.v += (target - r.v) * Math.min(1, ts * k);
-      r.x = Math.max(0, r.x + r.v * ts);
+      // (판독 사진을 위해 이번 화면 움직임을 미리 맞춘 선수는 한 번 더 움직이지 않아요)
+      if (r.upd !== S.tickN) r.x = Math.max(0, r.x + r.v * ts);
+      r.upd = S.tickN;
       r.step += Math.abs(r.v) * ts * 1.35;
 
       if (!r.fin && r.x >= L && S.phase === 'run') finish(r);
@@ -321,7 +339,7 @@ const Race = (() => {
         apply(who, { icon: '🔥', name: '대역전 스퍼트', effect: 'fast', power: 1.4, dur: 3.4, cutin: true, lines: L_('comeback') }, true);
       }
       const fake = unf[kk - 1];
-      if (!S.flags.trip && fake && L - fake.x < 3.2 * K && unf.length > kk && !fake.ev) {
+      if (!S.flags.trip && fake && L - fake.x < 3.2 * K && unf.length > kk && !fake.ev && !(S.cf && S.cf.on)) {
         S.flags.trip = true;
         apply(fake, { icon: '💥', name: '결승 직전 꽈당', effect: 'stop', power: 1, dur: 1.05, cutin: false, lines: L_('trip') }, true);
       }
@@ -412,7 +430,7 @@ const Race = (() => {
     for (const e of list) { if ((q -= e.weight) < 0) { ev = e; break; } }
     // 도착 시각이 정해진 뒤에는 멈추는 사건 대신 빨라지는 사건만 (보이는 재미만)
     if (S.lock && !['fast', 'giant', 'warp', 'jump'].includes(ev.effect)) return;
-    const rk = ranking().filter(r => !r.fin && !r.ev && r.x < L - 4 * K);
+    const rk = ranking().filter(r => !r.fin && !r.ev && r.x < L - 4 * K && !(S.cf && S.cf.on && (r === S.cf.a || r === S.cf.b)));
     if (!rk.length) return;
     const n = rk.length;
     let pool = rk;
@@ -471,11 +489,17 @@ const Race = (() => {
       const next = ranking().find(x => !x.fin);
       // 캐릭터 몸 너비 하나보다 덜 차이 날 때만 판독 (뚜렷하게 앞서면 판독 없이 바로)
       const bodyM = 2 * geo.r / ppm;
+      // 판독 사진은 '결승선에 닿은 바로 그 순간'의 자리로 (한 화면 사이의 움직임을 되돌려 맞춰요)
+      if (next && r.v > .1) {
+        const dtc = clamp((r.x - L) / r.v, 0, S.lastTs || 0);
+        next.x += next.upd === S.tickN ? -next.v * dtc : next.v * Math.max(0, (S.lastTs || 0) - dtc);
+        next.upd = S.tickN;
+        next.x = Math.min(next.x, L - .005);
+        r.x = L + .001;
+      }
       if (next && L - next.x < bodyM) {
         // 판독 방식: 반반 확률로 사진 판독 또는 3D 판독(호크아이 스타일)
         const mode = Math.random() < .5 ? 'photo' : 'hawk';
-        // 판독까지 간 접전은 40% 확률로 5cm 이하 초접전으로 (번쩍하고 화면이 바뀌는 순간 살짝 붙여요)
-        if (Math.random() < .4) next.x = Math.max(next.x, L - (.01 + Math.random() * .04));
         S.freeze = mode === 'hawk' ? 6.6 : 5.2; S.pendingEnd = done; setPhoto(true); flash(); Sfx.shutter(); Sfx.drumroll(mode === 'hawk' ? 4.2 : 2.9); Sfx.music.duck(true);
         // 결승선 쪽을 크게 확대해서 보여 주기
         S.camX = clamp(L - VIEW * .55, -VIEW * .24, L + 6 - VIEW);
