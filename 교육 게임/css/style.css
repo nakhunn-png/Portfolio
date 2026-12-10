@@ -854,3 +854,18 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 #lineup .mini { touch-action: none; }
 #lineup .mini.dragging { opacity: .45; }
 #lineup .mini.drop { outline: 4px dashed #ffd23f; outline-offset: 2px; }
+
+/* 2026-12-10 효과음 단추·연속 정답·반짝이·뽑기 등급 반짝임 */
+.music-btn.sfx-btn { top: 82px; font-size: 18px; min-height: 50px; }
+.pause-sound { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.pause-sound .pause-music { margin: 4px 0 10px; }
+.combo-pop { position: absolute; left: 50%; top: 17%; transform: translate(-50%, -50%); font-size: 44px; color: #ffd23f; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; white-space: nowrap; animation: comboPop .95s ease-out forwards; z-index: 31; }
+.combo-pop.super { color: #7fe3ff; font-size: 50px; }
+.combo-pop.mega { color: #ff8fd0; font-size: 56px; }
+@keyframes comboPop { 0% { transform: translate(-50%, -50%) scale(.3) rotate(-8deg); opacity: 0; } 18% { transform: translate(-50%, -50%) scale(1.2) rotate(3deg); opacity: 1; } 32% { transform: translate(-50%, -50%) scale(1); } 60% { opacity: 1; } 100% { transform: translate(-50%, -110%) scale(1); opacity: 0; } }
+.confetti { position: absolute; font-size: 26px; pointer-events: none; animation: confettiFly 1.35s cubic-bezier(.2,.7,.4,1) forwards; z-index: 32; }
+@keyframes confettiFly { 0% { transform: translate(-50%, -50%) scale(.4); opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(1); opacity: 0; } }
+.draw-card.g-unique { box-shadow: 0 0 0 3px #fff, 0 0 18px 6px rgba(190,120,255,.85); animation: reveal .6s ease-out, cardGlow 1.4s ease-in-out .6s infinite; }
+.draw-card.g-legendary, .draw-card.g-hidden { box-shadow: 0 0 0 3px #fff, 0 0 26px 10px rgba(255,210,63,.95); animation: reveal .7s ease-out, cardGlow 1s ease-in-out .7s infinite; }
+@keyframes cardGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18) saturate(1.2); } }
+@media (prefers-reduced-motion: reduce) { .combo-pop, .confetti, .draw-card.g-unique, .draw-card.g-legendary, .draw-card.g-hidden { animation: none; } .confetti { display: none; } }

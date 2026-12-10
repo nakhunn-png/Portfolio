@@ -34,7 +34,8 @@ G.UI = (function () {
   function clearResume() { try { localStorage.removeItem(RESUME_KEY); } catch (e) { } }
   function getResume() {
     var r = load(RESUME_KEY, null);
-    if (r && C.onlyStages && !DEV && C.onlyStages.indexOf(r.stageNo) < 0) return null;   // 정한 판만 하는 날: 다른 판은 이어 하기도 막는다
+    if (r && C.onlyStages && !DEV && C.onlyStages.indexOf(r.stageNo) < 0) return null;
+    if (r && C.playIslands && !DEV && G.stageByNo(r.stageNo) && C.playIslands.indexOf(G.stageByNo(r.stageNo).unit) < 0) return null;   // 잠근 섬의 판은 이어 하기도 막는다   // 정한 판만 하는 날: 다른 판은 이어 하기도 막는다
     return r && r.v === 1 && r.run && r.B && G.stageByNo(r.stageNo) && C.heroes[r.heroId] && G.difficultyByKey(r.diffKey) ? r : null;
   }
   function resumeLabel(r) {
@@ -65,6 +66,32 @@ G.UI = (function () {
     if (b) { b.textContent = on ? '🎵 음악 켜짐' : '🔇 음악 꺼짐'; b.classList.toggle('off', !on); }
   }
   function toggleMusic() { A.settings.music = A.settings.music === false; saveAll(); if (G.Music) G.Music.unlock(); refreshMusic(); }
+  /* 2026-12-10 효과음 (음악과 따로 켜고 끈다. 설정 sfx) */
+  function sfx(name, v) { if (G.Music && G.Music.fx) G.Music.fx(name, v); }
+  function refreshSfx() {
+    var on = A.settings.sfx !== false, b = $('btn-sfx');
+    if (G.Music && G.Music.setFx) G.Music.setFx(on);
+    if (b) { b.textContent = on ? '🔔 효과음 켜짐' : '🔕 효과음 꺼짐'; b.classList.toggle('off', !on); }
+  }
+  function toggleSfx() { A.settings.sfx = A.settings.sfx === false; saveAll(); if (G.Music) G.Music.unlock(); refreshSfx(); sfx('right'); }
+  /* 2026-12-10 연속 정답 연출: 3·5·7·10연속 … 화면 가운데 큰 글씨 + 반짝이가 튄다 */
+  function comboPop(n) {
+    var big = el('div', 'combo-pop' + (n >= 10 ? ' mega' : n >= 5 ? ' super' : ''), (n >= 10 ? '🌈 ' : n >= 5 ? '⚡ ' : '🔥 ') + n + '연속 정답!');
+    $('fx').appendChild(big); setTimeout(function () { big.remove(); }, 1000);
+    confetti(n >= 10 ? 26 : n >= 5 ? 18 : 10, 480, 92);
+    sfx('combo', n);
+  }
+  // 반짝이 조각: x, y(게임 좌표)에서 사방으로 튀어 떨어진다
+  function confetti(count, x, y, pieces) {
+    var P = pieces || ['⭐', '✨', '🎉', '💛', '🌟', '🎊'], fx = $('fx');
+    for (var i = 0; i < count; i++) {
+      var c = el('span', 'confetti', P[i % P.length]), a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 220;
+      c.style.left = x + 'px'; c.style.top = y + 'px';
+      c.style.setProperty('--dx', Math.cos(a) * d + 'px'); c.style.setProperty('--dy', (Math.sin(a) * d * 0.6 + 140) + 'px');
+      c.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg'); c.style.animationDelay = (Math.random() * 0.15) + 's';
+      fx.appendChild(c); (function (cc) { setTimeout(function () { cc.remove(); }, 1500); })(c);
+    }
+  }
   function toast(text, ms) {
     var t = $('toast'); t.textContent = text; t.classList.remove('hidden'); toast.at = performance.now();
     clearTimeout(toast.tm); toast.tm = setTimeout(function () { t.classList.add('hidden'); }, ms || 1800);
@@ -125,7 +152,7 @@ G.UI = (function () {
       b.disabled = done;
       b.onclick = function () {
         if (!can) { toast('코인이 ' + (price - A.run.coins) + '개 모자라요! 문제를 풀어 모아요.'); return; }
-        A.run.coins -= price; A.progress.shop = A.progress.shop || {}; A.progress.shop[it.key] = lv + 1; saveAll();
+        A.run.coins -= price; A.progress.shop = A.progress.shop || {}; A.progress.shop[it.key] = lv + 1; saveAll(); sfx('buy');
         if (A.B) { A.B.shop = A.progress.shop; A.B.heroSt = Bt.heroStats(A.progress.shop); Bt.setLineup(A.B, Col.lineup(A.run)); }   // 지금 판에도 바로
         refreshCoins(); openShop();
         toast(it.speed ? it.name + '을 샀어요! 전투 중 ▶▶ 단추로 바꿔요.' : lv === 0 ? it.name + '을 샀어요! 이제 「강화」로 더 세게 할 수 있어요.' : shopTitle(it, lv + 1) + ' 강화 성공! 친구들이 바로 세졌어요.', 2600);
@@ -221,6 +248,11 @@ G.UI = (function () {
     if (!st.ready) return false;
     if (!noTeacher && (DEV || A.progress.allOpen || (A.progress.openStages && A.progress.openStages[st.no]))) return true;   // 선생님 모드: 모두 열기 / 스테이지 하나씩
     if (C.onlyStages) return C.onlyStages.indexOf(st.no) >= 0;   // 이 판들만 하는 사본 (config 의 onlyStages)
+    if (C.playIslands) {   // 이 섬들만 하는 날: 넣은 섬은 처음부터 열림(섬 안은 차례대로), 나머지 섬은 잠김
+      if (C.playIslands.indexOf(st.unit) < 0) return false;
+      var inIsl = islandStages(st.unit), k = inIsl.indexOf(st);
+      return k <= 0 || !!A.progress.stars[inIsl[k - 1].no];
+    }
     // 목록 차례로 바로 앞 판 (2026-12-01 3-3 무늬 궁전은 번호가 11이라 번호가 아니라 목록 차례를 본다)
     for (var n = C.stages.indexOf(st) - 1; n >= 0; n--) { var prev = C.stages[n]; if (prev.ready) return !!A.progress.stars[prev.no]; }
     return true;
@@ -237,7 +269,7 @@ G.UI = (function () {
     var list = islandStages(u).filter(function (st) { return stageOpen(st); }), left = list.filter(function (st) { return !A.progress.stars[st.no]; });
     return (left[0] || list[0]).no;
   }
-  function nextInIsland(no) { var st = G.stageByNo(no), list = islandStages(st.unit), i = list.indexOf(st), nx = list[i + 1] || null; return nx && (stageOpen(nx) || !C.onlyStages) ? nx : null; }
+  function nextInIsland(no) { var st = G.stageByNo(no), list = islandStages(st.unit), i = list.indexOf(st), nx = list[i + 1] || null; return nx && (stageOpen(nx) || (!C.onlyStages && !C.playIslands)) ? nx : null; }
   // 섬 꾸미기 (단원 테마): 섬마다 그림 3개
   var ISLAND_DECO = { 1: ['🍭', '🌴', '🐙'], 2: ['⛄', '🌵', '🦂'], 4: ['🧩', '🎨', '🔷'], 3: ['🚀', '🎡', '👑'] };
   function hasTeam() { return !!(A.progress.team && (A.progress.team.slots || []).some(Boolean)); }
@@ -270,9 +302,9 @@ G.UI = (function () {
       if (open) {
         var stars = islandStages(u).reduce(function (s, st) { return s + (A.progress.stars[st.no] || 0); }, 0), max = islandStages(u).length * 3;
         b.appendChild(el('div', 'is-stars', (done ? '✔ ' : '') + '★ ' + stars + ' / ' + max));
-      } else b.appendChild(el('div', 'is-stars dim', C.onlyStages ? '지금은 잠겨 있어요' : '앞 섬을 깨면 열려요'));
+      } else b.appendChild(el('div', 'is-stars dim', C.onlyStages || C.playIslands ? '지금은 잠겨 있어요' : '앞 섬을 깨면 열려요'));
       b.onclick = function () {
-        if (!open) { toast(C.onlyStages ? '오늘은 규칙 찾기만 해요!' : '앞 섬을 먼저 깨요!'); return; }
+        if (!open) { toast(C.onlyStages ? '오늘은 규칙 찾기만 해요!' : C.playIslands ? '이 섬은 다음 시간에 열려요!' : '앞 섬을 먼저 깨요!'); return; }
         A.island = u; goDiffSelect(islandStart(u));
       };
       g.appendChild(b);
@@ -341,6 +373,7 @@ G.UI = (function () {
   }
   /* 1단계: 난이도 고르기 (19장). 재앙은 냠냠 마왕(덧뺄셈 (3) 섬)을 「아주 어려움」 이상으로 깨면 열린다.
    * 아직 별이 하나도 없는 친구는 「튜토리얼」이 먼저 골라져 있다 */
+  function disasterStages() { var d = C.disasterStage || 9; return Array.isArray(d) ? d : [d]; }   // 깨면 재앙이 열리는 판 (아주 어려움 이상)
   function diffOpen(key) { var D = G.difficultyByKey(key); return !D.hidden || A.progress.disasterOpen || DEV; }
   function goDiffSelect(no) {
     A.mode = 'diff'; A.pendingStage = no; show('scr-diff'); closeOverlay();
@@ -365,7 +398,7 @@ G.UI = (function () {
       }
       var c;
       if (D.tutorial && G.stageByNo(A.pendingStage).unit !== 1) { c = card('d-tutorial', '튜토리얼', '덧뺄셈 (1) 섬의 과자 숲에서 해요', true); c.onclick = function () { toast('튜토리얼은 덧뺄셈 (1) 섬에서 해요!'); }; }
-      else if (D.hidden && !diffOpen(D.key)) { c = card('d-disaster', '? ? ?', '「아주 어려움」으로 ' + ISLAND_NAME[G.stageByNo(C.disasterStage || 9).unit] + ' 섬을 깨면 열려요', true); c.onclick = function () { toast('아직 잠겨 있어요!'); }; }
+      else if (D.hidden && !diffOpen(D.key)) { c = card('d-disaster', '? ? ?', '「아주 어려움」으로 ' + disasterStages().map(function (n) { return ISLAND_NAME[G.stageByNo(n).unit]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join('나 ') + ' 섬을 깨면 열려요', true); c.onclick = function () { toast('아직 잠겨 있어요!'); }; }
       else {
         var sub = D.tutorial ? (A.progress.tutorialDone ? '✔ 끝냈어요 · 답을 알려 주는 연습 판' : '처음이라면 여기부터! 답을 알려 줘요 · 2분')
           : D.hidden ? '생명 1개 · 식이 2초 뒤 사라져요' : (D.keypad ? '답을 숫자로 써요' + (D.flash ? ' · 식이 ' + D.flash + '초 뒤 가려져요' : '') : '보기에서 답을 골라요');
@@ -713,6 +746,7 @@ G.UI = (function () {
       if (ok) {
         row.dataset.lock = '1'; if (node) node.classList.add('right');
         var got = Col.answer(A.run, true, p.type); q.attempts++;
+        var cb = A.run.combo; if (cb >= 3 && (cb === 3 || cb === 5 || cb === 7 || cb % 5 === 0)) comboPop(cb); else sfx('right');
         if (q.kind !== 'final') q.left--;
         msg2.className = 'q-msg good'; msg2.textContent = '정답! 코인 +' + got;
         if (node) { var r = node.getBoundingClientRect(), gr = $('game').getBoundingClientRect(); floatText((r.left - gr.left) / A.scale + 30, (r.top - gr.top) / A.scale - 10, '+' + got, 'coin'); }
@@ -721,7 +755,7 @@ G.UI = (function () {
         next(650);
       } else {
         if (node && node.classList.contains('choice')) { node.classList.add('wrong'); node.disabled = true; }
-        Col.answer(A.run, false, p.type); q.attempts++; q.tries++;
+        Col.answer(A.run, false, p.type); q.attempts++; q.tries++; sfx('wrong');
         if (q.tries === 1) {
           msg2.className = 'q-msg soft'; msg2.textContent = p.pick ? '괜찮아요! 식을 하나씩 계산해 봐요.' : p.pattern ? '괜찮아요! 규칙을 다시 살펴봐요.' : '괜찮아요! 그림을 보고 다시 해 봐요.';
           if (!p.pick) { hintSlot.innerHTML = ''; hintSlot.appendChild(hintNode(p)); container.classList.add('has-hint'); }
@@ -876,7 +910,7 @@ G.UI = (function () {
 
   /* ───────── 뽑기 (5장) ───────── */
   function cardNode(id, isNew) {
-    var ch = G.charById(id), gi = G.gradeInfo(ch.grade), c = el('div', 'draw-card');
+    var ch = G.charById(id), gi = G.gradeInfo(ch.grade), c = el('div', 'draw-card g-' + ch.grade);   // 2026-12-10 등급 class: 유니크부터 반짝임
     c.style.borderColor = gi.dark; c.style.background = gi.light;
     if (isNew) c.appendChild(el('div', 'new-badge', '처음!'));
     c.appendChild(img(charURL(id), '', 96, 96));
@@ -895,12 +929,18 @@ G.UI = (function () {
     saveAll();
     if (rewards.length) setTimeout(function () { toast(rewards.map(function (x) { return x.text; }).join(' / ') + '!', 3500); }, 300);
     var d = el('div', 'dialog draw-dialog');
-    d.appendChild(el('h2', '', results.length > 1 ? results.length + '명이 왔어요!' : '새 친구!'));
+    // 2026-12-10 뽑기 소리·반짝이: 온 친구 가운데 가장 높은 등급으로
+    var GO = ['normal', 'epic', 'unique', 'legendary', 'hidden'], best = 'normal';
+    results.forEach(function (r) { if (GO.indexOf(r.grade || G.charById(r.charId).grade) > GO.indexOf(best)) best = r.grade || G.charById(r.charId).grade; });
+    sfx('draw', best);
+    if (best === 'legendary' || best === 'hidden') setTimeout(function () { confetti(30, 480, 200, ['🌟', '✨', '💎', '🎉', '👑']); }, 250);
+    else if (best === 'unique') setTimeout(function () { confetti(14, 480, 200, ['✨', '⭐', '💜']); }, 250);
+    d.appendChild(el('h2', '', (best === 'legendary' || best === 'hidden' ? '🌟 ' + G.gradeInfo(best).name + '! ' : best === 'unique' ? '✨ ' : '') + (results.length > 1 ? results.length + '명이 왔어요!' : '새 친구!')));
     // 2026-11-26 합성이 있으면 카드를 작게 (합성 그림과 「좋아요」가 화면 밖으로 밀려났다)
     var row = el('div', 'draw-row' + (results.length > 8 ? ' tiny' : results.length > 4 || (results.merges || []).length || merges.length ? ' many' : ''));
     results.forEach(function (r) { row.appendChild(cardNode(r.charId, r.isNew)); });
     d.appendChild(row);
-    if (merges.length) d.appendChild(mergeAnim(merges));
+    if (merges.length) { d.appendChild(mergeAnim(merges)); setTimeout(function () { sfx('merge'); }, 800); }
     if (results.full) d.appendChild(el('div', 'full-note', '출전 칸과 대기석이 가득 찼어요! 남은 코인은 다음에 써요.'));
     var ok = el('button', 'btn big green', '좋아요'); ok.onclick = function () {
       closeOverlay(); refreshPrep();
@@ -985,16 +1025,18 @@ G.UI = (function () {
   }
   function onEvents(evs) {
     evs.forEach(function (e) {
-      if (e.type === 'escape') { hearts($('bt-hearts')); $('game').classList.remove('shake'); void $('game').offsetWidth; $('game').classList.add('shake'); }
+      if (e.type === 'escape') { sfx('hurt'); hearts($('bt-hearts')); $('game').classList.remove('shake'); void $('game').offsetWidth; $('game').classList.add('shake'); }
       if (e.type === 'turboCoin') { A.run.coins += e.coin; floatText(e.x, e.y - 50, '+' + e.coin, 'coin'); refreshCoins(); }
       if (e.type === 'gimmick') banner(e.text);
-      if (e.type === 'lose') { A.mode = 'over'; setTimeout(function () { finishStage(false); }, 600); }
+      if (e.type === 'lose') { sfx('lose'); A.mode = 'over'; setTimeout(function () { finishStage(false); }, 600); }
       if (e.type === 'heroHit') banner('영웅이 맞아서 잠깐 기절했어요!');
       if (e.type === 'bossDown') {
+        sfx('win'); confetti(24, 480, 220);
         A.mode = 'between'; hideBossUI(); clearBubbles();
         banner(C.boss[A.B.bossType].name + '를 물리쳤어요!');
         setTimeout(function () { if (A.run.correct < minCorrect()) goPrep('final'); else finishStage(true); }, 1500);
       }
+      if (e.type === 'waveEnd') sfx('wave');
       if (e.type === 'waveEnd' && A.tower) {
         A.wavesDone++; clearBubbles(); A.mode = 'between';
         banner(A.wavesDone + '층 성공!');
@@ -1064,7 +1106,7 @@ G.UI = (function () {
         if (A.bq.lock || A.mode !== 'battle') return;
         A.bq.lock = true;
         var ok = c === p.answer, evs = [];
-        Col.answer(A.run, ok, p.type);
+        Col.answer(A.run, ok, p.type); sfx(ok ? 'right' : 'wrong');
         var r = Bt.bossAnswer(A.B, ok, evs);
         b.classList.add(ok ? 'right' : 'wrong');
         if (ok) { var rr = b.getBoundingClientRect(), gr = $('game').getBoundingClientRect(); floatText((rr.left - gr.left) / A.scale + 10, (rr.top - gr.top) / A.scale - 20, '필살기 +1', 'coin'); }
@@ -1207,7 +1249,10 @@ G.UI = (function () {
     }
     var mb = el('button', 'btn small ' + (A.settings.music === false ? 'white' : 'sky') + ' pause-music', A.settings.music === false ? '🔇 음악 꺼짐' : '🎵 음악 켜짐');
     mb.onclick = function () { toggleMusic(); mb.textContent = A.settings.music === false ? '🔇 음악 꺼짐' : '🎵 음악 켜짐'; mb.className = 'btn small ' + (A.settings.music === false ? 'white' : 'sky') + ' pause-music'; };
-    d.insertBefore(mb, d.querySelector('.btns'));
+    var fb = el('button', 'btn small ' + (A.settings.sfx === false ? 'white' : 'sky') + ' pause-music', A.settings.sfx === false ? '🔕 효과음 꺼짐' : '🔔 효과음 켜짐');
+    fb.onclick = function () { toggleSfx(); fb.textContent = A.settings.sfx === false ? '🔕 효과음 꺼짐' : '🔔 효과음 켜짐'; fb.className = 'btn small ' + (A.settings.sfx === false ? 'white' : 'sky') + ' pause-music'; };
+    var sndRow = el('div', 'pause-sound'); sndRow.appendChild(mb); sndRow.appendChild(fb);
+    d.insertBefore(sndRow, d.querySelector('.btns'));
     if (A.mode === 'battle') {
       var sp = el('div', 'pause-speed');
       sp.appendChild(el('div', 'pause-speed-label', '전투 속도'));
@@ -1316,7 +1361,7 @@ G.UI = (function () {
       if (A.diffMin !== undefined) di = Math.min(di, A.diffMin);   // 중간에 난이도를 바꿨으면 가장 쉬운 것으로
       A.progress.diffBest = A.progress.diffBest || {};
       A.progress.diffBest[A.stageNo] = Math.max(A.progress.diffBest[A.stageNo] === undefined ? -1 : A.progress.diffBest[A.stageNo], di);
-      if (A.stageNo === (C.disasterStage || 9) && di >= C.difficulties.map(function (d) { return d.key; }).indexOf('veryhard') && !A.progress.disasterOpen) { A.progress.disasterOpen = true; newlyOpen.push('숨은 난이도 「재앙」'); }
+      if (disasterStages().indexOf(A.stageNo) >= 0 && di >= C.difficulties.map(function (d) { return d.key; }).indexOf('veryhard') && !A.progress.disasterOpen) { A.progress.disasterOpen = true; newlyOpen.push('숨은 난이도 「재앙」'); }
       var key = A.stageNo + '_' + curSpeed().name, best = A.progress.best[key];
       if (!best || run.correct > best.correct) A.progress.best[key] = { correct: run.correct, life: A.B.life };
     }
@@ -1327,6 +1372,7 @@ G.UI = (function () {
     show('scr-result');
     var p = $('result-panel'); p.innerHTML = '';
     p.appendChild(el('h2', '', tutWin ? '튜토리얼 끝! 잘했어요' : win ? G.stageByNo(A.stageNo).name + ' 성공!' : '아쉬워요! 다시 해 봐요'));
+    if (win) { sfx('win'); setTimeout(function () { confetti(stars >= 3 ? 40 : 24, 480, 140); }, 200); }   // 2026-12-10 이기면 꽃가루
     var st = el('div', 'result-stars');
     for (var i = 0; i < 3; i++) st.appendChild(el('span', i < stars ? 'on' : '', '★'));
     p.appendChild(st);
@@ -1365,7 +1411,10 @@ G.UI = (function () {
       real.onclick = function () { A.settings.diff = C.defaultDifficulty; A.settings.diffChosen = true; saveAll(); A.island = 1; goDiffSelect(islandStart(1)); };
       bs.appendChild(real);
     } else if (nx) { var go = el('button', 'btn big green pulse', '다음: ' + nx.name + ' ▶'); go.onclick = function () { startStage(nx.no, A.heroId, A.diffKey); }; bs.appendChild(go); }
-    else if (win && !C.onlyStages) p.appendChild(el('div', 'legend-open', ISLAND_NAME[G.stageByNo(A.stageNo).unit] + ' 섬을 모두 깼어요!' + (ISLAND_ORDER.indexOf(G.stageByNo(A.stageNo).unit) < ISLAND_ORDER.length - 1 ? ' 다음 섬이 열렸어요.' : '')));
+    else if (win && !C.onlyStages) {
+      var iu = G.stageByNo(A.stageNo).unit, nxIsl = ISLAND_ORDER[ISLAND_ORDER.indexOf(iu) + 1];
+      p.appendChild(el('div', 'legend-open', ISLAND_NAME[iu] + ' 섬을 모두 깼어요!' + (nxIsl && islandOpen(nxIsl) && !C.playIslands ? ' 다음 섬이 열렸어요.' : '')));
+    }
     p.appendChild(bs);
     fitResult(p);
   }
@@ -1509,6 +1558,7 @@ G.UI = (function () {
       if (challengeOpen()) G.Plays.open(); else if (C.onlyStages) toast('오늘은 규칙 찾기만 해요!'); else toast('스테이지 ' + C.challengeUnlock + ' 「' + G.stageByNo(C.challengeUnlock).name + '」을 깨면 열려요!');
     };
     $('btn-music').onclick = toggleMusic; refreshMusic();
+    $('btn-sfx').onclick = toggleSfx; refreshSfx();
     $('btn-team-reset').onclick = resetTeam;
     $('btn-shop').onclick = openShop;
     $('btn-teacher').onclick = function () { askPassword('선생님 비밀번호', C.teacherPassword, openTeacher); };
