@@ -28,7 +28,7 @@ const SIZES = [[1280, 720], [1024, 768], [800, 600], [844, 390]];
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
     await pg.goto('file://' + DIR + '/index.html?dev=1'); await pg.waitForTimeout(500);
     await pg.evaluate(() => { window.__pm = G.PatternGen.make; window.__mm = G.MathGen.make; document.getElementById('rotate-ok') && document.getElementById('rotate-ok').click(); });
-    for (const diff of DIFFS) for (const cs of CASES) for (const ctx of ['prep', 'bubble']) for (let rep = 0; rep < 3; rep++) {
+    for (const diff of DIFFS) for (const cs of CASES) for (const ctx of ['prep', 'bubble']) for (let rep = 0; rep < (process.env.REPS ? +process.env.REPS : 3); rep++) {
       // 문제 띄우기
       await pg.evaluate(([cs, diff, ctx]) => {
         const T = G.UI._test, A = G.UI.state, C = G.CONFIG;
@@ -42,8 +42,8 @@ const SIZES = [[1280, 720], [1024, 768], [800, 600], [844, 390]];
         if (ctx === 'bubble') T.bubbleQuiz(); else { A.quiz.p = null; A.quiz.left = 5; T.renderQuiz(document.getElementById('prep-math'), A.quiz); }
       }, [cs, diff, ctx]);
       const boxSel = ctx === 'bubble' ? '#overlay .math-panel' : '#prep-math';
-      for (const state of ['처음', '틀린 뒤']) {
-        if (state === '틀린 뒤') {
+      for (const state of (process.env.ONLYWRONG ? ['틀린 뒤', '두 번 틀린 뒤'] : ['처음', '틀린 뒤', '두 번 틀린 뒤'])) {
+        if (state !== '처음') {
           const wrongDone = await pg.evaluate(([sel, ctx]) => {
             const box = document.querySelector(sel); if (!box) return false;
             const w = [...box.querySelectorAll('.choice')].find(x => !x.dataset.right && !x.disabled);
@@ -69,13 +69,28 @@ const SIZES = [[1280, 720], [1024, 768], [800, 600], [844, 390]];
             const wide = el.classList.contains('q-text') && el.scrollWidth > el.clientWidth + 2;   // 한 줄 식이 칸보다 김
             if (!inside(r) || !hit || clip || wide) out.push((el.className || el.tagName).split(' ')[0] + ' "' + el.textContent.slice(0, 10) + '"' + (inside(r) ? '' : ' 밖') + (hit ? '' : ' 가림') + (clip || wide ? ' 잘림' : ''));
           });
+          // 2026-12-11 겹침·글자 잘림: 해설·안내·문제·보기·자판이 서로 겹치지 않는지, 해설 글이 상자 안에 다 보이는지
+          const blocks = [...box.querySelectorAll('.hint-box, .choices, .keypad, .q-msg, .q-ask, .q-text, .q-story, .pt-row, .pt-grid, .pt-legend, .q-pic, .q-label, .q-ans-line, .ans-side')]
+            .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (el.textContent.trim() || el.children.length) && !el.closest('.hint-box') !== false; });
+          const tops = blocks.filter(el => !blocks.some(o => o !== el && o.contains(el)));
+          for (let i = 0; i < tops.length; i++) for (let j = i + 1; j < tops.length; j++) {
+            const r1 = tops[i].getBoundingClientRect(), r2 = tops[j].getBoundingClientRect();
+            const ix = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left), iy = Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top);
+            if (ix > 3 && iy > 3) out.push(tops[i].className.split(' ')[0] + '↔' + tops[j].className.split(' ')[0] + ' 겹침');
+          }
+          box.querySelectorAll('.hint-box, .q-msg, .pt-hint-t').forEach(el => {
+            if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2) out.push(el.className.split(' ')[0] + ' 글자 잘림');
+            // 글 줄마다 가운데를 눌러 보아 다른 것에 가려지지 않았는지
+            const rg = document.createRange(); rg.selectNodeContents(el);
+            [...rg.getClientRects()].forEach(lr => { if (lr.width < 4) return; const h = document.elementFromPoint(lr.left + lr.width / 2, lr.top + lr.height / 2); if (h && !el.contains(h) && !h.contains(el)) out.push(el.className.split(' ')[0] + ' 글 가림(' + (h.className || h.tagName).toString().split(' ')[0] + ')'); });
+          });
           const q = ctx === 'bubble' ? G.UI.state.bubbleQ : G.UI.state.quiz;
           return { out, kind: q.p && (q.p.kind || q.p.type || (q.p.cmp ? 'cmp' : '')) };
         }, [boxSel, ctx]);
         total++;
         if (res.out.length) { bad++; cat[cs.name + ' · ' + (ctx === 'bubble' ? '보너스 창' : '준비 칸') + ' · ' + (['hard', 'veryhard', 'disaster'].indexOf(diff) >= 0 ? '자판' : '보기')] = (cat[cs.name + ' · ' + (ctx === 'bubble' ? '보너스 창' : '준비 칸') + ' · ' + (['hard', 'veryhard', 'disaster'].indexOf(diff) >= 0 ? '자판' : '보기')] || 0) + 1; const k = [vw + 'x' + vh, diff, cs.name, res.kind, ctx, state].join(' ') + ' | ' + res.out.slice(0, 3).join(' / '); if (!seen[k]) seen[k] = 1; }
         // 직접 입력: 처음 상태 하나에서만 (실제 마우스로)
-        if (state === '처음' && rep === 0) {
+        if (state === '처음' && rep === 0 && !process.env.NOINPUT) {
           const plan = await pg.evaluate(([sel, ctx]) => {
             const box = document.querySelector(sel), q = (ctx === 'bubble' ? G.UI.state.bubbleQ : G.UI.state.quiz), p = q.p;
             const ctr = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };

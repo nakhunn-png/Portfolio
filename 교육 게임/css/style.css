@@ -936,3 +936,45 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .math-panel.fmt-patside .pt-cell { width: auto; flex: 1 1 0; max-width: 46px; min-width: 0; height: 42px; font-size: 22px; }
 .math-panel.fmt-patside .pt-row { width: 100%; gap: 4px; }
 .math-panel.fmt-patside .pt-row.pics .pt-cell { height: 34px; font-size: 20px; }
+/* 2026-12-11 해설 글이 보기·자판 밑에 깔리던 것 (사용자 화면): 문제 칸(높이 약 262)이 모자라면 해설 칸이 눌려 줄어들었다.
+ * → 어떤 칸도 눌려 줄지 않게(flex-shrink 0), 해설 상자는 칸 폭을 다 써서 되도록 한 줄로, 해설이 나온 동안은 나머지를 조금 작게 */
+.math-panel > * { flex-shrink: 0; }
+.hint-slot { align-self: stretch; display: flex; justify-content: center; }
+.hint-box.pt-hint { font-size: 16px; padding: 3px 12px; line-height: 1.35; margin-top: 4px; max-width: 100%; }
+.math-panel.has-hint .q-label { margin-bottom: -2px; }
+.math-panel.has-hint .choices { margin-top: 4px; }
+.math-panel.has-hint .choices:not(.wide-grid) .choice { height: 50px; }
+.math-panel.has-hint .choices.wide-grid .choice.wide2 { height: 44px; }
+.math-panel.has-hint.fmt-pattern .pt-cell { height: 44px; }
+.math-panel.has-hint.fmt-pattern .pt-row.pics .pt-cell { height: 32px; }
+.math-panel.has-hint .q-msg { margin-top: 3px; font-size: 17px; }
+.math-panel.has-hint.fmt-keypad .key { height: 38px; }
+/* 보너스 창(폭 640)의 옆 배치: 표를 조금 작게 해 보기와 겹치지 않게 */
+.math-panel.in-dialog.fmt-patside .pt-grid, .math-panel.in-dialog.fmt-patkey .pt-grid { --gc: 29px; }
+.math-panel.in-dialog.fmt-patside .pt-gc, .math-panel.in-dialog.fmt-patkey .pt-gc { font-size: 14px; height: 24px; }
+.math-panel.in-dialog.fmt-patside .pt-grid.c4, .math-panel.in-dialog.fmt-patkey .pt-grid.c4 { --gc: 44px; }
+.math-panel.in-dialog.fmt-patside .pt-grid.c5, .math-panel.in-dialog.fmt-patkey .pt-grid.c5 { --gc: 40px; }
+.math-panel.in-dialog.fmt-patside .pt-grid.c7, .math-panel.in-dialog.fmt-patkey .pt-grid.c7 { --gc: 34px; }
+.math-panel.in-dialog.fmt-patside .pt-grid.c6, .math-panel.in-dialog.fmt-patkey .pt-grid.c6 { --gc: 36px; }
+.math-panel.in-dialog.fmt-patside .pt-grid.c9, .math-panel.in-dialog.fmt-patkey .pt-grid.c9 { --gc: 30px; }
+.math-panel.in-dialog.fmt-patside .choices { grid-template-columns: repeat(2, 92px); }
+.math-panel.in-dialog.fmt-patside .choice { width: 92px; }
+.math-panel.in-dialog.fmt-patside .q-msg, .math-panel.in-dialog.fmt-patside .hint-slot { width: 192px; }
+/* 2026-12-11 옆 배치(자판형·표가 큰 보기형): 해설은 넓은 왼쪽 문제 밑에, 「괜찮아요」 글은 오른쪽 보기·자판 밑에 */
+.math-panel.fmt-patkey, .math-panel.fmt-patside { grid-template-areas: "lab lab" "pat pad" "hint msg"; grid-template-rows: auto auto auto; }
+.math-panel.fmt-patkey .hint-slot, .math-panel.fmt-patside .hint-slot { grid-area: hint; width: auto; justify-content: flex-start; align-self: start; }
+.math-panel.fmt-patkey .hint-box.pt-hint, .math-panel.fmt-patside .hint-box.pt-hint { font-size: 15px; margin-top: 2px; }
+.math-panel.fmt-patkey .q-msg, .math-panel.fmt-patside .q-msg { align-self: start; }
+.math-panel.in-dialog.fmt-patside .hint-slot, .math-panel.in-dialog.fmt-patkey .hint-slot { width: auto; }
+/* 긴 보기형(묶음·수 배열 고르기): 해설이 나온 동안은 「문제 ○개 남음」을 잠깐 숨기고 칸을 조금 낮게 */
+.math-panel.has-hint.fmt-pattern:not(.fmt-patkey):not(.fmt-patside) .q-label { display: none; }
+.math-panel.has-hint.fmt-pattern .choices.wide-grid .choice.wide2 { height: 42px; }
+/* 2026-12-11 자판형 표 문제: 「답: ?」 줄을 오른쪽 자판 위로 (왼쪽 표 밑이 넘치지 않게) */
+.math-panel.fmt-patkey { grid-template-areas: "lab lab" "pat ans" "pat pad" "hint msg"; grid-template-rows: auto auto auto auto; }
+.math-panel.fmt-patkey .q-pattern .q-ans-line { display: none; }
+.math-panel.fmt-patkey .ans-side { grid-area: ans; font-size: 24px; text-align: center; margin: 0 0 2px; }
+.math-panel.fmt-patkey .ans-side .qin { display: inline-block; min-width: 56px; border-bottom: 4px solid #e8731b; color: #e8731b; }
+.math-panel.fmt-patkey .ans-side .qin.empty { color: #e6c9a8; }
+.math-panel.fmt-patkey { grid-template-areas: "lab lab" "pat ans" "pat pad" "pat msg"; grid-template-rows: auto auto auto 1fr; }
+.math-panel.fmt-patside { grid-template-areas: "lab lab" "pat pad" "pat msg"; grid-template-rows: auto auto 1fr; }
+.math-panel.fmt-patkey .q-pattern .hint-slot, .math-panel.fmt-patside .q-pattern .hint-slot { width: 100%; justify-content: center; margin-top: 2px; }

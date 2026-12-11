@@ -720,8 +720,8 @@ G.UI = (function () {
         pb.appendChild(srow);
         if (fmt === 'keypad' && p.blank >= 0) { var bc = srow.children[p.blank]; bc.classList.add('qin'); display = function () { bc.textContent = q.input || '?'; bc.classList.toggle('empty', !q.input); }; }
       }
-      if (p.grid && fmt === 'keypad') { var qa = el('div', 'q-ans-line'); qa.innerHTML = '답: <span class="qin">?</span>'; pb.appendChild(qa); display = function () { var x = qa.querySelector('.qin'); x.textContent = q.input || '?'; x.classList.toggle('empty', !q.input); }; }
       container.appendChild(pb);
+      if (p.grid && fmt === 'keypad') { var qa = el('div', 'ans-side'); qa.innerHTML = '답: <span class="qin">?</span>'; container.appendChild(qa); display = function () { var x = qa.querySelector('.qin'); x.textContent = q.input || '?'; x.classList.toggle('empty', !q.input); }; }   // 2026-12-11 오른쪽 자판 위
     } else if (p.pick) {
       var t0 = el('div', 'q-text small'); t0.innerHTML = p.ask || ('답이 <span class="qm">' + p.answer + '</span>인 식은?'); container.appendChild(t0);
     } else if (fmt === 'column') {
@@ -745,7 +745,8 @@ G.UI = (function () {
       // 아주 어려움·재앙: 단순 계산 식만 잠깐 보였다가 가려진다. 그림이 있는 문제(10칸 그림)·식 세우기·문장제는 계속 보인다 (틀려서 다시 풀 때도 보인다)
       if (D && D.flash && q.tries === 0 && fmt !== 'tenframe') setTimeout(function () { text.classList.add('gone'); }, D.flash * 1000);
     }
-    container.appendChild(hintSlot);
+    // 2026-12-11 옆 배치(자판형·표가 큰 보기형)는 해설을 왼쪽 문제 바로 밑에 (오른쪽 자판이 더 길어도 해설이 칸 밖으로 밀리지 않게)
+    (p.pattern && /fmt-pat(key|side)/.test(container.className) && typeof pb !== 'undefined' && pb ? pb : container).appendChild(hintSlot);
     if (q.tries > 0 && !p.pick) { hintSlot.appendChild(hintNode(p)); container.classList.add('has-hint'); } else container.classList.remove('has-hint');
 
     function next(ms) { setTimeout(function () { q.p = null; renderQuiz(container, q, onDone); }, ms); }
@@ -766,7 +767,7 @@ G.UI = (function () {
         if (node && node.classList.contains('choice')) { node.classList.add('wrong'); node.disabled = true; }
         Col.answer(A.run, false, p.type); q.attempts++; q.tries++; sfx('wrong');
         if (q.tries === 1) {
-          msg2.className = 'q-msg soft'; msg2.textContent = p.pick ? '괜찮아요! 식을 하나씩 계산해 봐요.' : p.pattern ? '괜찮아요! 규칙을 다시 살펴봐요.' : '괜찮아요! 그림을 보고 다시 해 봐요.';
+          msg2.className = 'q-msg soft'; msg2.textContent = p.pick ? '괜찮아요! 식을 하나씩 계산해 봐요.' : p.pattern || p.hint ? '괜찮아요! 다시 해 봐요.' : '괜찮아요! 그림을 보고 다시 해 봐요.';
           if (!p.pick) { hintSlot.innerHTML = ''; hintSlot.appendChild(hintNode(p)); container.classList.add('has-hint'); }
           q.input = ''; if (display) display();
         } else {

@@ -210,7 +210,7 @@ G.PatternGen = (function () {
       var full = repeat(c.core, n), target = pick(c.used), cells = full.map(function (it, i) { return { t: i < shown ? it : '', empty: i >= shown }; });
       var ans = full.filter(function (x) { return x === target; }).length, have = full.slice(0, shown).filter(function (x) { return x === target; }).length;
       return { kind: 'fullcount', grid: { cols: cols, cells: cells, pics: true }, seq: [], blank: -1, target: target, answer: ans, numeric: true, core: c.core,
-        ask: '규칙에 따라 무늬를 끝까지 채우면 ' + target + ' 모양은 모두 몇 개일까요?', rule: '지금 보이는 ' + target + ' 모양은 ' + have + '개예요. 빈칸에 들어갈 ' + target + ' 모양도 세어서 더해요.',
+        ask: '무늬를 끝까지 채우면 ' + target + ' 모양은 모두 몇 개일까요?', rule: '지금 보이는 ' + target + ' 모양은 ' + have + '개예요. 빈칸에 들어갈 ' + target + ' 모양도 세어서 더해요.',
         choices: numberChoices(ans, [have, ans + 1, ans - 1, ans + 2, n - ans]) };
     },
     // 수 배열 고르기: 커지는·작아지는·두 수가 반복되는 규칙 (학습지 11·13번)
