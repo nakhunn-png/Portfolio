@@ -102,6 +102,7 @@ G.CONFIG = {
    * hp: 적 체력 배율. 뒤 스테이지일수록 조금씩 세진다. speed: 적 빠르기 배율 (우주 정거장은 길이 아주 길어서 빠르게) */
   /* 2026-12-01 이 번호의 스테이지만 열린 사본을 만들 때 (예: [11] = 규칙 찾기만). null 이면 보통대로 차례로 열림. 선생님 모드 열기는 그대로 된다 */
   onlyStages: null,
+  extraKinds: { cmp: 0.12, odd: 0.1 },   // 2026-12-11 학습지: 덧뺄셈 (1)·(2) 일반 판 문제 중 크기 비교(>, =, <)·「다른 하나 고르기」 비율
   /* 2026-12-10 이 섬들만 하는 날 (섬 번호 unit: 1 덧뺄셈 (1), 2 덧뺄셈 (2), 4 규칙, 3 덧뺄셈 (3)). 넣은 섬은 처음부터 모두 열리고(섬 안은 차례대로), 나머지 섬은 깨도 안 열린다.
    * null 이면 보통대로 앞 섬을 깨야 다음 섬이 열린다. 예: [1, 2, 4] = 덧뺄셈 (1)·(2)·규칙만 */
   playIslands: null,
@@ -109,19 +110,19 @@ G.CONFIG = {
   stages: [
     { no: 1, name: '과자 숲',     unit: 1, hp: 0.9, path: 'loop',    enemies: ['jellyBear', 'cookieSoldier'], types: ['A1', 'A2'], format: 'choice', ready: true,
       tip: '처음이에요! 문제를 풀고 친구를 뽑아요.' },
-    { no: 2, name: '바닷속',      unit: 1, hp: 1.7, path: 'eight',   enemies: ['puffer', 'jellyfish'], types: ['A3', 'A4', 'A5'], format: 'choice', ready: true, gimmick: 'bubble',
+    { no: 2, name: '바닷속',      unit: 1, hp: 1.7, path: 'eight',   enemies: ['puffer', 'jellyfish'], types: ['A3', 'A4', 'A5', 'A6'], format: 'choice', ready: true, gimmick: 'bubble',
       tip: '해파리는 거품 갑옷을 입었어요. 세 번 맞혀야 거품이 터져요!' },
     { no: 3, name: '문어 대장',   unit: 1, hp: 1.3, minionHp: 1.35, path: 'whirl',   boss: 'octopus', enemies: ['babyOctopus', 'puffer'], types: ['A5', 'A3'], format: 'choice', ready: true,
       tip: '보스가 나오면 문어 다리 숫자 두 개를 골라 10을 만들어 잘라요!' },
     { no: 4, name: '눈나라',      unit: 2, hp: 1.1, path: 'zigzag',  enemies: ['snowball', 'babyBear'], types: ['B1', 'B2'], format: 'tenframe', ready: true, gimmick: 'blizzard',
       tip: '눈보라가 불면 친구 하나가 잠깐 얼어요.' },
-    { no: 5, name: '사막',        unit: 2, hp: 1.17, path: 'fork',    enemies: ['mole', 'cactus'], types: ['B3', 'B4'], format: 'keypad', ready: true, gimmick: 'storm',
+    { no: 5, name: '사막',        unit: 2, hp: 1.17, path: 'fork',    enemies: ['mole', 'cactus'], types: ['B3', 'B4', 'B5'], format: 'keypad', ready: true, gimmick: 'storm',
       tip: '모래폭풍이 불면 적이 다른 길로 가요. 양쪽에 친구를 세워요!' },
     { no: 6, name: '전갈 왕',     unit: 2, hp: 1.7, minionHp: 1.2, path: 'arena',   boss: 'scorpion', enemies: ['babyScorpion', 'mole'], types: ['B1', 'B3'], format: 'choice', ready: true,
       tip: '보스가 나오면 영웅을 끌어서 빨간 원을 피해요!' },
     /* 2026-12-01 「규칙」 섬(섬 3번째, unit 4): 1학년 2학기 「규칙 찾기」 단원. 번호 10은 도전의 탑이라 11. 열리는 차례는 이 목록 차례(전갈 왕 → 무늬 궁전 → 우주 정거장)
      * pattern: 규칙 찾기 문제(js/patterngen.js)만 낸다(식 세우기·문장제 없음). 길 snake: 같은 모양 톱니가 되풀이되는 길 */
-    { no: 11, name: '무늬 궁전', unit: 4, hp: 1.2, speed: 1.2, path: 'snake', pattern: true, enemies: ['blockBot', 'beadBug'], types: ['P1', 'P2', 'P3', 'P4', 'P5'], format: 'pattern', ready: true,
+    { no: 11, name: '무늬 궁전', unit: 4, hp: 1.2, speed: 1.2, path: 'snake', pattern: true, enemies: ['blockBot', 'beadBug'], types: ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9'], format: 'pattern', ready: true,
       tip: '규칙을 찾아요! 무엇이 되풀이되는지, 몇씩 커지는지 살펴봐요.' },
     { no: 7, name: '우주 정거장', unit: 3, hp: 1.1, speed: 1.5, path: 'rings',   enemies: ['alien', 'meteorRock'], types: ['C1'], format: 'column', ready: true,
       tip: '적이 바깥 고리를 돈 뒤 안쪽 고리로 갈아타요.' },

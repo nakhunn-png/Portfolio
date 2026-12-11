@@ -14,6 +14,9 @@ var RULES = {
   B2: function (p) { return RULES.B1(p); },
   B3: function (p) { var a = p.nums[0], b = p.nums[1]; return a >= 11 && a <= 18 && b <= 9 && b > ones(a) && p.answer === a - b && p.answer >= 2; },
   B4: function (p) { return RULES.B3(p); },
+  A6: function (p) { var n = p.nums, x = p.answer; return p.text.indexOf('□') >= 0 && n.every(function (v) { return v >= 1 && v <= 9; }) && x >= 1 && x <= 9 &&
+    ((p.text === n[0] + ' + ' + n[1] + ' = □ + ' + n[2] && n[0] + n[1] === x + n[2]) || (p.text === n[0] + ' + □ = ' + n[1] + ' + ' + n[2] && n[0] + x === n[1] + n[2])); },
+  B5: function (p) { var a = p.nums[0], d = p.nums[1], b = p.answer; return a >= 11 && a <= 18 && b >= 2 && b <= 9 && b > a % 10 && a - b === d && p.text === a + ' − □ = ' + d; },
   C1: function (p) { var a = p.nums[0], b = p.nums[1]; return a >= 10 && a <= 99 && ones(a) + ones(b) <= 9 && a + b <= 99 && p.answer === a + b; },
   C2: function (p) { var a = p.nums[0], b = p.nums[1]; return a >= 10 && ones(a) >= ones(b) && a - b >= 1 && p.answer === a - b; }
 };
@@ -76,7 +79,26 @@ M.TYPES.forEach(function (t) {
       var p = PG.make([t]), ok = p.choices.length === 4 && new Set(p.choices).size === 4 && p.choices.indexOf(p.answer) >= 0 && p.ask && p.rule;
       kinds[t + ' ' + p.kind] = 1;
       if (p.numeric) ok = ok && p.choices.every(function (c) { return typeof c === 'number' && c >= 0 && c <= 99; });
-      if (p.grid) {
+      if (p.kind === 'say' || p.kind === 'pickseq' || p.kind === 'arrow-dir') {   // 보기가 글: 정답이 보기에 하나
+        ok = ok && typeof p.answer === 'string' && p.choices.filter(function (c) { return c === p.answer; }).length === 1;
+        if (p.kind === 'say') ok = ok && p.seq.every(function (x, i) { return x === p.core[i % p.core.length]; }) && p.choices.every(function (c) {
+          var w = c.split(' '), mk = p.seq.every(function (x, i) { return x === w[i % w.length]; }); return c === p.answer ? mk : !mk; });
+        if (p.kind === 'pickseq') { var sq = p.answer.split('-').map(Number), df = sq.slice(1).map(function (x, i) { return x - sq[i]; });
+          ok = ok && (p.seqKind === 'up' ? df.every(function (x) { return x > 0 && x === df[0]; }) : p.seqKind === 'down' ? df.every(function (x) { return x < 0 && x === df[0]; }) : sq.every(function (x, i) { return x === sq[i % 2]; }) && sq[0] !== sq[1]);
+          ok = ok && p.choices.filter(function (c) { var q2 = c.split('-').map(Number), d2 = q2.slice(1).map(function (x, i) { return x - q2[i]; });
+            return p.seqKind === 'up' ? d2.every(function (x) { return x > 0 && x === d2[0]; }) : p.seqKind === 'down' ? d2.every(function (x) { return x < 0 && x === d2[0]; }) : q2.every(function (x, i) { return x === q2[i % 2]; }) && q2[0] !== q2[1]; }).length === 1; }
+        if (p.kind === 'arrow-dir') ok = ok && ({ '↓': 10, '→': 1, '↘': 11, '↙': 9 })[p.answer] === p.step;
+      } else if (p.kind === 'arrow-num') {
+        ok = ok && ({ '↓': 10, '→': 1, '↘': 11, '↙': 9 })[p.dir] === p.answer && p.grid.cells.length === 40;
+      } else if (p.kind === 'fullcount') {
+        var cols = p.grid.cols, cells = p.grid.cells, shownN = cells.filter(function (c) { return !c.empty; }).length;
+        ok = ok && cells.length % cols === 0 && cells.length >= 18 && shownN < cells.length && shownN >= cells.length - cols - 2 &&
+          cells.every(function (c, i) { return c.empty || c.t === p.core[i % p.core.length]; }) && p.answer === cells.filter(function (c, i) { return p.core[i % p.core.length] === p.target; }).length;
+      } else if (p.kind === 'grid-fill') {
+        var G2 = p.grid, ai = G2.cells.findIndex(function (c) { return c.ask; });
+        ok = ok && G2.cells.filter(function (c) { return c.ask; }).length === 1 && ai >= G2.cols && p.answer === G2.start + G2.step * ai && p.answer <= 99 &&
+          G2.cells.every(function (c, i) { return c.ask || c.empty || +c.t === G2.start + G2.step * i; }) && G2.start + G2.step * (G2.cells.length - 1) <= 99;
+      } else if (p.grid) {
         var g = p.grid, m = g.marked, d = p.step, last = g.start + g.rows * 10 - 1;
         ok = ok && m.length >= 4 && m.every(function (x, k) { return x >= g.start && x <= last && (k === 0 || x - m[k - 1] === d); });
         ok = ok && (p.kind === 'grid-next' ? p.answer === g.blank && m[m.length - 1] === g.blank : p.answer === d && g.blank === null);
@@ -86,11 +108,30 @@ M.TYPES.forEach(function (t) {
         if (p.kind === 'up' || p.kind === 'down') ok = ok && p.seq.every(function (x, k) { return x >= 1 && x <= 99 && (k === 0 || x - p.seq[k - 1] === (p.kind === 'up' ? p.step : -p.step)); });
         if (p.kind === 'next') ok = ok && p.blank === p.seq.length - 1 && p.blank >= 2 * p.core.length;
         if (p.legend) ok = ok && p.seq.every(function (n, k) { return p.legend.some(function (l) { return l.item === p.pics[k] && l.num === n; }); });
+        if (p.counts) ok = ok && p.seq.every(function (n, k) { return n === null || p.counts[p.pics[k]] === n; }) && p.seq.slice(0, p.core.length).every(function (n) { return n !== null; });
       }
       if (!ok) { if (bad < 5) console.log('  잘못된 규칙 문제:', t, JSON.stringify(p)); bad++; }
     }
   });
   console.log((bad ? '실패' : '통과') + '  규칙 찾기 (' + Object.keys(kinds).length + '가지: ' + Object.keys(kinds).join(', ') + ')');
+  fail += bad;
+})();
+// 2026-12-11 크기 비교·다른 하나 고르기 (학습지)
+(function () {
+  var bad = 0, sets = [['A1', 'A2'], ['A3', 'A4', 'A5', 'A6'], ['B1', 'B2'], ['B3', 'B4', 'B5']], eq = 0, n = 0;
+  sets.forEach(function (ts) {
+    for (var i = 0; i < 3000; i++) {
+      var c = M.makeCmp(ts); n++;
+      var want = c.left.answer > c.right.answer ? '>' : c.left.answer < c.right.answer ? '<' : '=';
+      if (c.answer === '=') eq++;
+      if (!(c.answer === want && c.choices.join('') === '>=<' && c.left.text !== c.right.text)) { if (bad < 3) console.log('  잘못된 비교:', c.text, c.answer); bad++; }
+      var o = M.makeOdd(ts);
+      if (!o) { if (bad < 3) console.log('  다른 하나를 못 만듦:', ts); bad++; continue; }
+      var diff = o.exprs.filter(function (e) { return e.ans !== o.same; });
+      if (!(o.exprs.length === 4 && diff.length === 1 && diff[0].ans === o.answer && diff[0].text === o.text && new Set(o.exprs.map(function (e) { return e.text; })).size === 4)) { if (bad < 3) console.log('  잘못된 다른 하나:', JSON.stringify(o.exprs)); bad++; }
+    }
+  });
+  console.log((bad ? '실패' : '통과') + '  크기 비교·다른 하나 고르기 (= 정답 ' + Math.round(eq / n * 100) + '%)');
   fail += bad;
 })();
 if (!RULES.A1 || Object.keys(RULES).length !== M.TYPES.length) { console.log('실패  검사 규칙 수가 유형 수와 다름'); fail++; }

@@ -565,6 +565,12 @@ G.UI = (function () {
     var pt = types.filter(function (t) { return G.PatternGen.isType(t); }), mt = types.filter(function (t) { return !G.PatternGen.isType(t); });
     if (pt.length && (!mt.length || Math.random() < pt.length / types.length)) { q.p = G.PatternGen.make(pt); q.tries = 0; q.input = ''; return; }   // 규칙 찾기 (3-3 무늬 궁전): 식 세우기·문장제 없음
     q.p = stageFormat() === 'pickExpr' ? G.MathGen.makePick(mt) : G.MathGen.make(mt);
+    // 2026-12-11 학습지 문제: 덧뺄셈 (1)·(2) 섬 일반 판에서 가끔 크기 비교(>, =, <)와 「다른 하나 고르기」
+    var XK = C.extraKinds;
+    if (XK && !A.tower && !TQ() && (st.unit === 1 || st.unit === 2) && stageFormat() !== 'pickExpr') {
+      var rx = Math.random(), xp = rx < XK.cmp ? G.MathGen.makeCmp(mt) : rx < XK.cmp + XK.odd ? G.MathGen.makeOdd(mt) : null;
+      if (xp) { q.p = xp; q.tries = 0; q.input = ''; return; }
+    }
     // 식 세우기·문장제 (2026-11-26): 준비·웨이브 사이·마무리 문제에서 난이도마다 정한 비율로 섞는다. 풍선·보스·탑은 빨리 풀어야 해서 뺀다
     var W = A.B && A.B.diff.word, r = Math.random();
     if (W && !A.tower && (q.kind === 'prep' || q.kind === 'wave' || q.kind === 'final' || q.kind === 'boss' || q.kind === 'retry')) {
@@ -593,12 +599,13 @@ G.UI = (function () {
   // 규칙 찾기 도움: 되풀이되는 묶음을 상자로 보여 주거나 규칙 글을 보여 준다
   function patternHint(p) {
     var box = el('div', 'hint-box pt-hint');
-    if (p.core && !p.legend) { var c = el('span', 'pt-core'); c.textContent = p.core.join(' '); box.appendChild(c); box.appendChild(el('span', 'pt-hint-t', '이(가) 되풀이돼요.')); }
+    if (p.core && !p.legend && (p.kind === 'next' || p.kind === 'middle' || p.kind === 'fullcount')) { var c = el('span', 'pt-core'); c.textContent = p.core.join(' '); box.appendChild(c); box.appendChild(el('span', 'pt-hint-t', '이(가) 되풀이돼요.')); }
     else box.appendChild(el('span', 'pt-hint-t', p.rule));
     return box;
   }
   function hintNode(p) {
     if (p.pattern) return patternHint(p);
+    if (p.hint) { var hb = el('div', 'hint-box pt-hint'); hb.appendChild(el('span', 'pt-hint-t', p.hint)); return hb; }   // 2026-12-11 같은 값·□ 빼기·크기 비교
     var box = el('div', 'hint-box'), colors = ['a', 'b', 'c'], nums = p.nums || [];
     var big = nums.some(function (n) { return n > 20; }) || p.type === 'C1' || p.type === 'C2';
     function dots(n, cls, crossFrom) {
@@ -667,7 +674,8 @@ G.UI = (function () {
     var D = A.B ? A.B.diff : null;
     if (p.word === 'story') fmt = 'choice';   // 문장제는 스테이지 형식(10칸 그림·세로셈)을 쓰지 않는다
     if (D && D.keypad && fmt === 'choice' && !p.pick) fmt = 'keypad';   // 어려움부터: 답을 직접 쓴다
-    if (p.pattern) fmt = p.numeric && D && D.keypad ? 'keypad' : 'choice';   // 규칙 찾기: 그림 답은 언제나 고르기, 수 답은 어려움부터 직접 쓴다
+    if (p.pattern) fmt = p.numeric && D && D.keypad ? 'keypad' : 'choice';
+    if (p.cmp) fmt = 'choice';   // 크기 비교는 언제나 >, =, < 고르기   // 규칙 찾기: 그림 답은 언제나 고르기, 수 답은 어려움부터 직접 쓴다
     // 형식마다 문제 칸 배치를 바꾼다 (css 의 .fmt-…)
     container.className = container.className.replace(/\s*fmt-\S+/g, '') + ' fmt-' + (p.pattern ? 'pattern' + (fmt === 'keypad' ? ' fmt-patkey' : '') : p.word ? 'word' + (p.word === 'story' && fmt === 'keypad' ? ' fmt-wordkey' : '') : p.pick ? 'pick' : fmt);
     var head = el('div', 'q-label');
@@ -689,33 +697,33 @@ G.UI = (function () {
     } else if (p.pattern) {   // 규칙 찾기: 줄(또는 수 배열표) + 묻는 글
       var pb = el('div', 'q-pattern');
       pb.appendChild(el('div', 'q-ask', p.ask));
-      if (p.grid) {
-        var gr = el('div', 'pt-grid'), Gd = p.grid;
-        for (var gi = 0; gi < Gd.rows * 10; gi++) {
-          var v = Gd.start + gi, cell = el('span', 'pt-gc' + (Gd.marked.indexOf(v) >= 0 ? ' on' : ''), v === Gd.blank ? '?' : String(v));
-          if (v === Gd.blank) cell.classList.add('blank');
-          gr.appendChild(cell);
-        }
+      if (p.grid) {   // 수 배열표·무늬 표 (칸 목록 cells, 한 줄 칸 수 cols). 2026-12-11 칸 수가 여러 가지라 칸 크기를 cols 로 맞춘다
+        var Gd = p.grid, gr = el('div', 'pt-grid c' + Gd.cols + (Gd.pics ? ' pics' : ''));
+        gr.style.gridTemplateColumns = 'repeat(' + Gd.cols + ', var(--gc))';
+        Gd.cells.forEach(function (c) { gr.appendChild(el('span', 'pt-gc' + (c.on ? ' on' : '') + (c.ask ? ' blank' : '') + (c.empty ? ' empty' : ''), c.t)); });
         pb.appendChild(gr);
-      } else {
+      } else if (p.seq.length) {
         if (p.legend) {
           pb.classList.add('has-legend');
           var lg = el('div', 'pt-legend');
           p.legend.forEach(function (l) { lg.appendChild(el('span', 'pt-leg', l.item + ' → ' + l.num)); });
           pb.appendChild(lg);
+        }
+        if (p.pics) {
+          if (!p.legend) pb.classList.add('has-legend');
           var prow = el('div', 'pt-row pics');
           p.pics.forEach(function (it) { prow.appendChild(el('span', 'pt-cell', it)); });
           pb.appendChild(prow);
         }
         var srow = el('div', 'pt-row' + (p.numeric ? ' nums' : '') + (p.seq.length > 8 ? ' long' : ''));
-        p.seq.forEach(function (it, i) { srow.appendChild(el('span', 'pt-cell' + (i === p.blank ? ' blank' : ''), i === p.blank ? (fmt === 'keypad' ? '' : '?') : String(it))); });
+        p.seq.forEach(function (it, i) { srow.appendChild(el('span', 'pt-cell' + (i === p.blank ? ' blank' : '') + (it === null && i !== p.blank ? ' empty' : ''), i === p.blank ? (fmt === 'keypad' ? '' : '?') : it === null ? '' : String(it))); });
         pb.appendChild(srow);
-        if (fmt === 'keypad') { var bc = srow.children[p.blank]; bc.classList.add('qin'); display = function () { bc.textContent = q.input || '?'; bc.classList.toggle('empty', !q.input); }; }
+        if (fmt === 'keypad' && p.blank >= 0) { var bc = srow.children[p.blank]; bc.classList.add('qin'); display = function () { bc.textContent = q.input || '?'; bc.classList.toggle('empty', !q.input); }; }
       }
       if (p.grid && fmt === 'keypad') { var qa = el('div', 'q-ans-line'); qa.innerHTML = '답: <span class="qin">?</span>'; pb.appendChild(qa); display = function () { var x = qa.querySelector('.qin'); x.textContent = q.input || '?'; x.classList.toggle('empty', !q.input); }; }
       container.appendChild(pb);
     } else if (p.pick) {
-      var t0 = el('div', 'q-text small'); t0.innerHTML = '답이 <span class="qm">' + p.answer + '</span>인 식은?'; container.appendChild(t0);
+      var t0 = el('div', 'q-text small'); t0.innerHTML = p.ask || ('답이 <span class="qm">' + p.answer + '</span>인 식은?'); container.appendChild(t0);
     } else if (fmt === 'column') {
       var col = el('div', 'column-calc'), a = p.nums[0], b = p.nums[1], op = p.op === '-' ? '−' : '+';
       function digitRow(n, sign) { var r = el('div', 'cc-row'); r.appendChild(el('span', 'cc-op', sign || '')); r.appendChild(el('span', 'cc-d', n >= 10 ? String(Math.floor(n / 10)) : '')); r.appendChild(el('span', 'cc-d', String(n % 10))); return r; }
@@ -726,9 +734,10 @@ G.UI = (function () {
       var wrap = el('div', 'column-wrap'); wrap.appendChild(col); container.appendChild(wrap);
     } else {
       var text = el('div', 'q-text');
-      var tail = p.op === 'blank+' ? '' : fmt === 'keypad' ? ' = <span class="qin">?</span>' : ' = <span class="qm">?</span>';
+      var tail = p.op === 'blank+' || p.cmp || p.text.indexOf('□') >= 0 ? '' : fmt === 'keypad' ? ' = <span class="qin">?</span>' : ' = <span class="qm">?</span>';
+      if (p.cmp) text.classList.add('cmp');
       // 숫자 자판인데 빈칸 문제(4 + □ = 10)면 □ 자리가 답 쓰는 칸이 된다 (전에는 답 칸이 없어 멈췄다)
-      text.innerHTML = p.text.replace('□', fmt === 'keypad' ? '<span class="qin">?</span>' : '<span class="qbox">□</span>') + tail;
+      text.innerHTML = p.text.replace('□', fmt === 'keypad' ? '<span class="qin">?</span>' : '<span class="qbox">□</span>').replace('○', '<span class="qcmp">○</span>') + tail;
       container.appendChild(text);
       if (fmt === 'keypad') { var qin = text.querySelector('.qin'); display = function () { qin.textContent = q.input || '?'; qin.classList.toggle('empty', !q.input); }; }
       if (fmt === 'tenframe') container.appendChild(tenFrame(p));
@@ -795,8 +804,9 @@ G.UI = (function () {
       row.appendChild(ok);
       display();
     } else {
+      if (p.wide) row.classList.add('wide-grid');   // 2026-12-11 긴 보기(묶음·수 배열)는 2×2 로 (한 줄이면 넷째 보기가 칸 밖으로 나갔다)
       p.choices.forEach(function (c) {
-        var b = el('button', 'choice' + (p.pattern && !p.numeric ? ' pic-choice' : ''), String(c)); if (c === p.answer) b.dataset.right = '1';
+        var b = el('button', 'choice' + (p.pattern && !p.numeric ? ' pic-choice' : '') + (p.wide ? ' wide2' : '') + (p.cmp ? ' cmp-choice' : ''), String(c)); if (c === p.answer) b.dataset.right = '1';
         b.onclick = function () { submit(c === p.answer, b); }; row.appendChild(b);
       });
     }
@@ -1600,6 +1610,15 @@ G.UI = (function () {
     checkRotate();
     document.addEventListener('visibilitychange', function () { if (G.Music) G.Music.pause(document.hidden); if (document.hidden && A.mode === 'battle' && !A.paused) pause(); });
     document.addEventListener('keydown', function (e) {
+      // 2026-12-11 노트북: 문제의 숫자 자판을 키보드로도 (숫자·Backspace 지우기·Enter 확인)
+      var pad = document.querySelector('#overlay .math-panel .keypad') || (A.mode === 'prep' && $('overlay').classList.contains('hidden') ? document.querySelector('#prep-math .keypad') : null);
+      if (pad && !A.guideOn && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        var k = e.key, btn = null;
+        if (/^[0-9]$/.test(k)) btn = Array.prototype.filter.call(pad.querySelectorAll('.key'), function (x) { return x.textContent === k; })[0];
+        else if (k === 'Backspace') btn = pad.querySelector('.key.del');
+        else if (k === 'Enter') btn = pad.querySelector('.key.ok');
+        if (btn) { e.preventDefault(); btn.click(); return; }
+      }
       if ((e.key === 'Escape' || e.key === ' ') && A.mode === 'battle' && !A.guideOn) { e.preventDefault(); if (A.targeting) cancelTarget(); else if (!A.paused) pause(); }
     });
 

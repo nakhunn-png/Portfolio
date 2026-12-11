@@ -46,6 +46,14 @@ G.MathGen = (function () {
       return { text: nums.join(' + '), answer: s, nums: nums, op: '++',
         wrongs: [s - 1, s + 1, c, 10 + c - 1, s - 10] };
     },
+    // 2026-12-11 학습지(2단원 심화2 6번): 10을 사이에 둔 같은 값 — 9 + 1 = □ + 5, 3 + □ = 8 + 2
+    A6: function () {
+      var a = ri(1, 9), b = 10 - a, c = ri(1, 9), x = 10 - c;
+      if (Math.random() < 0.5) return { text: a + ' + ' + b + ' = □ + ' + c, answer: x, nums: [a, b, c], op: 'eq', hint: a + ' + ' + b + ' 는 10이에요. □ + ' + c + ' 도 10이 되어야 해요.',
+        wrongs: [x + 1, x - 1, c, 10 + c, a] };
+      return { text: c + ' + □ = ' + a + ' + ' + b, answer: x, nums: [c, a, b], op: 'eq', hint: a + ' + ' + b + ' 는 10이에요. ' + c + ' + □ 도 10이 되어야 해요.',
+        wrongs: [x + 1, x - 1, c, 10 + c, b] };
+    },
     // 받아올림 있는 (몇)+(몇): 합 11~18
     B1: function () {
       var a, b;
@@ -57,7 +65,7 @@ G.MathGen = (function () {
     // 여러 가지 덧셈: 같은 수에 더하는 수를 하나씩 키운다 (규칙 찾기). 한 문제씩 따로 낸다
     B2: function () {
       var a = ri(6, 9), b = ri(11 - a, 9), s = a + b;
-      return { text: a + ' + ' + b, answer: s, nums: [a, b], op: '+', pattern: a,
+      return { text: a + ' + ' + b, answer: s, nums: [a, b], op: '+', base: a,
         wrongs: [s - 1, s + 1, s % 10] };
     },
     // 받아내림 있는 (십몇)−(몇): 일의 자리끼리 뺄 수 없는 것
@@ -73,8 +81,16 @@ G.MathGen = (function () {
       var a = ri(12, 17), b = ri(a - 9, 9);
       if (b <= a % 10) b = a % 10 + 1;
       var d = a - b;
-      return { text: a + ' − ' + b, answer: d, nums: [a, b], op: '-', pattern: a,
+      return { text: a + ' − ' + b, answer: d, nums: [a, b], op: '-', base: a,
         wrongs: [d + 1, d - 1, 10 + (b - a % 10)] };
+    },
+    // 2026-12-11 학습지(4단원 기본3 15번): 16 − □ = 7. 받아내림이 있는 (십몇) − (몇)
+    B5: function () {
+      var a, b;
+      do { a = ri(11, 18); b = ri(2, 9); } while (b <= a % 10 || a - b < 2);
+      var d = a - b;
+      return { text: a + ' − □ = ' + d, answer: b, nums: [a, d], op: 'blank-', hint: a + '에서 몇을 빼야 ' + d + '이(가) 될까요? ' + d + '에서 ' + a + '까지 세어 봐요.',
+        wrongs: [b + 1, b - 1, a + d, a - 10, 10 - b + (a % 10)] };
     },
     // 받아올림 없는 두 자리 덧셈: (몇십몇)+(몇) 또는 (몇십몇)+(몇십몇)
     C1: function () {
@@ -113,7 +129,7 @@ G.MathGen = (function () {
     return out.sort(function (x, y) { return x - y; });
   }
 
-  // 바로 앞 문제와 같은 식은 다시 내지 않는다
+  // 바로 앞 문제와 같은 식은 다시 내지 않는다 (2026-12-11 보기가 이미 있는 문제는 그대로)
   var last = '';
   function make(types, choiceCount) {
     var p, tries = 0;
@@ -123,7 +139,7 @@ G.MathGen = (function () {
       p.type = type;
     } while (p.text === last && ++tries < 20);
     last = p.text;
-    p.choices = makeChoices(p, choiceCount || CHOICES);
+    p.choices = p.choices || makeChoices(p, choiceCount || CHOICES);
     return p;
   }
 
@@ -144,6 +160,38 @@ G.MathGen = (function () {
   }
 
 
+  /* ───────── 2026-12-11 학습지에서 옮긴 고르기 문제 ─────────
+   * 크기 비교: 「8 + 8 ○ 7 + 7」 → >, =, < 고르기 (4단원 심화2 3번). 답은 기호, 보기 3개
+   * 다른 하나: 「계산 결과가 나머지와 다른 하나는?」 식 4개 중 3개는 답이 같다 (2단원 심화2 1번, 4단원 기본3 7·19번) */
+  var PLAIN = ['A1', 'A2', 'A4', 'A5', 'B1', 'B2', 'B3', 'B4'];
+  function plainOf(types) { return types.filter(function (t) { return PLAIN.indexOf(t) >= 0; }); }
+  function makeCmp(types) {
+    var ts = plainOf(types); if (!ts.length) return null;
+    var L, R, tries = 0, wantEq = Math.random() < 0.3;
+    do {
+      L = MAKERS[ts[ri(0, ts.length - 1)]](); R = MAKERS[ts[ri(0, ts.length - 1)]]();
+    } while (++tries < 200 && (L.text === R.text || (wantEq ? L.answer !== R.answer : Math.abs(L.answer - R.answer) > 4 || L.answer === R.answer)));
+    var ans = L.answer > R.answer ? '>' : L.answer < R.answer ? '<' : '=';
+    return { type: 'K', cmp: true, text: L.text + ' ○ ' + R.text, left: L, right: R, answer: ans, nums: [L.answer, R.answer], op: 'cmp',
+      choices: ['>', '=', '<'], hint: '양쪽을 먼저 계산해요: 왼쪽 ' + L.answer + ', 오른쪽 ' + R.answer };
+  }
+  function makeOdd(types) {
+    var ts = plainOf(types).filter(function (t) { return t !== 'A4'; }); if (!ts.length) return null;   // 10 − □ 는 답마다 식이 하나뿐
+    for (var tries = 0; tries < 50; tries++) {
+      var t = ts[ri(0, ts.length - 1)], byAns = {};
+      for (var i = 0; i < 160; i++) { var q = MAKERS[t](); (byAns[q.answer] = byAns[q.answer] || {})[q.text] = q.answer; }
+      var good = Object.keys(byAns).filter(function (a) { return Object.keys(byAns[a]).length >= 3; });
+      if (!good.length) continue;
+      var a = +good[ri(0, good.length - 1)], same = Object.keys(byAns[a]).sort(function () { return Math.random() - 0.5; }).slice(0, 3);
+      var near = Object.keys(byAns).map(Number).filter(function (x) { return x !== a && Math.abs(x - a) <= 2; });
+      if (!near.length) continue;
+      var b = near[ri(0, near.length - 1)], odd = Object.keys(byAns[b])[0];
+      var exprs = same.map(function (x) { return { text: x, ans: a }; }).concat([{ text: odd, ans: b }]).sort(function () { return Math.random() - 0.5; });
+      return { type: 'O', odd: true, pick: true, exprs: exprs, answer: b, text: odd, same: a, nums: [], op: 'odd', ask: '계산 결과가 나머지와 <b>다른</b> 하나는?' };
+    }
+    return null;
+  }
+
   /* ───────── 식 세우기 · 문장제 (2026-11-26, 교과서 2·4·6단원 상황) ─────────
    * 문장제(story): 글을 읽고 답(수)을 구한다. 높은 난이도에서 나온다.
    * 식 세우기(setup): 그림과 짧은 글을 보고 알맞은 식을 보기 3개 중에서 고른다.
@@ -160,7 +208,12 @@ G.MathGen = (function () {
       { kind: 'ten', icon: '🍬', make: function () { return [ri(1, 9)]; },
         story: function (n) { return '사탕이 ' + n[0] + '개 있어요. 사탕 10개를 모으고 싶어요.'; }, ask: '몇 개가 더 있어야 하나요?' },
       { kind: 'from10', icon: '🎈', make: function () { return [10, ri(1, 9)]; },
-        story: function (n) { return '풍선 10개 중에서 ' + n[1] + '개가 터졌어요.'; }, ask: '남은 풍선은 몇 개인가요?' }
+        story: function (n) { return '풍선 10개 중에서 ' + n[1] + '개가 터졌어요.'; }, ask: '남은 풍선은 몇 개인가요?' },
+      // 2026-12-11 학습지(2단원 심화2 5번): 먹은 것과 남은 것으로 처음 수 구하기
+      { kind: 'join', icon: '🥟', make: function () { var a = ri(1, 9); return [a, 10 - a]; },
+        story: function (n) { return '만두를 ' + n[0] + '개 먹었더니 ' + n[1] + '개가 남았어요.'; }, ask: '처음에 있던 만두는 몇 개인가요?' },
+      { kind: 'three-', icon: '🍬', make: function () { var a, b, c; do { a = ri(6, 9); b = ri(1, 4); c = ri(1, 3); } while (a - b - c < 1); return [a, b, c]; },
+        story: function (n) { return '사탕이 ' + n[0] + '개 있었어요. 동생에게 ' + n[1] + '개를 주고, 내가 ' + n[2] + '개를 먹었어요.'; }, ask: '남은 사탕은 몇 개인가요?' }
     ],
     2: [
       { kind: 'add', icon: '🥛', make: function () { var a, b; do { a = ri(3, 9); b = ri(2, 9); } while (a + b < 11); return [a, b]; },
@@ -170,7 +223,14 @@ G.MathGen = (function () {
       { kind: 'take', icon: '🎴', make: function () { var a, b; do { a = ri(11, 18); b = ri(2, 9); } while (b <= a % 10 || a - b < 2); return [a, b]; },
         story: function (n) { return '딱지가 ' + n[0] + '장 있었는데 ' + n[1] + '장을 잃었어요.'; }, ask: '남은 딱지는 몇 장인가요?' },
       { kind: 'cmp', icon: '🔴', icon2: '🔵', make: function () { var a, b; do { a = ri(11, 18); b = ri(2, 9); } while (b <= a % 10 || a - b < 2); return [a, b]; },
-        story: function (n) { return '빨간 구슬은 ' + n[0] + '개, 파란 구슬은 ' + n[1] + '개예요.'; }, ask: '빨간 구슬은 파란 구슬보다 몇 개 더 많나요?' }
+        story: function (n) { return '빨간 구슬은 ' + n[0] + '개, 파란 구슬은 ' + n[1] + '개예요.'; }, ask: '빨간 구슬은 파란 구슬보다 몇 개 더 많나요?' },
+      // 2026-12-11 학습지(4단원 심화2 6번·기본3 17번): 처음 수 구하기, 나이 비교
+      { kind: 'take', icon: '🔮', make: function () { var a, b; do { a = ri(11, 18); b = ri(2, 9); } while (b <= a % 10 || a - b < 2); return [a, b]; },
+        story: function (n) { return '구슬을 ' + n[1] + '개 더 샀더니 모두 ' + n[0] + '개가 되었어요.'; }, ask: '처음에 가지고 있던 구슬은 몇 개인가요?' },
+      { kind: 'cmp', icon: '🎂', make: function () { var a, b; do { a = ri(11, 16); b = ri(2, 9); } while (b <= a % 10 || a - b < 2); return [a, b]; },
+        story: function (n) { return '언니는 ' + n[0] + '살이고, 동생은 언니보다 ' + n[1] + '살 더 어려요.'; }, ask: '동생은 몇 살인가요?' },
+      { kind: 'add', icon: '📚', make: function () { var a, b; do { a = ri(4, 9); b = ri(3, 9); } while (a + b < 11); return [a, b]; },
+        story: function (n) { return '지난주에 동화책을 ' + n[0] + '권 읽고, 이번 주에 ' + n[1] + '권을 더 읽었어요.'; }, ask: '모두 몇 권을 읽었나요?' }
     ],
     3: [
       { kind: 'join', icon: '🔮', make: function () { var a, b; do { a = ri(11, 68); b = Math.random() < 0.5 ? ri(1, 8) : ri(10, 30); } while (a % 10 + b % 10 > 9 || a + b > 99); return [a, b]; },
@@ -225,7 +285,7 @@ G.MathGen = (function () {
     return p;
   }
 
-  return { make: make, makePick: makePick, makeWord: makeWord, exprOf: exprOf, SITU: SITU, MAKERS: MAKERS, makeChoices: makeChoices, TYPES: Object.keys(MAKERS) };
+  return { make: make, makePick: makePick, makeCmp: makeCmp, makeOdd: makeOdd, PLAIN: PLAIN, makeWord: makeWord, exprOf: exprOf, SITU: SITU, MAKERS: MAKERS, makeChoices: makeChoices, TYPES: Object.keys(MAKERS) };
 })();
 
 if (typeof module !== 'undefined') module.exports = G.MathGen;

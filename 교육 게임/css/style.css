@@ -869,3 +869,24 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .draw-card.g-legendary, .draw-card.g-hidden { box-shadow: 0 0 0 3px #fff, 0 0 26px 10px rgba(255,210,63,.95); animation: reveal .7s ease-out, cardGlow 1s ease-in-out .7s infinite; }
 @keyframes cardGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18) saturate(1.2); } }
 @media (prefers-reduced-motion: reduce) { .combo-pop, .confetti, .draw-card.g-unique, .draw-card.g-legendary, .draw-card.g-hidden { animation: none; } .confetti { display: none; } }
+/* 2026-12-11 학습지 문제: 칸 수가 여러 가지인 수 배열표, 무늬 표, 긴 보기 */
+.pt-grid { --gc: 40px; }
+.pt-grid.c4 { --gc: 58px; } .pt-grid.c5 { --gc: 54px; } .pt-grid.c6 { --gc: 44px; } .pt-grid.c7 { --gc: 48px; } .pt-grid.c9 { --gc: 38px; }
+.pt-grid.c4 .pt-gc, .pt-grid.c5 .pt-gc, .pt-grid.c7 .pt-gc { height: 32px; font-size: 19px; }
+.pt-grid.pics .pt-gc { height: 34px; font-size: 22px; background: #fbf6ff; }
+.pt-gc.empty { background: #f3eee6; }
+.pt-cell.empty { background: #f3eee6; border-style: dashed; }
+.fmt-pattern .choice.wide2 { width: 186px; font-size: 22px; padding: 0 6px; white-space: nowrap; }
+.fmt-pattern .choices { flex-wrap: nowrap; }
+.math-panel.fmt-patkey .pt-grid { --gc: 32px; }
+.math-panel.fmt-patkey .pt-grid.c4 { --gc: 48px; } .math-panel.fmt-patkey .pt-grid.c5 { --gc: 44px; } .math-panel.fmt-patkey .pt-grid.c6 { --gc: 40px; } .math-panel.fmt-patkey .pt-grid.c7 { --gc: 40px; } .math-panel.fmt-patkey .pt-grid.c9 { --gc: 34px; }
+.math-panel.fmt-patkey .pt-grid.pics .pt-gc { height: 30px; font-size: 19px; }
+/* 2026-12-11 크기 비교 (>, =, <) */
+.q-text.cmp { font-size: 50px; }
+.q-text .qcmp { display: inline-block; color: #e8731b; min-width: 1.1em; text-align: center; }
+.choice.cmp-choice { font-size: 46px; width: 110px; }
+.math-panel.has-hint .q-text.cmp { font-size: 40px; }
+.fmt-pattern .choices.wide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 300px)); gap: 8px 14px; justify-content: center; }
+.fmt-pattern .choices.wide-grid .choice.wide2 { width: 100%; height: 50px; font-size: 24px; }
+.fmt-pick .q-text.small b { color: #e8731b; }
+.math-panel.fmt-pick .q-text.small { font-size: 36px; }
