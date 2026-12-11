@@ -890,3 +890,24 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .fmt-pattern .choices.wide-grid .choice.wide2 { width: 100%; height: 50px; font-size: 24px; }
 .fmt-pick .q-text.small b { color: #e8731b; }
 .math-panel.fmt-pick .q-text.small { font-size: 36px; }
+/* 2026-12-11 점검(check-quiz-ui) 고침 */
+/* 1) 긴 보기 2×2: 보너스 창(640px)에서도 칸 안에 */
+.fmt-pattern .choices.wide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 600px; }
+.fmt-pattern .choices.wide-grid .choice.wide2 { min-width: 0; overflow: hidden; text-overflow: clip; font-size: 22px; padding: 0 4px; }
+/* 2) 「다른 하나는?」 글이 길면 줄바꿈 */
+.math-panel.fmt-pick .q-text.small { white-space: normal; text-align: center; line-height: 1.15; }
+.math-panel.in-dialog.fmt-pick .q-text.small { font-size: 30px; }
+/* 3) 무늬 표(무늬 완성 개수)를 낮게 */
+.pt-grid.pics .pt-gc { height: 28px; font-size: 19px; }
+.fmt-pattern .q-msg { margin-top: 2px; }
+/* 4) 숫자 자판형: 왼쪽 문제, 오른쪽 자판 아래에 「괜찮아요」 글과 도움말 (아래로 넘치지 않게) */
+.math-panel.fmt-patkey { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lab lab" "pat pad" "pat msg" "pat hint"; grid-template-rows: auto auto auto 1fr; align-content: start; column-gap: 16px; row-gap: 2px; }
+.math-panel.fmt-patkey .q-label { grid-area: lab; }
+.math-panel.fmt-patkey .q-pattern { grid-area: pat; max-width: none; align-self: start; }
+.math-panel.fmt-patkey .keypad { grid-area: pad; align-self: start; }
+.math-panel.fmt-patkey .q-msg { grid-area: msg; width: 236px; font-size: 16px; margin: 0; text-align: center; }
+.math-panel.fmt-patkey .hint-slot { grid-area: hint; width: 236px; }
+.math-panel.fmt-patkey .hint-box.pt-hint { font-size: 15px; line-height: 1.3; }
+.math-panel.fmt-patkey .pt-core { font-size: 18px; }
+.math-panel.fmt-patkey .q-ans-line { font-size: 24px; }
+.math-panel.fmt-patkey .tut-answer-tip, .math-panel.fmt-patkey .q-tip { grid-column: 1 / -1; }

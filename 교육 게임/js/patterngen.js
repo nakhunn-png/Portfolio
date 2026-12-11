@@ -204,7 +204,7 @@ G.PatternGen = (function () {
     P7: function () {
       var S = pick(SETS), c = makeCore(S.items.slice()), len = c.core.length;
       if (len > 3) return MORE.P7();
-      var cols = len === 2 ? 6 : pick([6, 9]), rows = pick([3, 4]), n = rows * cols, shown = n - ri(Math.ceil(cols / 2), cols + 2);
+      var cols = len === 2 ? 6 : pick([6, 9]), rows = 3, n = rows * cols, shown = n - ri(Math.ceil(cols / 2), cols + 2);
       var full = repeat(c.core, n), target = pick(c.used), cells = full.map(function (it, i) { return { t: i < shown ? it : '', empty: i >= shown }; });
       var ans = full.filter(function (x) { return x === target; }).length, have = full.slice(0, shown).filter(function (x) { return x === target; }).length;
       return { kind: 'fullcount', grid: { cols: cols, cells: cells, pics: true }, seq: [], blank: -1, target: target, answer: ans, numeric: true, core: c.core,

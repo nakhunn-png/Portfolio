@@ -22,7 +22,7 @@ const SIZES = [[1280, 720], [1024, 768], [800, 600], [844, 390]];
 
 (async () => {
   const b = await chromium.launch();
-  let bad = 0, total = 0, inputBad = 0, inputN = 0, keyN = 0, keyBad = 0; const seen = {};
+  let bad = 0, total = 0, inputBad = 0, inputN = 0, keyN = 0, keyBad = 0; const seen = {}, cat = {};
   for (const [vw, vh] of SIZES) {
     const pg = await b.newPage({ viewport: { width: vw, height: vh } });
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
@@ -73,7 +73,7 @@ const SIZES = [[1280, 720], [1024, 768], [800, 600], [844, 390]];
           return { out, kind: q.p && (q.p.kind || q.p.type || (q.p.cmp ? 'cmp' : '')) };
         }, [boxSel, ctx]);
         total++;
-        if (res.out.length) { bad++; const k = [vw + 'x' + vh, diff, cs.name, res.kind, ctx, state].join(' ') + ' | ' + res.out.slice(0, 3).join(' / '); if (!seen[k]) seen[k] = 1; }
+        if (res.out.length) { bad++; cat[cs.name + ' · ' + (ctx === 'bubble' ? '보너스 창' : '준비 칸') + ' · ' + (['hard', 'veryhard', 'disaster'].indexOf(diff) >= 0 ? '자판' : '보기')] = (cat[cs.name + ' · ' + (ctx === 'bubble' ? '보너스 창' : '준비 칸') + ' · ' + (['hard', 'veryhard', 'disaster'].indexOf(diff) >= 0 ? '자판' : '보기')] || 0) + 1; const k = [vw + 'x' + vh, diff, cs.name, res.kind, ctx, state].join(' ') + ' | ' + res.out.slice(0, 3).join(' / '); if (!seen[k]) seen[k] = 1; }
         // 직접 입력: 처음 상태 하나에서만 (실제 마우스로)
         if (state === '처음' && rep === 0) {
           const plan = await pg.evaluate(([sel, ctx]) => {
@@ -114,7 +114,8 @@ const SIZES = [[1280, 720], [1024, 768], [800, 600], [844, 390]];
     if (errs.length) { console.log('오류', vw, errs.slice(0, 3)); bad++; }
     await pg.close();
   }
-  Object.keys(seen).slice(0, 60).forEach(k => console.log('  ' + k));
+  Object.keys(seen).slice(0, 40).forEach(k => console.log('  ' + k));
+  Object.keys(cat).sort((x, y) => cat[y] - cat[x]).forEach(k => console.log('  [종류별] ' + k + ' : ' + cat[k] + '개'));
   console.log('문제 화면 ' + total + '개 중 넘침·가림 ' + bad + '개');
   console.log('마우스로 직접 풀기 ' + inputN + '번 중 실패 ' + inputBad + '번, 키보드 입력 ' + keyN + '번 중 실패 ' + keyBad + '번');
   await b.close(); process.exit(bad || inputBad || keyBad ? 1 : 0);
