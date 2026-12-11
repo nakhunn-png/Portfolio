@@ -39,6 +39,8 @@ G.PatternGen = (function () {
   }
   function repeat(core, n) { var s = []; for (var i = 0; i < n; i++) s.push(core[i % core.length]); return s; }
   function coreText(core) { return core.join(' '); }
+  // 2026-12-11 해설 문장: 수 뒤에 붙는 조사(받침 있으면 이/은, 없으면 가/는). 0 영·1 일·3 삼·6 육·7 칠·8 팔·10 십 은 받침
+  function josa(n, withB, noB) { var t = String(n), last = t[t.length - 1], b = t.length > 1 && last === '0' ? true : '0136780'.indexOf(last) >= 0; return t + (b ? withB : noB); }
 
   // 그림 보기 4개: 줄에 나온 것 + 같은 묶음의 다른 것
   function pictureChoices(answer, used, items) {
@@ -65,7 +67,7 @@ G.PatternGen = (function () {
       var shown = Math.max(len * 2, Math.min(9, len * 2 + ri(0, len - 1) + (len === 2 ? ri(1, 3) : 0)));
       var seq = repeat(c.core, shown + 1);
       return { kind: 'next', set: S.name, seq: seq, blank: shown, answer: seq[shown], numeric: false,
-        ask: '규칙에 따라 ? 에 올 것은 무엇일까요?', core: c.core, rule: coreText(c.core) + ' 이(가) 되풀이돼요.',
+        ask: '규칙에 따라 ?에 올 것은 무엇일까요?', core: c.core, rule: '「' + coreText(c.core) + '」 묶음이 되풀이돼요.',
         choices: pictureChoices(seq[shown], c.used, S.items) };
     },
     // 빈칸에 올 것: 한 번 되풀이를 보여 준 뒤 가운데가 ?
@@ -74,7 +76,7 @@ G.PatternGen = (function () {
       var total = Math.min(10, Math.max(len * 3, 8)), blank = ri(len, total - 2);
       var seq = repeat(c.core, total);
       return { kind: 'middle', set: S.name, seq: seq, blank: blank, answer: seq[blank], numeric: false,
-        ask: '규칙에 따라 ? 에 알맞은 것은 무엇일까요?', core: c.core, rule: coreText(c.core) + ' 이(가) 되풀이돼요.',
+        ask: '규칙에 따라 ?에 알맞은 것은 무엇일까요?', core: c.core, rule: '「' + coreText(c.core) + '」 묶음이 되풀이돼요.',
         choices: pictureChoices(seq[blank], c.used, S.items) };
     },
     // 수 배열: 커지는 수 / 작아지는 수 / 되풀이되는 수
@@ -84,9 +86,9 @@ G.PatternGen = (function () {
         var digs = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]), code = pick(['AB', 'ABB', 'AAB', 'ABC']), map = {}, core = [];
         code.split('').forEach(function (ch) { if (map[ch] === undefined) map[ch] = digs[Object.keys(map).length]; core.push(map[ch]); });
         n = Math.min(9, core.length * 2 + 2); seq = repeat(core, n); blank = ri(core.length, n - 1);
-        rule = core.join(', ') + ' 이(가) 되풀이돼요.';
+        rule = '「' + core.join(', ') + '」 수 묶음이 되풀이돼요.';
         wrongs = digs.slice(0, 3).concat([seq[blank] + 1, seq[blank] - 1]);
-        return { kind: 'repeat', seq: seq, blank: blank, answer: seq[blank], numeric: true, ask: '규칙을 찾아 ? 에 알맞은 수를 구해요.',
+        return { kind: 'repeat', seq: seq, blank: blank, answer: seq[blank], numeric: true, ask: '규칙을 찾아 ?에 알맞은 수를 구해요.',
           rule: rule, core: core, choices: numberChoices(seq[blank], wrongs) };
       }
       // 2026-12-11 학습지(5단원 기본3·심화2): 2씩·3씩·5씩·11씩(11-22-33-44) 수 배열도 낸다
@@ -106,7 +108,7 @@ G.PatternGen = (function () {
       blank = ri(2, n - 1);
       var a = seq[blank];
       wrongs = [a + 1, a - 1, a + (mode === 'up' ? -d : d), a + (mode === 'up' ? d : -d), a + 10, a - 10, seq[blank - 1]];
-      return { kind: mode, seq: seq, blank: blank, answer: a, numeric: true, step: d, ask: '규칙을 찾아 ? 에 알맞은 수를 구해요.',
+      return { kind: mode, seq: seq, blank: blank, answer: a, numeric: true, step: d, ask: '규칙을 찾아 ?에 알맞은 수를 구해요.',
         rule: rule, choices: numberChoices(a, wrongs) };
     },
     // 수 배열표 (10칸씩 4줄). 색칠한 수가 d씩 커진다: 다음 색칠할 수 / 몇씩 커지는지
@@ -121,7 +123,7 @@ G.PatternGen = (function () {
         mode = 'next';
         var k = ri(3, Math.min(marked.length - 1, 5));
         blank = marked[k]; marked = marked.slice(0, k + 1);
-        answer = blank; ask = '색칠한 수의 규칙에 따라 ? 에 알맞은 수는?';
+        answer = blank; ask = '색칠한 수의 규칙에 따라 ?에 알맞은 수는?';
         wrongs = [answer + 1, answer - 1, answer + 10, answer - 10, answer + d, answer - d];
         rule = '색칠한 수는 ' + d + '씩 커져요.';
       } else {
@@ -129,7 +131,7 @@ G.PatternGen = (function () {
         marked = marked.slice(0, Math.min(marked.length, 6));
         answer = d; ask = '색칠한 수는 몇씩 커지나요?';
         wrongs = [1, 10, d + 1, d - 1, d + 10, 2];
-        rule = '색칠한 두 수 사이에 수가 몇 개 지나가는지 세어 봐요.';
+        rule = '색칠한 수에서 다음 색칠한 수까지 몇 칸을 가는지 세어 봐요.';
       }
       var cells = []; for (var v = base; v <= last; v++) cells.push({ t: v === blank ? '?' : String(v), on: marked.indexOf(v) >= 0, ask: v === blank });
       return { kind: 'grid-' + mode, grid: { start: base, rows: rows, marked: marked, blank: blank, cols: 10, cells: cells }, seq: [], blank: -1, answer: answer, numeric: true,
@@ -144,8 +146,8 @@ G.PatternGen = (function () {
       var total = Math.min(10, Math.max(len * 2 + 2, 7)), pics = repeat(c.core, total);
       var seq = pics.map(function (it) { return nums[c.used.indexOf(it)]; }), blank = ri(len, total - 1);
       return { kind: 'tonum', set: S.name, pics: pics, seq: seq, blank: blank, legend: legend, answer: seq[blank], numeric: true,
-        ask: '그림의 규칙을 수로 나타냈어요. ? 에 알맞은 수는?', core: c.core,
-        rule: legend.map(function (l) { return l.item + ' 은(는) ' + l.num; }).join(', ') + ' (으)로 나타내요.',
+        ask: '그림의 규칙을 수로 나타냈어요. ?에 알맞은 수는?', core: c.core,
+        rule: '그림을 수로 바꿔요: ' + legend.map(function (l) { return l.item + ' → ' + l.num; }).join(', '),
         choices: numberChoices(seq[blank], nums.concat([6, 7])) };
     }
   };
@@ -164,7 +166,7 @@ G.PatternGen = (function () {
     }
     var a = start + d * ask;
     return { kind: 'grid-fill', grid: { cols: opt.cols, cells: cells, start: start, step: d }, seq: [], blank: -1, answer: a, numeric: true, step: d,
-      ask: '규칙을 찾아 ? 에 알맞은 수를 구해요.', rule: '→ 쪽으로 ' + d + '씩, ↓ 쪽으로 ' + (d * opt.cols) + '씩 커져요.',
+      ask: '규칙을 찾아 ?에 알맞은 수를 구해요.', rule: '오른쪽(→)으로 ' + d + '씩, 아래쪽(↓)으로 ' + (d * opt.cols) + '씩 커져요.',
       choices: numberChoices(a, [a + 1, a - 1, a + d, a - d, a + d * opt.cols, a - d * opt.cols, a + 10]) };
   }
   // 그림의 수(잎·손가락)로 나타내기: 앞 몇 칸만 수가 있고 ? 칸을 채운다 (짝표 없음)
@@ -177,7 +179,7 @@ G.PatternGen = (function () {
     var total = Math.min(9, Math.max(core.length * 2 + 2, 6)), pics = repeat(core, total), shown = core.length, blank = ri(shown, total - 1);
     var seq = pics.map(function (it, i) { return i < shown || i === blank ? num[it] : null; });
     return { kind: 'count', pics: pics, seq: seq, blank: blank, counts: num, answer: num[pics[blank]], numeric: true, core: core,
-      ask: '잎·손가락 수로 규칙을 나타내요. ? 에 알맞은 수는?', rule: pr.map(function (x) { return x[0] + ' 은(는) ' + x[1]; }).join(', ') + ' — 잎이나 손가락을 세어 봐요.',
+      ask: '잎과 손가락의 수로 규칙을 나타냈어요. ?에 알맞은 수는?', rule: '잎과 손가락을 세어 봐요: ' + pr.map(function (x) { return x[0] + ' → ' + x[1]; }).join(', '),
       choices: numberChoices(num[pics[blank]], [pr[0][1], pr[1][1], 3, 4, 6]) };
   }
   // 이 묶음을 되풀이하면 seq 와 같은가 (맨 앞부터)
@@ -208,7 +210,7 @@ G.PatternGen = (function () {
       var full = repeat(c.core, n), target = pick(c.used), cells = full.map(function (it, i) { return { t: i < shown ? it : '', empty: i >= shown }; });
       var ans = full.filter(function (x) { return x === target; }).length, have = full.slice(0, shown).filter(function (x) { return x === target; }).length;
       return { kind: 'fullcount', grid: { cols: cols, cells: cells, pics: true }, seq: [], blank: -1, target: target, answer: ans, numeric: true, core: c.core,
-        ask: '규칙에 따라 무늬를 끝까지 완성하면 ' + target + ' 은(는) 모두 몇 개일까요?', rule: '지금 ' + have + '개 있어요. 빈칸에 들어갈 ' + target + ' 도 세어 더해요.',
+        ask: '규칙에 따라 무늬를 끝까지 채우면 ' + target + ' 모양은 모두 몇 개일까요?', rule: '지금 보이는 ' + target + ' 모양은 ' + have + '개예요. 빈칸에 들어갈 ' + target + ' 모양도 세어서 더해요.',
         choices: numberChoices(ans, [have, ans + 1, ans - 1, ans + 2, n - ans]) };
     },
     // 수 배열 고르기: 커지는·작아지는·두 수가 반복되는 규칙 (학습지 11·13번)
@@ -231,11 +233,11 @@ G.PatternGen = (function () {
       for (var v = base; v < base + 40; v++) cells.push({ t: String(v) });
       if (Math.random() < 0.5) {
         return { kind: 'arrow-num', grid: { cols: 10, cells: cells }, seq: [], blank: -1, answer: dd[1], numeric: true, dir: dd[0],
-          ask: '수 배열표에서 ' + dd[0] + ' 쪽으로 가면 몇씩 커지나요?', rule: '한 칸 옮겨 가서 두 수를 비교해 봐요.',
+          ask: '수 배열표에서 ' + dd[0] + ' 방향으로 한 칸 가면 몇씩 커지나요?', rule: '아무 수에서나 ' + dd[0] + ' 방향으로 한 칸 옮겨서 두 수를 비교해 봐요.',
           choices: numberChoices(dd[1], [1, 9, 10, 11, 2]) };
       }
       return { kind: 'arrow-dir', grid: { cols: 10, cells: cells }, seq: [], blank: -1, answer: dd[0], numeric: false, step: dd[1],
-        ask: dd[1] + '씩 커지는 방향은 어느 쪽일까요?', rule: '→ 쪽은 1씩, ↓ 쪽은 10씩 커져요. 대각선도 한 칸씩 가 봐요.',
+        ask: dd[1] + '씩 커지는 방향은 어느 쪽일까요?', rule: '오른쪽(→)은 1씩, 아래쪽(↓)은 10씩 커져요. 대각선(↘ ↙)도 한 칸 가서 두 수를 비교해 봐요.',
         choices: DIRS.map(function (x) { return x[0]; }) };
     }
   };

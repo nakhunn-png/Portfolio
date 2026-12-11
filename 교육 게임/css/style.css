@@ -911,3 +911,28 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .math-panel.fmt-patkey .pt-core { font-size: 18px; }
 .math-panel.fmt-patkey .q-ans-line { font-size: 24px; }
 .math-panel.fmt-patkey .tut-answer-tip, .math-panel.fmt-patkey .q-tip { grid-column: 1 / -1; }
+/* 2026-12-11 해설 잘 보이게: 위 줄과 띄우고, 줄 간격을 넉넉히, 글 상자로 묶음 */
+.q-msg { line-height: 1.35; word-break: keep-all; }
+.math-panel.has-hint .q-msg { margin-top: 6px; }
+.hint-box.pt-hint { margin-top: 8px; padding: 5px 14px; max-width: 94%; background: #fff6e0; border: 2px solid #f1d6a0; border-radius: 12px; color: #5a4636; font-size: 18px; line-height: 1.45; }
+.pt-hint-t { word-break: keep-all; text-align: center; }
+.math-panel.has-hint .hint-slot { margin: 6px 0 2px; }
+.math-panel.fmt-patkey .hint-box.pt-hint { margin-top: 4px; padding: 4px 8px; font-size: 15px; line-height: 1.4; max-width: 100%; }
+.math-panel.fmt-patkey .q-msg { margin-top: 4px; line-height: 1.3; }
+.math-panel.in-dialog .hint-box.pt-hint { font-size: 16px; }
+/* 2026-12-11 표·그림이 큰 규칙 문제(보기형): 왼쪽 문제, 오른쪽 보기 2×2 + 「괜찮아요」 + 도움말 (세로로 넘치지 않게) */
+.math-panel.fmt-patside { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "lab lab" "pat pad" "pat msg" "pat hint"; grid-template-rows: auto auto auto 1fr; align-content: start; column-gap: 16px; row-gap: 2px; }
+.math-panel.fmt-patside .q-label { grid-area: lab; }
+.math-panel.fmt-patside .q-pattern { grid-area: pat; align-self: start; }
+.math-panel.fmt-patside .choices { grid-area: pad; display: grid; grid-template-columns: repeat(2, 104px); gap: 8px; margin-top: 4px; align-self: start; }
+.math-panel.fmt-patside .choice { width: 104px; height: 54px; font-size: 32px; }
+.math-panel.fmt-patside .q-msg { grid-area: msg; width: 216px; font-size: 16px; margin: 4px 0 0; text-align: center; }
+.math-panel.fmt-patside .hint-slot { grid-area: hint; width: 216px; min-height: 0; }
+.math-panel.fmt-patside .hint-box.pt-hint { margin-top: 4px; padding: 4px 8px; font-size: 15px; line-height: 1.4; max-width: 100%; }
+.math-panel.fmt-patside .pt-core { font-size: 18px; }
+.math-panel.fmt-patside .tut-answer-tip { grid-column: 1 / -1; }
+.math-panel.fmt-patside .pt-grid { --gc: 36px; }
+.math-panel.fmt-patside .pt-grid.c4 { --gc: 50px; } .math-panel.fmt-patside .pt-grid.c5 { --gc: 46px; } .math-panel.fmt-patside .pt-grid.c6 { --gc: 42px; } .math-panel.fmt-patside .pt-grid.c7 { --gc: 42px; } .math-panel.fmt-patside .pt-grid.c9 { --gc: 36px; }
+.math-panel.fmt-patside .pt-cell { width: auto; flex: 1 1 0; max-width: 46px; min-width: 0; height: 42px; font-size: 22px; }
+.math-panel.fmt-patside .pt-row { width: 100%; gap: 4px; }
+.math-panel.fmt-patside .pt-row.pics .pt-cell { height: 34px; font-size: 20px; }

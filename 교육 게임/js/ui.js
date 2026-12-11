@@ -599,7 +599,7 @@ G.UI = (function () {
   // 규칙 찾기 도움: 되풀이되는 묶음을 상자로 보여 주거나 규칙 글을 보여 준다
   function patternHint(p) {
     var box = el('div', 'hint-box pt-hint');
-    if (p.core && !p.legend && (p.kind === 'next' || p.kind === 'middle' || p.kind === 'fullcount')) { var c = el('span', 'pt-core'); c.textContent = p.core.join(' '); box.appendChild(c); box.appendChild(el('span', 'pt-hint-t', '이(가) 되풀이돼요.')); }
+    if (p.core && !p.legend && (p.kind === 'next' || p.kind === 'middle' || p.kind === 'fullcount')) { var c = el('span', 'pt-core'); c.textContent = p.core.join(' '); box.appendChild(c); box.appendChild(el('span', 'pt-hint-t', '묶음이 되풀이돼요.')); }
     else box.appendChild(el('span', 'pt-hint-t', p.rule));
     return box;
   }
@@ -677,7 +677,7 @@ G.UI = (function () {
     if (p.pattern) fmt = p.numeric && D && D.keypad ? 'keypad' : 'choice';
     if (p.cmp) fmt = 'choice';   // 크기 비교는 언제나 >, =, < 고르기   // 규칙 찾기: 그림 답은 언제나 고르기, 수 답은 어려움부터 직접 쓴다
     // 형식마다 문제 칸 배치를 바꾼다 (css 의 .fmt-…)
-    container.className = container.className.replace(/\s*fmt-\S+/g, '') + ' fmt-' + (p.pattern ? 'pattern' + (fmt === 'keypad' ? ' fmt-patkey' : '') : p.word ? 'word' + (p.word === 'story' && fmt === 'keypad' ? ' fmt-wordkey' : '') : p.pick ? 'pick' : fmt);
+    container.className = container.className.replace(/\s*fmt-\S+/g, '') + ' fmt-' + (p.pattern ? 'pattern' + (fmt === 'keypad' ? ' fmt-patkey' : (p.grid || p.pics) && !p.wide ? ' fmt-patside' : '') : p.word ? 'word' + (p.word === 'story' && fmt === 'keypad' ? ' fmt-wordkey' : '') : p.pick ? 'pick' : fmt);
     var head = el('div', 'q-label');
     head.textContent = q.kind === 'final' ? '마무리 문제 · 정답 ' + A.run.correct + ' / ' + minCorrect()
       : q.kind === 'bubble' ? '보너스 문제!' + (A.B && A.B.gimmick === 'dark' ? ' 맞히면 조명이 켜져요' : '')
@@ -773,7 +773,11 @@ G.UI = (function () {
           row.dataset.lock = '1';
           Array.prototype.forEach.call(row.children, function (x) { if (x.dataset.right) x.classList.add('show-answer'); });
           msg2.className = 'q-msg soft';
-          msg2.textContent = p.pick ? '정답은 ' + p.text + ' 이에요.' : '정답은 ' + p.answer + '이에요. 다음 문제로 가요.';
+          // 2026-12-11 「정답은 2이에요」처럼 조사가 어색하던 것: 수는 받침에 맞춰, 식·그림·기호는 「」로 묶어서
+          var lastNum = p.pick && /[0-9]$/.test(p.text) ? +p.text.slice(-1) : null;
+          msg2.textContent = p.pick ? '정답은 「' + p.text + '」' + (lastNum !== null ? G.MathGen.josa(lastNum, '이에요', '예요').slice(1) : '') + '. 다음 문제로 가요.'
+            : typeof p.answer === 'number' ? '정답은 ' + G.MathGen.josa(p.answer, '이에요', '예요') + '. 다음 문제로 가요.'
+            : '정답은 「' + p.answer + '」! 다음 문제로 가요.';
           if (q.kind !== 'final') q.left--;
           next(1900);
         }
@@ -1308,7 +1312,7 @@ G.UI = (function () {
     $('prep-diff').textContent = D.name; $('prep-diff').className = 'hud-chip diff-chip d-' + D.key;
     hearts($('bt-hearts')); hearts($('prep-hearts'));
     if (A.mode === 'prep' && A.quiz && !A.quiz.done) { A.quiz.p = null; renderQuiz($('prep-math'), A.quiz, refreshPrep); }   // 숫자 자판·식 가리기가 바로 바뀐다
-    toast('난이도를 「' + D.name + '」(으)로 바꿨어요! 친구들은 그대로예요.', 2600);
+    toast('「' + D.name + '」 난이도로 바꿨어요! 친구들은 그대로예요.', 2600);
   }
 
   /* ───────── 결과 (11장) ───────── */

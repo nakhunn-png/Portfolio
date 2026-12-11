@@ -7,6 +7,8 @@ var G = globalThis.G || (globalThis.G = {});
 G.MathGen = (function () {
   var CHOICES = 4;   // 보기 수 (2026-11-26: 모든 난이도 3 → 4개)
   function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }   // a 이상 b 이하 정수
+  // 2026-12-11 해설 문장: 수 뒤 조사 (받침 있으면 앞 것, 없으면 뒤 것). 0 영·1 일·3 삼·6 육·7 칠·8 팔·10 십 은 받침
+  function josa(n, withB, noB) { var t = String(n), last = t[t.length - 1], b = t.length > 1 && last === '0' ? true : '0136780'.indexOf(last) >= 0; return t + (b ? withB : noB); }
 
   /* 문제 하나: { type, text, answer, nums, op, wrongs[] }
    * text 는 화면에 그대로 쓰는 식. 빈칸 문제는 □ 를 쓴다. */
@@ -49,9 +51,9 @@ G.MathGen = (function () {
     // 2026-12-11 학습지(2단원 심화2 6번): 10을 사이에 둔 같은 값 — 9 + 1 = □ + 5, 3 + □ = 8 + 2
     A6: function () {
       var a = ri(1, 9), b = 10 - a, c = ri(1, 9), x = 10 - c;
-      if (Math.random() < 0.5) return { text: a + ' + ' + b + ' = □ + ' + c, answer: x, nums: [a, b, c], op: 'eq', hint: a + ' + ' + b + ' 는 10이에요. □ + ' + c + ' 도 10이 되어야 해요.',
+      if (Math.random() < 0.5) return { text: a + ' + ' + b + ' = □ + ' + c, answer: x, nums: [a, b, c], op: 'eq', hint: a + ' + ' + b + ' = 10이에요. 그러니까 □ + ' + c + '도 10이 되어야 해요.',
         wrongs: [x + 1, x - 1, c, 10 + c, a] };
-      return { text: c + ' + □ = ' + a + ' + ' + b, answer: x, nums: [c, a, b], op: 'eq', hint: a + ' + ' + b + ' 는 10이에요. ' + c + ' + □ 도 10이 되어야 해요.',
+      return { text: c + ' + □ = ' + a + ' + ' + b, answer: x, nums: [c, a, b], op: 'eq', hint: a + ' + ' + b + ' = 10이에요. 그러니까 ' + c + ' + □도 10이 되어야 해요.',
         wrongs: [x + 1, x - 1, c, 10 + c, b] };
     },
     // 받아올림 있는 (몇)+(몇): 합 11~18
@@ -89,7 +91,7 @@ G.MathGen = (function () {
       var a, b;
       do { a = ri(11, 18); b = ri(2, 9); } while (b <= a % 10 || a - b < 2);
       var d = a - b;
-      return { text: a + ' − □ = ' + d, answer: b, nums: [a, d], op: 'blank-', hint: a + '에서 몇을 빼야 ' + d + '이(가) 될까요? ' + d + '에서 ' + a + '까지 세어 봐요.',
+      return { text: a + ' − □ = ' + d, answer: b, nums: [a, d], op: 'blank-', hint: a + '에서 몇을 빼야 ' + josa(d, '이', '가') + ' 될까요? ' + d + '에서 ' + a + '까지 이어 세어 봐요.',
         wrongs: [b + 1, b - 1, a + d, a - 10, 10 - b + (a % 10)] };
     },
     // 받아올림 없는 두 자리 덧셈: (몇십몇)+(몇) 또는 (몇십몇)+(몇십몇)
@@ -173,7 +175,7 @@ G.MathGen = (function () {
     } while (++tries < 200 && (L.text === R.text || (wantEq ? L.answer !== R.answer : Math.abs(L.answer - R.answer) > 4 || L.answer === R.answer)));
     var ans = L.answer > R.answer ? '>' : L.answer < R.answer ? '<' : '=';
     return { type: 'K', cmp: true, text: L.text + ' ○ ' + R.text, left: L, right: R, answer: ans, nums: [L.answer, R.answer], op: 'cmp',
-      choices: ['>', '=', '<'], hint: '양쪽을 먼저 계산해요: 왼쪽 ' + L.answer + ', 오른쪽 ' + R.answer };
+      choices: ['>', '=', '<'], hint: '왼쪽은 ' + L.answer + ', 오른쪽은 ' + josa(R.answer, '이에요', '예요') + '. 더 큰 쪽으로 입을 벌려요.' };
   }
   function makeOdd(types) {
     var ts = plainOf(types).filter(function (t) { return t !== 'A4'; }); if (!ts.length) return null;   // 10 − □ 는 답마다 식이 하나뿐
@@ -285,7 +287,7 @@ G.MathGen = (function () {
     return p;
   }
 
-  return { make: make, makePick: makePick, makeCmp: makeCmp, makeOdd: makeOdd, PLAIN: PLAIN, makeWord: makeWord, exprOf: exprOf, SITU: SITU, MAKERS: MAKERS, makeChoices: makeChoices, TYPES: Object.keys(MAKERS) };
+  return { josa: josa, make: make, makePick: makePick, makeCmp: makeCmp, makeOdd: makeOdd, PLAIN: PLAIN, makeWord: makeWord, exprOf: exprOf, SITU: SITU, MAKERS: MAKERS, makeChoices: makeChoices, TYPES: Object.keys(MAKERS) };
 })();
 
 if (typeof module !== 'undefined') module.exports = G.MathGen;
