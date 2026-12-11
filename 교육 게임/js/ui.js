@@ -657,6 +657,7 @@ G.UI = (function () {
     return box;
   }
   function renderQuiz(container, q, onDone) {
+    container._quiz = q;   // 2026-12-11 이 칸에 지금 떠 있는 문제 묶음 (지난 타이머가 덮어쓰지 않게)
     container.innerHTML = '';
     if (quizFinished(q)) {
       q.done = true;
@@ -749,7 +750,8 @@ G.UI = (function () {
     (p.pattern && /fmt-pat(key|side)/.test(container.className) && typeof pb !== 'undefined' && pb ? pb : container).appendChild(hintSlot);
     if (q.tries > 0 && !p.pick) { hintSlot.appendChild(hintNode(p)); container.classList.add('has-hint'); } else container.classList.remove('has-hint');
 
-    function next(ms) { setTimeout(function () { q.p = null; renderQuiz(container, q, onDone); }, ms); }
+    // 2026-12-11 다음 문제 타이머가 그사이 다른 판·다른 문제로 바뀐 칸을 덮어쓰지 않게 (그 칸의 지금 문제가 q 일 때만)
+    function next(ms) { setTimeout(function () { if (container._quiz !== q) return; q.p = null; renderQuiz(container, q, onDone); }, ms); }
     // 답 하나 내기 (모든 형식이 함께 쓴다)
     function submit(ok, node) {
       if (row.dataset.lock) return;

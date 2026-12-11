@@ -814,7 +814,7 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .pt-gc.blank { background: #fff3a8; border: 2px dashed #e8731b; color: #e8731b; }
 .fmt-pattern .choices { margin-top: 6px; }
 .fmt-pattern .choice { height: 56px; font-size: 34px; }
-.fmt-pattern .q-label { margin-bottom: -4px; }
+.fmt-pattern .q-label { margin-bottom: 0; }
 .fmt-pattern .hint-slot { min-height: 0; }
 .math-panel.fmt-patkey { flex-direction: row; flex-wrap: wrap; align-content: flex-start; justify-content: center; column-gap: 18px; }
 .fmt-patkey .q-pattern { width: auto; flex: 0 1 auto; max-width: 470px; }
@@ -978,3 +978,8 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .math-panel.fmt-patkey { grid-template-areas: "lab lab" "pat ans" "pat pad" "pat msg"; grid-template-rows: auto auto auto 1fr; }
 .math-panel.fmt-patside { grid-template-areas: "lab lab" "pat pad" "pat msg"; grid-template-rows: auto auto 1fr; }
 .math-panel.fmt-patkey .q-pattern .hint-slot, .math-panel.fmt-patside .q-pattern .hint-slot { width: 100%; justify-content: center; margin-top: 2px; }
+/* 2026-12-11 보너스 창(폭 640)의 「다른 하나 고르기」: 보기 4개가 창 안에 (정답 반짝임으로 커져도) */
+.math-panel.in-dialog.fmt-pick .choices { gap: 10px; }
+.math-panel.in-dialog.fmt-pick .choice.wide { width: 128px; font-size: 24px; }
+.math-panel.in-dialog .choice.show-answer { animation-name: pulseSmall; }
+@keyframes pulseSmall { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
