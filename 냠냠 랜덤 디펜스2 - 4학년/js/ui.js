@@ -94,6 +94,7 @@ G.UI = (function () {
   }
   function toast(text, ms) {
     var t = $('toast'); t.textContent = text; t.classList.remove('hidden'); toast.at = performance.now();
+    t.classList.toggle('low', A.mode === 'prep');   // 2026-12-14 준비 화면: 문제 칸·자판을 가리지 않게 아래 출전 칸 위에 띄운다
     clearTimeout(toast.tm); toast.tm = setTimeout(function () { t.classList.add('hidden'); }, ms || 1800);
   }
   function floatText(x, y, text, cls) {
@@ -1055,7 +1056,7 @@ G.UI = (function () {
         var okBtn;
         cells.forEach(function (c) {
           if (c === 'del') key('지우기', 'del', back);
-          else if (c === 'x') { if (p.kind === 'frac') key('다음 칸', 'nx', function () { cur = cur === 'w' ? 'n' : cur === 'n' ? 'd' : 'w'; show(); }); else if (p.kind === 'dec') key('.', 'dot', function () { put('.'); }); else key('', 'blank', function () {}); }
+          else if (c === 'x') { if (p.kind === 'frac') key('다음 칸', 'nx', function () { cur = cur === 'w' ? 'n' : cur === 'n' ? 'd' : 'w'; show(); }); else if (p.kind === 'dec') key('.', 'decpt', function () { put('.'); }); else key('', 'blank', function () {}); }
           else if (c === 'ok') okBtn = key('확인', 'ok', function () { check(okBtn); });
           else key(String(c), c === 0 ? 'zero' : '', function () { put(String(c)); });
         });

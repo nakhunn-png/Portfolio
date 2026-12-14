@@ -232,33 +232,34 @@ G.G4 = (function () {
     p.explain = fracExplain(a, b, op, ans);
     return done(p);
   }
+  function EQ(h) { return '<span class="eq">' + h + '</span>'; }
   function fracExplain(a, b, op, ans) {
-    var d = a.d, st = [], E = function (f) { return frHTML(f); };
+    var d = a.d, st = [], E = function (f) { return frHTML(f); };   // EQ: 식은 줄 중간에서 끊지 않는다
     function frRaw(w, n) { return '<span class="fr">' + (w ? '<span class="fw">' + w + '</span>' : '') + '<span class="fs"><span class="fn">' + n + '</span><span class="fd">' + d + '</span></span></span>'; }
     if (op === '+') {
       if (!a.w && !b.w) {
         st.push('분모가 같으면 <b>분자끼리</b> 더해요. 분모 ' + d + '는 그대로예요.');
-        st.push(E(a) + ' + ' + E(b) + ' = ' + frRaw(0, a.n + b.n));
-        if (a.n + b.n >= d) st.push('분자가 분모보다 크면 대분수로 바꿔요: ' + frRaw(0, a.n + b.n) + ' = ' + E(ans));
+        st.push(EQ(E(a) + ' + ' + E(b) + ' = ' + frRaw(0, a.n + b.n)));
+        if (a.n + b.n >= d) st.push('분자가 분모보다 크면 대분수로 바꿔요: ' + EQ(frRaw(0, a.n + b.n) + ' = ' + E(ans)));
       } else {
         st.push('<b>자연수끼리</b>, <b>분수끼리</b> 따로 더해요.');
-        st.push('자연수: ' + a.w + ' + ' + b.w + ' = ' + (a.w + b.w) + ' · 분수: ' + frRaw(0, a.n) + ' + ' + frRaw(0, b.n) + ' = ' + frRaw(0, a.n + b.n));
-        if (a.n + b.n >= d) st.push('분수 부분이 1보다 크면 1을 자연수로 올려요: ' + frRaw(a.w + b.w, a.n + b.n) + ' = ' + E(ans));
-        else st.push('모으면 ' + E(ans));
+        st.push('자연수: ' + EQ(a.w + ' + ' + b.w + ' = ' + (a.w + b.w)) + ' · 분수: ' + EQ(frRaw(0, a.n) + ' + ' + frRaw(0, b.n) + ' = ' + frRaw(0, a.n + b.n)));
+        if (a.n + b.n >= d) st.push('분수 부분이 1보다 크면 1을 자연수로 올려요: ' + EQ(frRaw(a.w + b.w, a.n + b.n) + ' = ' + E(ans)));
+        else st.push('모으면 ' + EQ(E(ans)));
       }
       return { steps: st, fig: fracBars(d, units(a), units(b)), legend: '주황 = ' + frText(a) + ', 파랑 = ' + frText(b) };
     }
     if (!a.w && !b.w) {
       st.push('분모가 같으면 <b>분자끼리</b> 빼요. 분모 ' + d + '는 그대로예요.');
-      st.push(E(a) + ' ' + MINUS + ' ' + E(b) + ' = ' + E(ans));
+      st.push(EQ(E(a) + ' ' + MINUS + ' ' + E(b) + ' = ' + E(ans)));
     } else if (a.n >= b.n) {
       st.push('<b>자연수끼리</b>, <b>분수끼리</b> 따로 빼요.');
-      st.push('자연수: ' + a.w + ' ' + MINUS + ' ' + b.w + ' = ' + (a.w - b.w) + ' · 분수: ' + frRaw(0, a.n) + ' ' + MINUS + ' ' + frRaw(0, b.n) + ' = ' + frRaw(0, a.n - b.n));
+      st.push('자연수: ' + EQ(a.w + ' ' + MINUS + ' ' + b.w + ' = ' + (a.w - b.w)) + ' · 분수: ' + EQ(frRaw(0, a.n) + ' ' + MINUS + ' ' + frRaw(0, b.n) + ' = ' + frRaw(0, a.n - b.n)));
       st.push('모으면 ' + E(ans));
     } else {
       st.push('분수 부분 ' + frRaw(0, a.n) + '에서 ' + frRaw(0, b.n) + '을 뺄 수 없어요. 자연수에서 <b>1을 빌려</b> 와요.');
-      st.push(E(a) + ' = ' + frRaw(a.w - 1, a.n + d) + '  (1 = ' + frRaw(0, d) + ')');
-      st.push(frRaw(a.w - 1, a.n + d) + ' ' + MINUS + ' ' + E(b) + ' = ' + E(ans));
+      st.push(EQ(E(a) + ' = ' + frRaw(a.w - 1, a.n + d)) + ' ' + EQ('(1 = ' + frRaw(0, d) + ')'));
+      st.push(EQ(frRaw(a.w - 1, a.n + d) + ' ' + MINUS + ' ' + E(b) + ' = ' + E(ans)));
     }
     return { steps: st, fig: fracBars(d, units(a), units(b), true), legend: '주황 = 남은 것, X = 뺀 ' + frText(b) };
   }
@@ -344,7 +345,7 @@ G.G4 = (function () {
   function decExplain(a, b, op, r) {
     var st = [];
     st.push('<b>소수점을 맞추어</b> 세로로 써요.');
-    if (a.dp !== b.dp) st.push('자리가 비면 0이 있다고 생각해요: ' + (a.dp < b.dp ? decStr(a.c, a.dp) + ' = ' + decStr(a.c, b.dp) : decStr(b.c, b.dp) + ' = ' + decStr(b.c, a.dp)));
+    if (a.dp !== b.dp) st.push('자리가 비면 0이 있다고 생각해요: ' + EQ(a.dp < b.dp ? decStr(a.c, a.dp) + ' = ' + decStr(a.c, b.dp) : decStr(b.c, b.dp) + ' = ' + decStr(b.c, a.dp)));
     st.push(op === '+' ? '같은 자리끼리 더하고, 10이 되면 <b>윗자리로 1을 올려요</b>.' : '같은 자리끼리 빼고, 뺄 수 없으면 <b>윗자리에서 10을 빌려</b> 와요.');
     var full = decStr(r, Math.max(a.dp, b.dp)), short = decStr(r);
     st.push('답: <b>' + short + '</b>' + (full !== short ? ' (' + full + '처럼 끝자리 0은 쓰지 않아도 돼요)' : ''));
@@ -365,7 +366,7 @@ G.G4 = (function () {
     p.type = 'W1'; p.story = S.t(decStr(p.a.c, p.a.dp), decStr(p.b.c, p.b.dp)); p.pic = { key: S.pic, emo: S.emo };
     p.html = '<span class="g4-expr-hint">식: □ ' + (S.op === '+' ? '+' : MINUS) + ' □</span>'; p.unit = S.unit; p.long = true; p.calc = false;
     p.text = p.story; p.choices = makeChoices(p, p.wrongs);
-    p.explain.steps.unshift('식: ' + decStr(p.a.c, p.a.dp) + ' ' + (S.op === '+' ? '+' : MINUS) + ' ' + decStr(p.b.c, p.b.dp) + (S.op === '+' ? ' (모두 → 더하기)' : ' (남은 · 더 → 빼기)'));
+    p.explain.steps.unshift('식: ' + EQ(decStr(p.a.c, p.a.dp) + ' ' + (S.op === '+' ? '+' : MINUS) + ' ' + decStr(p.b.c, p.b.dp)) + (S.op === '+' ? ' (모두 → 더하기)' : ' (남은 · 더 → 빼기)'));
     return p;
   }
   var STORY_FRAC = [
@@ -380,7 +381,7 @@ G.G4 = (function () {
     p.story = S.t(frHTML(p.a), frHTML(p.b)); p.pic = { key: S.pic, emo: S.emo };
     p.html = '<span class="g4-expr-hint">식: □ ' + (S.op === '+' ? '+' : MINUS) + ' □</span>';
     p.text = S.t(frText(p.a), frText(p.b)); p.choices = makeChoices(p, p.wrongs);
-    p.explain.steps.unshift('식: ' + frHTML(p.a) + ' ' + (S.op === '+' ? '+' : MINUS) + ' ' + frHTML(p.b) + (S.op === '+' ? ' (모두 → 더하기)' : ' (남은 → 빼기)'));
+    p.explain.steps.unshift('식: ' + EQ(frHTML(p.a) + ' ' + (S.op === '+' ? '+' : MINUS) + ' ' + frHTML(p.b)) + (S.op === '+' ? ' (모두 → 더하기)' : ' (남은 → 빼기)'));
     return p;
   }
 
@@ -413,7 +414,7 @@ G.G4 = (function () {
   /* 도형 길이·각도 */
   function measure(type, story, ans, unit, fig, steps, wrongs) {
     var p = { type: type, kind: 'int', html: '', story: story, answer: ans, unit: unit, long: true, fig: fig, wrongs: wrongs };
-    p.text = story; p.explain = { steps: steps, fig: fig };
+    p.text = story; p.explain = { steps: steps.map(function (s, i) { return i === steps.length - 1 ? EQ(s) : s; }), fig: fig };   // 계산 줄은 끊지 않는다
     return done(p);
   }
   function triMeasure() {

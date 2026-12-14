@@ -1,5 +1,5 @@
 /* 캐릭터 도트 그림 (임시 그림) — 1편 nyam-defense 에서 가져와 2편 모자·무기를 더했다
- * config.js 의 look 값을 재료로 32×32 칸의 귀여운 2~3등신 캐릭터를 만든다.
+ * config.js 의 look 값을 재료로 32×32 칸 캐릭터를 만든다. 4학년판(2026-12-14)은 머리를 줄이고 몸을 늘린 2.8등신에 눈썹을 넣었다.
  * 실제 그림이 준비되면 assets/캐릭터/<번호>.png 로 넣으면 자동으로 바뀐다.
  */
 var G = globalThis.G || (globalThis.G = {});
@@ -9,37 +9,59 @@ G.CharArt = (function () {
   var EYE = '#2a1f2e', WHITE = '#ffffff', BLUSH = '#ff9fb0', MOUTH = '#b8475a';
   var GOLD = '#ffd23f', GOLD2 = '#d9a21b', METAL = '#dfe6ee';
 
+  // 2026-12-14 4학년판: 머리를 줄이고 몸을 늘린 2.8등신, 눈썹과 또렷한 눈, 볼터치 없음, 옷 음영·어깨 장식.
+  // 모자·동물 귀는 1편 좌표 그대로 그리되 머리 크기에 맞게 줄여서(T) 얹는다.
+  var HEAD_S = 0.74, OLD_CX = 16, OLD_CY = 12, NEW_CY = 9.5;
+  function shrink(g) {
+    var T = Object.create(g);
+    T.px = function (x, y, c) { g.px(Math.floor(16 + (Math.round(x) + 0.5 - OLD_CX) * HEAD_S), Math.floor(NEW_CY + (Math.round(y) + 0.5 - OLD_CY) * HEAD_S), c); };
+    return T;
+  }
   function make(ch) {
-    var L = ch.look, g = new P.Grid(32, 32);
+    var L = ch.look, g0 = new P.Grid(32, 32), g = g0;
     var skin = L.skin || '#ffd9b8', hair = L.hair, out = L.outfit, out2 = L.outfit2 || sh(out, -0.3);
-    var grade = ch.grade;
+    var grade = ch.grade, high = grade === 'unique' || grade === 'legendary' || grade === 'hidden';
+    var BROW = sh(hair, -0.45), BOOT = '#4a3328', LEG = sh(out2, -0.25);
 
     // ── 뒤쪽 (날개, 망토, 긴 머리) ──
     if (L.extra === 'wings') {
-      var wc = ch.grade === 'legendary' ? '#d9ffd0' : '#d6fbff';
-      g.ellipse(7, 17, 4, 5, wc); g.ellipse(25, 17, 4, 5, wc);
+      var wc = grade === 'legendary' ? '#d9ffd0' : '#d6fbff';
+      g.ellipse(7, 16, 4, 5.4, wc); g.ellipse(25, 16, 4, 5.4, wc);
       g.ellipse(8, 22, 3, 3, sh(wc, -0.08)); g.ellipse(24, 22, 3, 3, sh(wc, -0.08));
+      g.vline(7, 13, 19, sh(wc, -0.12)); g.vline(25, 13, 19, sh(wc, -0.12));
     }
-    if (L.extra === 'cape') { g.rect(10, 18, 12, 8, L.capeColor); g.rect(9, 22, 14, 4, sh(L.capeColor, -0.15)); }
-    if (L.hairStyle === 'long') { g.rect(8, 11, 3, 11, hair); g.rect(21, 11, 3, 11, hair); g.rect(9, 21, 2, 1, sh(hair, -0.2)); g.rect(21, 21, 2, 1, sh(hair, -0.2)); }
-    if (L.hairStyle === 'twin') { g.ellipse(7, 15, 2.6, 4, hair); g.ellipse(25, 15, 2.6, 4, hair); g.px(8, 11, '#ff6f91'); g.px(23, 11, '#ff6f91'); }
+    if (L.extra === 'cape') {
+      var cp = L.capeColor;
+      g.rect(11, 15, 10, 10, cp); g.rect(10, 22, 12, 6, cp); g.hline(9, 22, 27, sh(cp, -0.2));
+      g.vline(10, 22, 27, sh(cp, -0.2)); g.vline(21, 22, 27, sh(cp, -0.2));
+    }
+    if (L.hairStyle === 'long') { g.rect(10, 8, 2, 10, hair); g.rect(20, 8, 2, 10, hair); g.px(10, 18, sh(hair, -0.2)); g.px(21, 18, sh(hair, -0.2)); }
+    if (L.hairStyle === 'twin') { g.ellipse(8.5, 12.5, 2.2, 4.2, hair); g.ellipse(23.5, 12.5, 2.2, 4.2, hair); g.px(9, 8, '#ff6f91'); g.px(22, 8, '#ff6f91'); }
 
-    // ── 몸 ──
-    g.rect(12, 18, 8, 6, out);
-    g.rect(12, 22, 8, 1, out2);                 // 허리띠
-    g.rect(13, 23, 6, 1, out2);
-    if (grade === 'unique' || grade === 'legendary') { g.rect(12, 22, 8, 1, GOLD); g.px(15, 22, GOLD2); g.px(16, 22, GOLD2); }
-    if (grade === 'epic') g.px(16, 20, '#e6c3ff');
-    if (grade === 'epic' || grade === 'unique' || grade === 'legendary') { g.px(12, 18, sh(out, 0.35)); g.px(19, 18, sh(out, 0.35)); }
-    if (grade === 'legendary') { g.px(16, 19, '#bfffb0'); g.px(15, 20, '#bfffb0'); g.px(16, 20, GOLD); g.px(17, 20, '#bfffb0'); }
-    // 팔
-    g.rect(10, 18, 2, 3, out); g.rect(20, 18, 2, 3, out);
+    // ── 몸 (길어진 몸통과 다리) ──
+    g.rect(15, 14, 2, 1, sh(skin, -0.15));                // 목
+    g.rect(12, 15, 8, 8, out);                            // 윗옷
+    g.vline(12, 16, 22, sh(out, -0.2)); g.vline(19, 16, 22, sh(out, -0.2));   // 옆 그림자
+    g.vline(16, 16, 20, out2);                            // 앞 여밈
+    g.px(14, 15, out2); g.px(15, 16, out2); g.px(17, 15, out2); g.px(16, 16, out2);   // 깃
+    g.hline(12, 19, 21, out2);                            // 허리띠
+    g.px(15, 21, high ? GOLD : sh(out2, 0.35)); g.px(16, 21, high ? GOLD2 : sh(out2, 0.35));
+    // 어깨 장식
+    if (grade === 'epic') { g.px(12, 15, sh(out, 0.35)); g.px(19, 15, sh(out, 0.35)); g.px(14, 18, '#e6c3ff'); }
+    if (high) { g.rect(10, 15, 3, 2, grade === 'unique' ? METAL : GOLD); g.rect(19, 15, 3, 2, grade === 'unique' ? METAL : GOLD); g.px(10, 15, WHITE); g.px(19, 15, WHITE); }
+    if (grade === 'legendary') { g.px(16, 18, GOLD); g.px(15, 18, '#bfffb0'); g.px(17, 18, '#bfffb0'); g.px(16, 17, '#bfffb0'); g.px(16, 19, '#bfffb0'); }
+    // 팔과 손
+    g.rect(10, 16, 2, 5, out); g.rect(20, 16, 2, 5, out);
+    g.hline(10, 11, 20, out2); g.hline(20, 21, 20, out2);
     g.rect(10, 21, 2, 1, skin); g.rect(20, 21, 2, 1, skin);
-    // 다리와 신발
-    g.rect(13, 24, 2, 2, sh(out2, -0.2)); g.rect(17, 24, 2, 2, sh(out2, -0.2));
-    g.rect(12, 26, 3, 1, '#6b4a3a'); g.rect(17, 26, 3, 1, '#6b4a3a');
+    // 바지와 다리, 장화
+    g.rect(13, 22, 6, 2, LEG);
+    g.rect(13, 24, 2, 4, LEG); g.rect(17, 24, 2, 4, LEG); g.px(14, 24, sh(LEG, 0.2)); g.px(18, 24, sh(LEG, 0.2));
+    g.rect(12, 28, 3, 2, BOOT); g.rect(17, 28, 3, 2, BOOT); g.px(13, 28, '#6b4a3a'); g.px(18, 28, '#6b4a3a');
 
     // ── 머리 ──
+    var T = shrink(g0);
+    g = T;
     if (L.ears === 'bunny') {
       g.ellipse(12, 3.5, 1.8, 4.5, L.earColor); g.ellipse(20, 3.5, 1.8, 4.5, L.earColor);
       g.vline(12, 1, 5, '#ffb7c8'); g.vline(20, 1, 5, '#ffb7c8');
@@ -48,35 +70,38 @@ G.CharArt = (function () {
     if (L.ears === 'bear') { g.ellipse(9, 6, 2.6, 2.6, L.earColor); g.ellipse(23, 6, 2.6, 2.6, L.earColor); g.px(9, 6, '#ffb7c8'); g.px(23, 6, '#ffb7c8'); }
     if (L.ears === 'fox') { g.line(8, 7, 9, 1, L.earColor); g.line(9, 7, 10, 2, L.earColor); g.line(10, 7, 11, 3, L.earColor); g.px(9, 2, '#ffffff');
       g.line(24, 7, 23, 1, L.earColor); g.line(23, 7, 22, 2, L.earColor); g.line(22, 7, 21, 3, L.earColor); g.px(23, 2, '#ffffff'); }
-    if (L.ears === 'elf') { g.line(9, 12, 6, 10, skin); g.line(9, 13, 7, 11, skin); g.line(22, 12, 25, 10, skin); g.line(22, 13, 24, 11, skin); }
+    g = g0;
+    if (L.ears === 'elf') { g.line(11, 9, 8, 7, skin); g.line(11, 10, 9, 8, skin); g.line(21, 9, 24, 7, skin); g.line(21, 10, 23, 8, skin); }
 
-    g.ellipse(16, 12, 7.2, 6.6, skin);
-    // 머리카락 윗부분
-    for (var y = 4; y <= 9; y++) for (var x = 7; x <= 24; x++) {
-      var dx = (x + 0.5 - 16) / 7.4, dy = (y + 0.5 - 12) / 6.9;
+    g.ellipse(16, 9.6, 5.4, 5.2, skin);                   // 얼굴 (11~21열, 5~14줄)
+    g.px(11, 12, sh(skin, -0.12)); g.px(21, 12, sh(skin, -0.12));   // 턱선
+    for (var y = 3; y <= 7; y++) for (var x = 10; x <= 22; x++) {   // 머리카락 윗부분
+      var dx = (x + 0.5 - 16) / 5.9, dy = (y + 0.5 - 9.4) / 5.8;
       if (dx * dx + dy * dy <= 1) g.px(x, y, hair);
     }
-    // 앞머리
-    g.hline(10, 21, 10, hair); g.px(12, 11, hair); g.px(13, 11, hair); g.px(17, 11, hair); g.px(20, 11, hair); g.px(21, 11, hair);
-    g.rect(9, 10, 2, 3, hair); g.rect(21, 10, 2, 3, hair);
-    if (L.hairStyle === 'bob' || L.hairStyle === 'long' || L.hairStyle === 'twin') { g.rect(9, 10, 2, 7, hair); g.rect(21, 10, 2, 7, hair); }
-    if (L.hairStyle === 'spiky') { g.px(10, 5, hair); g.px(9, 6, hair); g.px(13, 4, hair); g.px(12, 4, hair); g.px(16, 3, hair); g.px(17, 3, hair); g.px(20, 4, hair); g.px(22, 5, hair); g.px(23, 7, hair); }
-    // 머리카락 반짝임
-    g.px(12, 6, sh(hair, 0.35)); g.px(13, 6, sh(hair, 0.35)); g.px(11, 7, sh(hair, 0.35));
+    g.hline(11, 21, 7, hair); g.px(12, 8, hair); g.px(13, 8, hair); g.px(18, 8, hair); g.px(20, 8, hair); g.px(21, 8, hair);   // 앞머리
+    g.rect(10, 6, 2, 4, hair); g.rect(21, 6, 2, 4, hair);   // 옆머리
+    if (L.hairStyle === 'bob' || L.hairStyle === 'long' || L.hairStyle === 'twin') { g.rect(10, 6, 2, 8, hair); g.rect(21, 6, 2, 8, hair); }
+    if (L.hairStyle === 'spiky') { g.px(11, 3, hair); g.px(10, 4, hair); g.px(13, 2, hair); g.px(14, 2, hair); g.px(16, 1, hair); g.px(17, 2, hair); g.px(19, 2, hair); g.px(21, 3, hair); g.px(22, 4, hair); }
+    g.px(13, 4, sh(hair, 0.35)); g.px(14, 4, sh(hair, 0.35)); g.px(12, 5, sh(hair, 0.35));   // 머리카락 반짝임
 
-    // 얼굴
-    g.rect(12, 13, 2, 2, EYE); g.rect(18, 13, 2, 2, EYE);
-    g.px(12, 13, WHITE); g.px(18, 13, WHITE);
-    g.rect(10, 15, 2, 1, BLUSH); g.rect(20, 15, 2, 1, BLUSH);
-    g.px(15, 16, MOUTH); g.px(16, 16, MOUTH);
+    // 얼굴: 눈썹, 또렷한 눈, 작은 입
+    g.hline(12, 14, 9, BROW); g.hline(17, 19, 9, BROW);
+    g.rect(13, 10, 2, 2, EYE); g.rect(17, 10, 2, 2, EYE);
+    g.px(13, 10, WHITE); g.px(17, 10, WHITE);
+    g.px(16, 12, sh(skin, -0.18));                         // 코
+    g.px(15, 13, '#9a3d4c'); g.px(16, 13, '#9a3d4c');      // 입
 
     if (L.ears === 'cat') {
+      g = T;
       g.line(9, 3, 9, 7, L.earColor); g.line(10, 4, 11, 6, L.earColor); g.px(10, 5, L.earColor); g.px(10, 6, '#ffb7c8');
       g.line(22, 3, 22, 7, L.earColor); g.line(21, 4, 20, 6, L.earColor); g.px(21, 5, L.earColor); g.px(21, 6, '#ffb7c8');
+      g = g0;
     }
 
-    // ── 모자 ──
+    // ── 모자 (머리 크기에 맞게 줄여서) ──
     var hc = L.hatColor;
+    g = T;
     switch (L.hat) {
       case 'hood':
         for (y = 4; y <= 10; y++) for (x = 7; x <= 24; x++) { var a = (x + 0.5 - 16) / 7.8, b = (y + 0.5 - 12) / 7.4; if (a * a + b * b <= 1) g.px(x, y, hc); }
@@ -199,6 +224,7 @@ G.CharArt = (function () {
         g.px(16, 3, GOLD); g.px(16, 4, GOLD);
         break;
     }
+    g = g0;
 
     // ── 무기 ──
     if (L.weapon === 'sword') {

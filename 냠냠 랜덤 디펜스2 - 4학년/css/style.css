@@ -1157,7 +1157,7 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .g4-pad .key { height: auto; font-size: 24px; padding: 0; }
 .g4-pad .key.del, .g4-pad .key.nx { font-size: 16px; }
 .g4-pad .key.nx { background: #fff3c4; }
-.g4-pad .key.dot { font-size: 34px; line-height: 1; }
+.g4-pad .key.decpt { font-size: 34px; line-height: 1; }
 .g4-pad .key.blank { visibility: hidden; }
 .g4-pad .key.ok { grid-row: span 2; font-size: 20px; }
 .g4-pad .key.zero { grid-column: span 3; }
@@ -1184,14 +1184,14 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .choice.small.g4-choice { width: auto; min-width: 82px; height: 58px; padding: 0 6px; font-size: 24px; display: inline-flex; align-items: center; justify-content: center; }
 /* 틀렸을 때 해설 창 */
 .g4x { position: absolute; inset: 0; z-index: 42; background: rgba(30,20,44,.62); display: flex; align-items: center; justify-content: center; }
-.g4x-card { width: 640px; max-height: 520px; background: var(--paper); border: 5px solid var(--ink); border-radius: 20px; box-shadow: 0 6px 0 var(--ink); padding: 12px 20px 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; animation: guideIn .25s ease-out; }
+.g4x-card { width: 760px; max-height: 520px; background: var(--paper); border: 5px solid var(--ink); border-radius: 20px; box-shadow: 0 6px 0 var(--ink); padding: 12px 20px 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; animation: guideIn .25s ease-out; }
 .g4x-title { margin: 0; font-size: 26px; font-weight: normal; color: #e0603a; }
 .g4x-ans { display: flex; gap: 14px; font-size: 24px; align-items: center; }
 .g4x-mine, .g4x-right { display: inline-flex; align-items: center; gap: 6px; border-radius: 12px; padding: 4px 12px; border: 3px solid var(--ink); }
 .g4x-mine { background: #e8e2ec; color: #7a6a80; text-decoration: line-through; text-decoration-thickness: 2px; }
 .g4x-right { background: #b8f5b0; }
 .g4x-body { display: flex; gap: 14px; align-items: center; width: 100%; min-height: 0; }
-.g4x-steps { flex: 1; margin: 0; padding-left: 26px; font-size: 19px; line-height: 1.5; text-align: left; word-break: keep-all; }
+.g4x-steps { flex: 1; min-width: 0; margin: 0; padding-left: 26px; font-size: 19px; line-height: 1.5; text-align: left; word-break: keep-all; }
 .g4x-steps li { margin: 2px 0; }
 .g4x-steps .fr { font-size: 1.2em; margin: 0 2px; }
 .g4x-fig { flex: none; max-width: 300px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -1225,3 +1225,7 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .g4-typed .g4-expr { font-size: 36px; row-gap: 4px; }
 .g4x-ans .fr { font-size: 1.25em; }
 .bq-choices .choice.small.g4-choice { min-width: 0; flex: 1 1 0; max-width: 84px; height: 56px; font-size: 21px; padding: 0 3px; }
+
+/* 2026-12-14 해설: 식은 줄 중간에서 끊지 않는다 */
+.g4x-steps .eq, .g4-story .eq { white-space: nowrap; display: inline-block; }
+.toast.low { top: 398px; left: 353px; max-width: 600px; font-size: 18px; }
