@@ -10,8 +10,8 @@ G.UI = (function () {
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function img(src, cls, w, h) { var i = el('img', 'pix ' + (cls || '')); i.src = src; i.alt = ''; if (w) i.width = w; if (h) i.height = h; return i; }
-  function charURL(id) { return G.Pixel.toURL('캐릭터/' + id, G.CharArt.sprite(id)); }
-  function shadowURL(id) { return G.Pixel.toURL('그림자/' + id, G.CharArt.shadow(id)); }
+  function charURL(id) { return G.Pixel.toURL(G.CharArt.key() + '캐릭터/' + id, G.CharArt.sprite(id)); }
+  function shadowURL(id) { return G.Pixel.toURL(G.CharArt.key() + '그림자/' + id, G.CharArt.shadow(id)); }
 
   /* ───────── 저장 ───────── */
   function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
@@ -122,6 +122,34 @@ G.UI = (function () {
     ['n1', 'n9', 'e5', 'u2', 'n11', 'e2', 'l2'].forEach(function (id, i) {
       var im = img(charURL(id), '', 112, 112); im.style.left = (i * 132 + 10) + 'px'; im.style.animationDelay = (i * 0.15) + 's'; box.appendChild(im);
     });
+  }
+
+  /* ───────── 캐릭터 모습 고르기 (2026-12-15) ─────────
+   * 처음 「시작하기」(이어 할 판이 있으면 「이어 하기」, 「도전 영역」도)를 누를 때 한 번만 묻는다.
+   * 「귀여운 캐릭터」 = 1학년판과 같은 그림, 「어른 캐릭터」 = 4학년 그림. 고른 것은 G.CharArt가 이 기기에 저장한다.
+   * 선생님 모드 「처음처럼 되돌리기」와 「게임 초기화」도 이 선택은 지우지 않는다 (한 번 정하면 되돌릴 수 없다) */
+  function withCharStyle(next) {
+    if (G.CharArt.style()) { next(); return; }
+    var d = el('div', 'dialog style-pick');
+    d.appendChild(el('h2', '', '어떤 캐릭터로 할까요?'));
+    var row = el('div', 'style-cards');
+    [['cute', '귀여운 캐릭터', G.CharArt.cute, '귀여운'], ['adult', '어른 캐릭터', G.CharArt.adult, '']].forEach(function (o) {
+      var c = el('button', 'style-card');
+      var pics = el('div', 'style-pics');
+      ['n1', 'e5', 'l2'].forEach(function (id) { pics.appendChild(img(G.Pixel.toURL(o[3] + '캐릭터/' + id, o[2].sprite(id)), '', 96, 96)); });
+      c.appendChild(pics); c.appendChild(el('div', 'style-name', o[1]));
+      c.onclick = function () { confirmStyle(o[0], o[1], next); };
+      row.appendChild(c);
+    });
+    d.appendChild(row);
+    d.appendChild(el('p', 'style-warn', '⚠️ 한 번 설정하면 되돌릴 수 없습니다.'));
+    overlay(d);
+  }
+  function confirmStyle(s, name, next) {
+    dialog('「' + name + '」로 정할까요?', '⚠️ 한 번 설정하면 되돌릴 수 없습니다.', [
+      { text: '네, 정할게요', cls: 'orange', fn: function () { G.CharArt.setStyle(s); goTitle(); next(); } },
+      { text: '다시 고를래요', cls: 'green', fn: function () { withCharStyle(next); } }
+    ]);
   }
 
   /* ───────── 상점 (2026-11-27) ─────────
@@ -2193,11 +2221,11 @@ G.UI = (function () {
 
     $('chest-img').src = G.Pixel.toURL('기타/뽑기상자', G.MiscArt.chest());
     Array.prototype.forEach.call(document.querySelectorAll('.coin-ico'), function (i) { i.src = G.Pixel.toURL('기타/코인', G.MiscArt.coin()); });
-    $('btn-start').onclick = goMap;
-    $('btn-resume').onclick = resumeStage;
+    $('btn-start').onclick = function () { withCharStyle(goMap); };
+    $('btn-resume').onclick = function () { if (getResume()) withCharStyle(resumeStage); else resumeStage(); };
     $('btn-book').onclick = function () { openBook('title'); };
     $('btn-challenge').onclick = function () {
-      if (challengeOpen()) G.Plays.open(); else if (C.onlyStages) toast('오늘은 규칙 찾기만 해요!'); else toast('스테이지 ' + C.challengeUnlock + ' 「' + G.stageByNo(C.challengeUnlock).name + '」을 깨면 열려요!');
+      if (challengeOpen()) withCharStyle(function () { G.Plays.open(); }); else if (C.onlyStages) toast('오늘은 규칙 찾기만 해요!'); else toast('스테이지 ' + C.challengeUnlock + ' 「' + G.stageByNo(C.challengeUnlock).name + '」을 깨면 열려요!');
     };
     $('btn-music').onclick = toggleMusic; refreshMusic();
     $('btn-sfx').onclick = toggleSfx; refreshSfx();

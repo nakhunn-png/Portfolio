@@ -23,7 +23,7 @@ G.Plays = (function () {
     C.achievements.forEach(function (a) {
       var done = Ch.achDone(S.progress, a.key), row = el('div', 'ach' + (done ? ' done' : ''));
       var ico = el('div', 'ach-ico');
-      if (a.char) ico.appendChild(H.img(done ? H.charURL(a.char) : G.Pixel.toURL('그림자/' + a.char, G.CharArt.shadow(a.char)), '', 44, 44));
+      if (a.char) ico.appendChild(H.img(done ? H.charURL(a.char) : G.Pixel.toURL(G.CharArt.key() + '그림자/' + a.char, G.CharArt.shadow(a.char)), '', 44, 44));
       else ico.textContent = a.gift ? '🪙' : '🌈';
       row.appendChild(ico);
       var txt = el('div', 'ach-txt');

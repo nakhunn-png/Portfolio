@@ -309,3 +309,25 @@ G.CharArt = (function () {
 
   return { sprite: sprite, shadow: shadow, overrideList: overrideList };
 })();
+
+/* 2026-12-15 캐릭터 모습 고르기: 처음 「시작하기」를 누르면 「귀여운 캐릭터」(1학년판과 같은 그림, characters-cute.js)와
+ * 「어른 캐릭터」(이 파일의 4학년 그림) 가운데 하나를 고른다. 고른 것은 이 기기에 저장되고 바꿀 수 없다.
+ * 아직 안 골랐으면 어른 캐릭터로 그린다. G.CharArt.sprite·shadow는 고른 모습을 그린다 */
+(function () {
+  var KEY = '냠냠2_4학년_캐릭터모습', adult = G.CharArt, cute = G.CharArtCute || adult, style = null;
+  try { style = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
+  if (style !== 'cute' && style !== 'adult') style = null;
+  function cur() { return style === 'cute' ? cute : adult; }
+  G.CharArt = {
+    adult: adult, cute: cute,
+    style: function () { return style; },
+    setStyle: function (s) {
+      if (style || (s !== 'cute' && s !== 'adult')) return;   // 한 번 고르면 바꾸지 않는다
+      style = s; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { }
+    },
+    key: function () { return style === 'cute' ? '귀여운' : ''; },   // 화면 그림 주소를 모습마다 따로 저장
+    sprite: function (id) { return cur().sprite(id); },
+    shadow: function (id) { return cur().shadow(id); },
+    overrideList: adult.overrideList
+  };
+})();

@@ -1258,3 +1258,13 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .math-panel.fmt-g4.fit1 .g4-fig.wide { width: 210px; }
 .math-panel.fmt-g4.fit2 .g4-fig.wide { width: 170px; }
 .g4x-fig svg.g4-graph { max-width: 330px; max-height: 230px; }
+
+/* 2026-12-15 처음 시작할 때 캐릭터 모습 고르기 */
+.dialog.style-pick { width: 820px; max-width: 900px; padding: 14px 20px; }
+.style-cards { display: flex; gap: 20px; justify-content: center; margin: 4px 0 8px; }
+.style-card { flex: 1 1 0; min-width: 0; background: #fff; border: 5px solid var(--ink); border-radius: 16px; box-shadow: 0 5px 0 var(--ink); padding: 10px 8px 8px; cursor: pointer; font-family: inherit; color: var(--ink); }
+.style-card:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.style-pics { display: flex; justify-content: center; gap: 2px; }
+.style-pics img { width: 96px; height: 96px; }
+.style-name { font-size: 30px; margin-top: 4px; white-space: nowrap; }
+.dialog.style-pick p.style-warn { color: #d33; font-size: 24px; margin: 8px 0 2px; }
