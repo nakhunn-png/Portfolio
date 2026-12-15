@@ -10,15 +10,16 @@ var G = globalThis.G || (globalThis.G = {});
 G.CURRICULUM = {
   name: '4학년 수학 (분수·소수·삼각형·사각형·꺾은선그래프·다각형)',   // 선생님 안내 창에 보이는 이름
 
-  /* 섬(단원). 지도에 이 차례로 보여요. unit 번호(1, 2, 4, 3)는 바꾸지 마세요.
-   * stages 의 no 11 은 원래 있는 판(무늬 궁전), 12 는 새로 더한 판이에요. 새 판은 13, 14 … 를 써요 (10은 도전의 탑). */
+  /* 섬(단원). 지도에 이 차례로 보여요. unit 번호(1, 2, 3)는 바꾸지 마세요.
+   * stages 에 이미 있는 판 번호(7, 8, 9, 11)를 적으면 그 판을 이 섬으로 옮기고, 적은 차례대로 늘어놓아요. 새 판은 13, 14 … 를 써요 (10은 도전의 탑).
+   * 2026-12-15 11차: 삼각형 섬과 사각형 섬을 하나로 합쳤어요 (단원마다 물어볼 것이 적어서). 두 단원 문제가 섞여 나와요. */
   islands: [
     { unit: 1, name: '분수 덧뺄셈', deco: ['🍰', '🌴', '🐙'] },
     { unit: 2, name: '소수 덧뺄셈', deco: ['⛄', '🌵', '🦂'] },
-    { unit: 4, name: '삼각형',     deco: ['🔺', '📐', '🔷'], stages: [
-        { no: 11, name: '세모 궁전', types: ['T1', 'T2'], format: 'choice', tip: '변의 길이와 각을 보고 삼각형의 이름을 맞혀요!' },
-        { no: 12, name: '각도 사막', look: 5, types: ['T2', 'T1'], format: 'choice', tip: '삼각형의 세 각을 모두 더하면 180°예요.' } ] },
-    { unit: 3, name: '사각형',     deco: ['🚀', '🎡', '👑'] },
+    { unit: 3, name: '삼각형·사각형', deco: ['🔺', '🚀', '👑'], stages: [
+        { no: 11, name: '세모네모 궁전', types: ['T1', 'R1'], format: 'choice', tip: '변의 길이와 각을 보고 삼각형과 사각형의 이름을 맞혀요!' },
+        { no: 12, name: '각도 사막', look: 5, types: ['T2', 'R2'], format: 'choice', tip: '삼각형의 세 각의 합은 180°, 사각형의 네 각의 합은 360°예요.' },
+        { no: 7 }, { no: 8 }, { no: 9 } ] },
     { name: '꺾은선그래프', deco: ['📈', '🌡️', '🧇'], stages: [   // 2026-12-15 5단원
         { no: 13, name: '그래프 농장', look: 1, types: ['G1'], format: 'choice', tip: '세로 눈금 한 칸이 얼마인지 먼저 알아봐요!' },
         { no: 14, name: '기온 관측소', look: 4, types: ['G1', 'G2'], format: 'choice', tip: '선이 많이 기울어질수록 많이 변한 거예요.' } ] },
@@ -30,14 +31,14 @@ G.CURRICULUM = {
   ],
 
   /* 처음부터 열린 섬 수. 1 = 처음 여는 기기에서는 첫 섬만 열리고, 섬의 마지막 판을 깨면 다음 섬이 열려요.
-   * 6 으로 바꾸면 여섯 섬 모두 처음부터 열려요 (섬 안의 판은 차례대로). 2026-12-15 6 → 1 */
+   * 5 로 바꾸면 다섯 섬 모두 처음부터 열려요 (섬 안의 판은 차례대로). 2026-12-15 6 → 1 */
   openIslands: 1,
 
   /* 숨은 난이도 「재앙」이 열리는 스테이지 번호 (「아주 어려움」 이상으로 깨면).
    * 2026-12-15: 마지막 섬(다각형)의 마지막 판 17 다각형 거인 */
   disasterStage: 17,
 
-  /* 스테이지(1~9, 11)마다 낼 문제
+  /* 스테이지(1~9)마다 낼 문제 (11·12 는 위 섬 목록에 있어요)
    *   types : 낼 문제 종류 코드 목록 / format: 4학년 문제는 'choice' 로 두면 돼요 (어려움부터는 저절로 직접 쓰기)
    *   tip   : 스테이지를 시작할 때 잠깐 보이는 말 / name: 스테이지 이름
    * 4학년 문제 종류 (js/grade4.js):
@@ -53,9 +54,9 @@ G.CURRICULUM = {
     4:  { name: '소수 눈나라', types: ['D1', 'D2'], format: 'choice', tip: '소수점을 맞추어 계산해요. 눈보라가 불면 친구 하나가 잠깐 얼어요.' },
     5:  { name: '소수 사막', types: ['D3', 'D4'], format: 'choice', tip: '자리가 비면 0이 있다고 생각해요. 모래폭풍이 불면 적이 다른 길로 가요!' },
     6:  { name: '소수 전갈 왕', types: ['D2', 'D3', 'D4', 'W1'], format: 'choice', tip: '보스가 나오면 영웅을 끌어서 빨간 원을 피해요!' },
-    7:  { name: '사각형 정거장', types: ['R1'], format: 'choice', tip: '평행한 변과 직각을 찾아 사각형의 이름을 맞혀요!' },
-    8:  { name: '둘레 놀이공원', types: ['R2', 'R1'], format: 'choice', tip: '깜깜해서 친구들이 가까운 적만 봐요. 보너스 문제를 맞히면 조명이 켜져요!' },
-    9:  { name: '냠냠 마왕', types: ['F5', 'F6', 'D2', 'D3', 'W1', 'W2', 'T1', 'T2', 'R1', 'R2', 'G1', 'G2', 'V1', 'V2'], format: 'choice', tip: '마왕은 세 번 변신해요. 마지막에는 5문제를 연속으로 맞혀 마지막 일격!' }
+    7:  { name: '도형 정거장', types: ['R1', 'T1', 'R2', 'T2'], format: 'choice', tip: '평행한 변, 직각, 같은 길이의 변을 찾아봐요!' },
+    8:  { name: '둘레 놀이공원', types: ['R2', 'T2', 'R1', 'T1'], format: 'choice', tip: '깜깜해서 친구들이 가까운 적만 봐요. 보너스 문제를 맞히면 조명이 켜져요!' },
+    9:  { name: '냠냠 마왕', types: ['F5', 'F6', 'D2', 'D3', 'W1', 'W2', 'T1', 'T2', 'R1', 'R2'], format: 'choice', tip: '마왕은 세 번 변신해요. 마지막에는 5문제를 연속으로 맞혀 마지막 일격!' }
   },
 
   /* 도전의 탑: from 층부터 types 문제를 더 섞어요 */
@@ -109,7 +110,7 @@ G.CURRICULUM = {
     var list = (Array.isArray(isl.stages) ? isl.stages : []).filter(function (o) { return o && typeof o === 'object'; });
     list.forEach(function (o, k) {
       var old = typeof o.no === 'number' ? byNo(o.no) : null;
-      if (old && !made[o.no]) { applyQuiz(old, o); return; }   // 이미 있는 스테이지면 문제만 바꾼다
+      if (old && !made[o.no]) { applyQuiz(old, o); old.unit = isl.unit; return; }   // 이미 있는 스테이지면 문제만 바꾸고 이 섬으로 옮긴다 (2026-12-15)
       var no = o.no;
       if (typeof no !== 'number' || no === TOWER || made[no] || no < 1 || no !== Math.floor(no)) {
         if (no !== undefined) warn('스테이지 번호 ' + no + ' 은(는) 쓸 수 없어서 다른 번호를 붙였어요');
@@ -156,7 +157,14 @@ G.CURRICULUM = {
   islands.forEach(function (x) { if (order.indexOf(x.unit) < 0 && C.stages.some(function (st) { return st.unit === x.unit; })) order.push(x.unit); });
   if (order.length) {
     var out = [];
-    order.forEach(function (u) { C.stages.forEach(function (st) { if (st.unit === u) out.push(st); }); });
+    // 2026-12-15 섬의 stages 에 적은 판은 적은 차례대로, 나머지는 원래 차례로
+    var listed = {};
+    islands.forEach(function (x) { (x.stages || []).forEach(function (o, k) { if (o && typeof o.no === 'number') listed[o.no] = k; }); });
+    order.forEach(function (u) {
+      var inU = C.stages.filter(function (st) { return st.unit === u; });
+      inU.sort(function (a, b) { var ka = listed[a.no], kb = listed[b.no]; ka = ka === undefined ? 1e3 + inU.indexOf(a) : ka; kb = kb === undefined ? 1e3 + inU.indexOf(b) : kb; return ka - kb; });
+      Array.prototype.push.apply(out, inU);
+    });
     C.stages.forEach(function (st) { if (out.indexOf(st) < 0) { st.ready = false; out.push(st); } });
     C.stages.length = 0; Array.prototype.push.apply(C.stages, out);
   }
