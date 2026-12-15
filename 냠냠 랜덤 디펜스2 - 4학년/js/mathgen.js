@@ -180,7 +180,9 @@ G.MathGen = (function () {
       var type = types[Math.floor(Math.random() * types.length)];
       p = MAKERS[type]();
       p.type = type; k = pkey(p);
-      var at = recent.indexOf(k);
+      var at = recent.lastIndexOf(k);   // 2026-12-15 가장 최근에 나온 자리로 본다
+      // 2026-12-15 주머니로 틀을 고르게 내는 문제(사각형)는 최근 25문제 안에만 없으면 된다. 150으로 막으면 글이 고정된 문제가 모두 막혀 숫자만 다른 문제만 남았다
+      if (at >= 0 && p.bagged && at < recent.length - 25) at = -1;
       if (at < 0) { best = null; break; }
       if (at < bestAt) { best = p; bestAt = at; }   // 모두 최근에 나온 문제면 가장 오래전에 나온 것을 낸다
     } while (++tries < 40);

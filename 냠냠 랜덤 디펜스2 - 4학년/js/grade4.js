@@ -164,7 +164,8 @@ G.G4 = (function () {
       if (shape === '직사각형') s += ticks(A, B, 1) + ticks(Dd, Cc, 1) + ticks(B, Cc, 2) + ticks(A, Dd, 2);
     }
     if (o.sides) { if (o.sides[0]) s += sideLabel(A, B, o.sides[0]); if (o.sides[1]) s += sideLabel(B, Cc, o.sides[1]); if (o.sides[2]) s += sideLabel(Cc, Dd, o.sides[2]); if (o.sides[3]) s += sideLabel(Dd, A, o.sides[3]); }
-    if (o.angles) { if (o.angles[0]) s += arc(A, B, Dd, 20, '#e0403a', o.angles[0]); if (o.angles[1]) s += arc(B, Cc, A, 20, '#e0403a', o.angles[1]); }
+    if (o.angles) { if (o.angles[0]) s += arc(A, B, Dd, 20, '#e0403a', o.angles[0]); if (o.angles[1]) s += arc(B, Cc, A, 20, '#e0403a', o.angles[1]);
+      if (o.angles[2]) s += arc(Cc, Dd, B, 20, '#e0403a', o.angles[2]); if (o.angles[3]) s += arc(Dd, A, Cc, 20, '#e0403a', o.angles[3]); }   // 2026-12-15 C·D 자리도
     return svg(220, 160, s);
   }
 
@@ -459,20 +460,83 @@ G.G4 = (function () {
       why: '나머지 한 각: 180° − ' + x + '° − ' + x + '° = ' + y + '°<br>' + (eq ? '세 각이 모두 60°이면 세 변의 길이도 모두 같아요. <b>정삼각형</b>이에요.' : '두 각의 크기가 같으면 두 변의 길이도 같아요. <b>이등변삼각형</b>이에요.'),
       wr: eq ? ['이등변삼각형', '예각삼각형', '직각삼각형'] : ['정삼각형', '예각삼각형', '둔각삼각형'] }, triSVG('이등변삼각형', { marks: false, angles: ['?', x + '°', x + '°'] }));
   }
-  function quadName() {
-    var v = ri(0, 6), n = ri(3, 15), m = ri(3, 15), ang = pick([50, 55, 60, 65, 70, 75, 80, 100, 105, 110, 115, 120, 125, 130]);
-    if (m === n) m = n + 2;
-    if (v <= 1) return nameProblem('R1', pick(QUAD_Q), function (s) { return quadSVG(s); });   // 뜻을 묻는 문제
-    var Q = [
-      { a: '정사각형', q: '네 변의 길이가 모두 ' + n + 'cm이고, 네 각이 모두 직각인 사각형이 있습니다. 이 사각형의 이름으로 가장 알맞은 것은 무엇일까요?', why: '네 변의 길이가 모두 같고 네 각이 모두 직각이면 <b>정사각형</b>이에요.', fig: quadSVG('정사각형', { sides: [n + 'cm'] }) },
-      { a: '마름모', q: '네 변의 길이가 모두 ' + n + 'cm이고, 한 각의 크기가 ' + ang + '°인 사각형이 있습니다. 이 사각형의 이름으로 가장 알맞은 것은 무엇일까요?', why: '네 변의 길이가 모두 같지만 직각이 아니니 정사각형이 아니에요. <b>마름모</b>예요.', fig: quadSVG('마름모', { sides: [n + 'cm'], angles: [ang < 90 ? '' : ang + '°', ang < 90 ? ang + '°' : ''] }) },
-      { a: '직사각형', q: '네 각이 모두 직각이고, 가로가 ' + Math.max(n, m) + 'cm, 세로가 ' + Math.min(n, m) + 'cm인 사각형이 있습니다. 이 사각형의 이름으로 가장 알맞은 것은 무엇일까요?', why: '네 각이 모두 직각이지만 네 변의 길이가 같지 않아요. <b>직사각형</b>이에요.', fig: quadSVG('직사각형', { sides: [Math.max(n, m) + 'cm', Math.min(n, m) + 'cm'] }) },
-      { a: '평행사변형', q: '마주 보는 두 쌍의 변이 서로 평행하고, 이웃한 두 변의 길이가 ' + Math.max(n, m) + 'cm, ' + Math.min(n, m) + 'cm이며, 한 각이 ' + ang + '°인 사각형이 있습니다. 이 사각형의 이름으로 가장 알맞은 것은 무엇일까요?', why: '두 쌍의 변이 평행하고, 네 변이 같지도 않고 직각도 없어요. <b>평행사변형</b>이에요.', fig: quadSVG('평행사변형', { sides: [Math.max(n, m) + 'cm', Math.min(n, m) + 'cm'] }) },
-      { a: '사다리꼴', q: '평행한 변이 한 쌍뿐인 사각형이 있습니다. 평행한 두 변의 길이는 ' + Math.min(n, m) + 'cm, ' + Math.max(n, m) + 'cm입니다. 이 사각형의 이름으로 가장 알맞은 것은 무엇일까요?', why: '평행한 변이 한 쌍이라도 있으면 <b>사다리꼴</b>이에요.', fig: quadSVG('사다리꼴', { sides: [Math.min(n, m) + 'cm', '', Math.max(n, m) + 'cm'] }) }
-    ][v - 2];
-    Q.wr = QUAD_ORDER.filter(function (x) { return x !== Q.a; });
-    return figName('R1', Q, Q.fig);
+  /* 2026-12-15 10차: 사각형 문제가 여전히 자주 겹쳤다. 글은 같고 숫자만 다른 문제가 많았기 때문이다.
+   * 문제 틀(템플릿)을 크게 늘리고, 「주머니」로 모든 틀이 한 번씩 나온 뒤에야 같은 틀이 다시 나오게 한다 (기기마다 저장) */
+  var BAG_KEY = '냠냠2_4학년_문제주머니', BAGS = null;
+  function bag(name, n) {
+    if (!BAGS) { try { BAGS = JSON.parse(localStorage.getItem(BAG_KEY) || '{}') || {}; } catch (e) { BAGS = {}; } }
+    var b = BAGS[name];
+    if (!b || !b.left || b.n !== n) b = BAGS[name] = { n: n, left: [], hist: [] };
+    if (!b.hist) b.hist = [];
+    if (!b.left.length) {   // 새 주머니: 바로 전 주머니 끝에 나온 틀은 새 주머니 앞쪽에 두지 않는다
+      var K = Math.min(4, Math.floor(n / 2)), all = [];
+      for (var i = 0; i < n; i++) all.push(i);
+      shuffle(all);
+      var front = all.filter(function (x) { return b.hist.indexOf(x) < 0; }), back = all.filter(function (x) { return b.hist.indexOf(x) >= 0; });
+      var order = front.slice(0, K).concat(shuffle(front.slice(K).concat(back)));
+      b.left = order.reverse();   // pop 으로 앞에서부터 꺼낸다
+    }
+    var k = b.left.pop(); b.hist.push(k); if (b.hist.length > 4) b.hist.shift();
+    try { localStorage.setItem(BAG_KEY, JSON.stringify(BAGS)); } catch (e) {}
+    return k;
   }
+  function quadQ(Q, fig) { Q.wr = Q.wr || QUAD_ORDER.filter(function (x) { return x !== Q.a; }); return figName('R1', Q, fig); }
+  var QQ = '이 사각형의 이름으로 가장 알맞은 것은 무엇일까요?';
+  var R1_MAKERS = [
+    function () { return nameProblem('R1', QUAD_Q[bag('R1def', QUAD_Q.length)], function (s) { return quadSVG(s); }); },   // 뜻
+    function () { var n = ri(3, 15); return quadQ({ a: '정사각형', q: '네 변의 길이가 모두 ' + n + 'cm이고, 네 각이 모두 직각인 사각형이 있습니다. ' + QQ, why: '네 변의 길이가 모두 같고 네 각이 모두 직각이면 <b>정사각형</b>이에요.' }, quadSVG('정사각형', { sides: [n + 'cm'] })); },
+    function () { var n = ri(3, 15), ang = pick([50, 55, 60, 65, 70, 75, 80, 100, 105, 110, 115, 120, 125, 130]); return quadQ({ a: '마름모', q: '네 변의 길이가 모두 ' + n + 'cm이고, 한 각의 크기가 ' + ang + '°인 사각형이 있습니다. ' + QQ, why: '네 변의 길이가 모두 같지만 직각이 아니니 정사각형이 아니에요. <b>마름모</b>예요.' }, quadSVG('마름모', { sides: [n + 'cm'], angles: [ang < 90 ? '' : ang + '°', ang < 90 ? ang + '°' : ''] })); },
+    function () { var w = ri(6, 16), h = ri(2, w - 1); return quadQ({ a: '직사각형', q: '네 각이 모두 직각이고, 가로가 ' + w + 'cm, 세로가 ' + h + 'cm인 사각형이 있습니다. ' + QQ, why: '네 각이 모두 직각이지만 네 변의 길이가 같지 않아요. <b>직사각형</b>이에요.' }, quadSVG('직사각형', { sides: [w + 'cm', h + 'cm'] })); },
+    function () { var a = ri(6, 16), b = ri(3, a - 1), ang = pick([55, 60, 65, 70, 75, 110, 115, 120, 125]); return quadQ({ a: '평행사변형', q: '마주 보는 두 쌍의 변이 서로 평행하고, 이웃한 두 변의 길이가 ' + a + 'cm, ' + b + 'cm이며, 한 각이 ' + ang + '°인 사각형이 있습니다. ' + QQ, why: '두 쌍의 변이 평행하고, 네 변이 같지도 않고 직각도 없어요. <b>평행사변형</b>이에요.' }, quadSVG('평행사변형', { sides: [a + 'cm', b + 'cm'] })); },
+    function () { var a = ri(3, 9), b = ri(a + 2, 16); return quadQ({ a: '사다리꼴', q: '평행한 변이 한 쌍뿐인 사각형이 있습니다. 평행한 두 변의 길이는 ' + a + 'cm, ' + b + 'cm입니다. ' + QQ, why: '평행한 변이 한 쌍이라도 있으면 <b>사다리꼴</b>이에요.' }, quadSVG('사다리꼴', { sides: [a + 'cm', '', b + 'cm'] })); },
+    function () {   // 모양 바꾸기 · 이어 붙이기 (8가지를 한 주머니에: 자주 다시 나오지 않게)
+      var T = [
+        ['정사각형', '직사각형에서 네 변의 길이를 모두 같게 만들면 어떤 사각형이 될까요?', '네 각이 모두 직각이고 네 변의 길이도 모두 같아지니 <b>정사각형</b>이에요.', quadSVG('직사각형')],
+        ['직사각형', '평행사변형에서 네 각을 모두 직각으로 만들면 어떤 사각형이 될까요?', '네 각이 모두 직각인 사각형은 <b>직사각형</b>이에요.', quadSVG('평행사변형')],
+        ['마름모', '평행사변형에서 네 변의 길이를 모두 같게 만들면 어떤 사각형이 될까요?', '네 변의 길이가 모두 같은 사각형은 <b>마름모</b>예요.', quadSVG('평행사변형')],
+        ['정사각형', '마름모에서 네 각을 모두 직각으로 만들면 어떤 사각형이 될까요?', '네 변의 길이가 같고 네 각이 모두 직각이니 <b>정사각형</b>이에요.', quadSVG('마름모')],
+        ['평행사변형', '사다리꼴에서 평행하지 않던 나머지 한 쌍의 변도 서로 평행하게 만들면 어떤 사각형이 될까요?', '마주 보는 두 쌍의 변이 모두 평행하면 <b>평행사변형</b>이에요.', quadSVG('사다리꼴')],
+        ['마름모', '똑같은 정삼각형 2개를 한 변끼리 겹치지 않게 이어 붙였습니다. 만들어진 사각형의 이름으로 가장 알맞은 것은 무엇일까요?', '네 변의 길이가 모두 정삼각형의 한 변과 같고, 각은 60°와 120°예요. <b>마름모</b>예요.', triSVG('정삼각형')],
+        ['직사각형', '똑같은 정사각형 2개를 한 변끼리 겹치지 않게 나란히 이어 붙였습니다. 만들어진 사각형의 이름으로 가장 알맞은 것은 무엇일까요?', '네 각은 모두 직각이지만 가로가 세로의 2배라 네 변이 같지 않아요. <b>직사각형</b>이에요.', quadSVG('정사각형')],
+        ['정사각형', '똑같은 직각삼각형 2개를 가장 긴 변끼리 겹치지 않게 이어 붙였습니다. 두 직각삼각형은 직각을 낀 두 변의 길이가 같습니다. 만들어진 사각형의 이름으로 가장 알맞은 것은 무엇일까요?', '네 변의 길이가 모두 같고 네 각이 모두 90°가 돼요. <b>정사각형</b>이에요.', triSVG('직각삼각형')]
+      
+      ][bag('R1mvjn', 8)];
+      return quadQ({ a: T[0], q: T[1], why: T[2] }, T[3]);
+    },
+    function () {   // 수직과 평행으로
+      var T = [
+        ['정사각형', '네 변의 길이가 모두 같고, 이웃한 두 변이 모두 서로 수직인 사각형이 있습니다. ' + QQ, '이웃한 두 변이 수직이면 네 각이 모두 직각이에요. 네 변도 같으니 <b>정사각형</b>이에요.'],
+        ['직사각형', '이웃한 두 변이 모두 서로 수직이고, 가로와 세로의 길이가 다른 사각형이 있습니다. ' + QQ, '네 각이 모두 직각이지만 네 변이 모두 같지는 않아요. <b>직사각형</b>이에요.'],
+        ['마름모', '네 변의 길이가 모두 같고, 서로 수직인 변이 하나도 없는 사각형이 있습니다. ' + QQ, '네 변이 모두 같지만 직각이 없으니 정사각형이 아닌 <b>마름모</b>예요.'],
+        ['사다리꼴', '서로 평행한 변이 딱 한 쌍만 있고, 서로 수직인 변은 없는 사각형이 있습니다. ' + QQ, '평행한 변이 한 쌍 있으니 <b>사다리꼴</b>이에요.']
+      ][bag('R1dg', 4)];
+      return quadQ({ a: T[0], q: T[1], why: T[2] });
+    },
+    function () {   // 네 각과 네 변을 숫자로
+      var k = bag('R1an', 5), n = ri(4, 15), m = ri(4, 15), x = pick([55, 60, 65, 70, 75, 80]); if (m === n) m = n + 3;
+      var a = Math.max(n, m), b = Math.min(n, m), y = 180 - x;
+      var T = [
+        ['마름모', '네 각의 크기가 ' + x + '°, ' + y + '°, ' + x + '°, ' + y + '°이고, 네 변의 길이가 모두 ' + n + 'cm인 사각형이 있습니다. ' + QQ, '네 변의 길이가 모두 같지만 직각이 없어요. <b>마름모</b>예요.'],
+        ['평행사변형', '네 각의 크기가 ' + y + '°, ' + x + '°, ' + y + '°, ' + x + '°이고, 네 변의 길이가 차례로 ' + a + 'cm, ' + b + 'cm, ' + a + 'cm, ' + b + 'cm인 사각형이 있습니다. ' + QQ, '마주 보는 변과 각이 같지만, 직각도 없고 네 변이 모두 같지도 않아요. <b>평행사변형</b>이에요.'],
+        ['직사각형', '네 각이 모두 90°이고, 네 변의 길이가 차례로 ' + a + 'cm, ' + b + 'cm, ' + a + 'cm, ' + b + 'cm인 사각형이 있습니다. ' + QQ, '네 각이 모두 직각이지만 네 변이 모두 같지 않아요. <b>직사각형</b>이에요.'],
+        ['정사각형', '네 각이 모두 90°이고, 네 변의 길이가 모두 ' + n + 'cm인 사각형이 있습니다. ' + QQ, '네 변이 모두 같고 네 각이 모두 직각이에요. <b>정사각형</b>이에요.'],
+        ['사다리꼴', '마주 보는 한 쌍의 변만 평행하고, 네 변의 길이가 차례로 ' + b + 'cm, ' + ri(4, 12) + 'cm, ' + (a + ri(2, 6)) + 'cm, ' + ri(4, 12) + 'cm인 사각형이 있습니다. ' + QQ, '평행한 변이 한 쌍 있으니 <b>사다리꼴</b>이에요.']
+      ][k];
+      return quadQ({ a: T[0], q: T[1], why: T[2] });
+    },
+    function () {   // 수수께끼: 단서 순서도 섞는다
+      var R = {
+        '정사각형': ['나는 네 변의 길이가 모두 같아요.', '나는 네 각이 모두 직각이에요.', '나는 마주 보는 두 쌍의 변이 평행해요.'],
+        '마름모': ['나는 네 변의 길이가 모두 같아요.', '나는 직각이 하나도 없어요.', '나는 마주 보는 두 쌍의 변이 평행해요.'],
+        '직사각형': ['나는 네 각이 모두 직각이에요.', '나는 네 변의 길이가 모두 같지는 않아요.', '나는 마주 보는 두 변의 길이가 같아요.'],
+        '평행사변형': ['나는 마주 보는 두 쌍의 변이 평행해요.', '나는 직각이 없어요.', '나는 이웃한 두 변의 길이가 달라요.'],
+        '사다리꼴': ['나는 평행한 변이 딱 한 쌍 있어요.', '나머지 한 쌍의 변은 평행하지 않아요.', '나는 꼭짓점이 4개예요.']
+      };
+      var a = QUAD_ORDER[bag('R1rd', 5)], cl = shuffle(R[a].slice());
+      return quadQ({ a: a, q: '수수께끼예요. ' + cl.join(' ') + ' 나는 어떤 사각형일까요?', why: cl.join(' ') + '<br>모두 맞는 사각형은 <b>' + a + '</b>' + (jo(a, '이에요', '예요').slice(a.length)) + '.' });
+    }
+  ];
+  function quadName() { var p = R1_MAKERS[bag('R1', R1_MAKERS.length)](); p.bagged = true; return p; }
 
   /* 도형 길이·각도 */
   function measure(type, story, ans, unit, fig, steps, wrongs) {
@@ -515,8 +579,52 @@ G.G4 = (function () {
     return measure('T2', '그림은 이등변삼각형입니다. 길이가 같은 두 변 중 한 변이 ' + e + 'cm이고, 나머지 한 변이 ' + base + 'cm입니다. 세 변의 길이의 합은 몇 cm일까요?', tot, 'cm', triSVG('이등변삼각형', { sides: [e + 'cm', '', base + 'cm'] }),
       ['이등변삼각형은 두 변의 길이가 같아요. 표시가 같은 다른 한 변도 ' + e + 'cm예요.', e + ' + ' + e + ' + ' + base + ' = <b>' + tot + 'cm</b>'], [e + base, e * 3, tot + e, 2 * base + e]);
   }
-  function quadMeasure() {
-    var k = ri(0, 10);
+  // 2026-12-15 10차: 사각형 길이·각도 문제 틀을 11가지 → 24가지로. 주머니로 고르게 낸다
+  var R2_NEW = [
+    function () { var a = ri(3, 9), b = ri(a + 2, 18), c = ri(4, 12), d = ri(4, 12), P = a + b + c + d;   // 사다리꼴 둘레
+      return measure('R2', '사다리꼴의 네 변의 길이가 ' + a + 'cm, ' + c + 'cm, ' + b + 'cm, ' + d + 'cm입니다. 네 변의 길이의 합은 몇 cm일까요?', P, 'cm', quadSVG('사다리꼴', { sides: [a + 'cm', c + 'cm', b + 'cm', d + 'cm'] }),
+        ['사다리꼴은 네 변의 길이를 모두 더해요.', a + ' + ' + c + ' + ' + b + ' + ' + d + ' = <b>' + P + 'cm</b>'], [P - a, P + c, a + b, 2 * (a + b)]); },
+    function () { var a = ri(3, 9), b = ri(a + 2, 18), c = ri(4, 12), d = ri(4, 12), P = a + b + c + d;   // 사다리꼴 모르는 변
+      return measure('R2', '사다리꼴의 네 변의 길이의 합이 ' + P + 'cm입니다. 세 변의 길이가 ' + a + 'cm, ' + b + 'cm, ' + c + 'cm일 때, 나머지 한 변은 몇 cm일까요?', d, 'cm', quadSVG('사다리꼴', { sides: [a + 'cm', c + 'cm', b + 'cm', '?'] }),
+        ['네 변의 합에서 아는 세 변을 빼요.', P + ' − ' + a + ' − ' + b + ' − ' + c + ' = <b>' + d + 'cm</b>'], [P - a - b, d + 2, P - d, Math.abs(d - 2) || 3]); },
+    function () { var x = ri(9, 17) * 5, y = 180 - x;   // 사다리꼴 평행선 사이의 두 각
+      return measure('R2', '사다리꼴에서 평행하지 않은 한 변의 양 끝에 있는 두 각 중 한 각이 ' + x + '°입니다. 다른 한 각은 몇 도일까요?', y, '°', quadSVG('사다리꼴', { angles: x < 90 ? ['?', '', '', x + '°'] : [x + '°', '', '', '?'] }),
+        ['평행한 두 변 사이에 있는 이 두 각을 더하면 180°예요.', '180° − ' + x + '° = <b>' + y + '°</b>'], [x, 360 - x, 90, y + 10]); },
+    function () { var a, b, c, d, t = 0;   // 사각형 네 각의 합
+      do { a = ri(14, 27) * 5; b = ri(10, 25) * 5; c = ri(12, 26) * 5; d = 360 - a - b - c; } while (++t < 100 && (d < 40 || d > 170));
+      return measure('R2', '사각형의 세 각의 크기가 ' + a + '°, ' + b + '°, ' + c + '°입니다. 나머지 한 각의 크기는 몇 도일까요?', d, '°', undefined,
+        ['사각형의 네 각의 크기의 합은 360°예요.', '360° − ' + a + '° − ' + b + '° − ' + c + '° = <b>' + d + '°</b>'], [180 - Math.min(a, 179), d + 10, Math.abs(d - 10), 360 - a - b]); },
+    function () { var s = ri(3, 12), n = ri(2, 4), P = 2 * (n * s + s);   // 정사각형 이어 붙이기
+      return measure('R2', '한 변이 ' + s + 'cm인 정사각형 ' + n + '개를 겹치지 않게 한 줄로 이어 붙여 직사각형을 만들었습니다. 이 직사각형의 네 변의 길이의 합은 몇 cm일까요?', P, 'cm', quadSVG('정사각형', { sides: [s + 'cm'] }),
+        ['가로: ' + s + ' × ' + n + ' = ' + (n * s) + 'cm, 세로: ' + s + 'cm', '(' + (n * s) + ' + ' + s + ') × 2 = <b>' + P + 'cm</b>'], [4 * s * n, n * s + s, P + 2 * s, 4 * s]); },
+    function () { var h = ri(3, 12), k = ri(2, 3), w = k * h, P = 2 * (w + h);   // 가로가 세로의 몇 배
+      return measure('R2', '직사각형의 세로가 ' + h + 'cm이고, 가로는 세로의 ' + k + '배입니다. 이 직사각형의 네 변의 길이의 합은 몇 cm일까요?', P, 'cm', quadSVG('직사각형', { sides: ['?', h + 'cm'] }),
+        ['가로: ' + h + ' × ' + k + ' = ' + w + 'cm', '(' + w + ' + ' + h + ') × 2 = <b>' + P + 'cm</b>'], [w + h, 2 * w + h, 4 * h, P + h]); },
+    function () { var w = ri(5, 15), h = ri(2, w - 1), r = ri(2, 9), L = 2 * (w + h) + r;   // 철사로 직사각형, 처음 길이
+      return measure('R2', '철사를 겹치지 않게 사용하여 가로 ' + w + 'cm, 세로 ' + h + 'cm인 직사각형을 1개 만들었더니 ' + r + 'cm가 남았습니다. 처음 철사의 길이는 몇 cm일까요?', L, 'cm', quadSVG('직사각형', { sides: [w + 'cm', h + 'cm'] }),
+        ['직사각형에 쓴 철사: (' + w + ' + ' + h + ') × 2 = ' + (L - r) + 'cm', (L - r) + ' + ' + r + ' = <b>' + L + 'cm</b>'], [L - 2 * r, w + h + r, L - r, L + h]); },
+    function () { var m = 3 * ri(2, 6), P = 4 * m, t = P / 3;   // 둘레가 같은 마름모와 정삼각형
+      return measure('R2', '한 변이 ' + m + 'cm인 마름모와 네 변의 길이의 합이 같은 정삼각형을 만들려고 합니다. 정삼각형의 한 변은 몇 cm일까요?', t, 'cm', quadSVG('마름모', { sides: [m + 'cm'] }),
+        ['마름모의 네 변의 합: ' + m + ' × 4 = ' + P + 'cm', '정삼각형은 세 변이 같아요. ' + P + ' ÷ 3 = <b>' + t + 'cm</b>'], [m, P, m + 3, P / 4 + 1]); },
+    function () { var b = ri(3, 12), d = ri(2, 8), a = b + d, P = 2 * (a + b);   // 평행사변형, 긴 변이 몇 cm 더 길다
+      return measure('R2', '평행사변형의 네 변의 길이의 합이 ' + P + 'cm이고, 긴 변이 짧은 변보다 ' + d + 'cm 더 깁니다. 긴 변은 몇 cm일까요?', a, 'cm', quadSVG('평행사변형', { sides: ['?', ''] }),
+        ['긴 변 + 짧은 변 = ' + P + ' ÷ 2 = ' + (a + b) + 'cm', '짧은 변: (' + (a + b) + ' − ' + d + ') ÷ 2 = ' + b + 'cm', b + ' + ' + d + ' = <b>' + a + 'cm</b>'], [b, (a + b), a + d, P / 4]); },
+    function () { var w = ri(6, 18), h = ri(2, w - 2); if ((w + h) % 2) h++; if (h >= w) h = w - 2; var s = (w + h) / 2;   // 둘레가 같은 정사각형
+      return measure('R2', '가로 ' + w + 'cm, 세로 ' + h + 'cm인 직사각형과 네 변의 길이의 합이 같은 정사각형이 있습니다. 정사각형의 한 변은 몇 cm일까요?', s, 'cm', quadSVG('직사각형', { sides: [w + 'cm', h + 'cm'] }),
+        ['직사각형의 네 변의 합: (' + w + ' + ' + h + ') × 2 = ' + (2 * (w + h)) + 'cm', (2 * (w + h)) + ' ÷ 4 = <b>' + s + 'cm</b>'], [w + h, 2 * (w + h), s + 2, w - h]); },
+    function () { var a = ri(8, 18), b = ri(3, a - 2), P = 2 * a;   // 가장 큰 정사각형 잘라 내고 남은 직사각형
+      return measure('R2', '가로 ' + a + 'cm, 세로 ' + b + 'cm인 직사각형 모양 종이에서 가장 큰 정사각형을 1개 잘라 냈습니다. 남은 직사각형의 네 변의 길이의 합은 몇 cm일까요?', P, 'cm', quadSVG('직사각형', { sides: [a + 'cm', b + 'cm'] }),
+        ['가장 큰 정사각형의 한 변은 ' + b + 'cm예요.', '남은 직사각형: 가로 ' + a + ' − ' + b + ' = ' + (a - b) + 'cm, 세로 ' + b + 'cm', '(' + (a - b) + ' + ' + b + ') × 2 = <b>' + P + 'cm</b>'], [2 * (a + b), 4 * b, 2 * (a - b), P + b]); },
+    function () { var w = ri(6, 18), h = ri(2, w - 1);   // 평행선 사이의 거리
+      return measure('R2', '가로 ' + w + 'cm, 세로 ' + h + 'cm인 직사각형이 있습니다. 가로인 두 변은 서로 평행합니다. 이 평행선 사이의 거리는 몇 cm일까요?', h, 'cm', quadSVG('직사각형', { sides: [w + 'cm', h + 'cm'] }),
+        ['평행선 사이의 거리는 평행선에 수직인 선분의 길이예요.', '가로에 수직인 변은 세로예요. <b>' + h + 'cm</b>'], [w, w + h, 2 * h, w - h]); },
+    function () { var x = pick([55, 60, 65, 70, 75, 80, 100, 110, 115, 120, 125]), r = 360 - x;   // 나머지 세 각의 합
+      return measure('R2', '평행사변형에서 한 각이 ' + x + '°입니다. 나머지 세 각의 크기의 합은 몇 도일까요?', r, '°', quadSVG('평행사변형', { angles: [x > 90 ? '' : x + '°', x > 90 ? x + '°' : ''].reverse() }),
+        ['사각형의 네 각의 크기의 합은 360°예요.', '360° − ' + x + '° = <b>' + r + '°</b>'], [180 - x, 180 + x, 3 * x, r - 10]); }
+  ];
+  var R2_COUNT = 11 + R2_NEW.length;
+  function quadMeasure() { var k = bag('R2', R2_COUNT), p = k < 11 ? quadMeasureOld(k) : R2_NEW[k - 11](); p.bagged = true; return p; }
+  function quadMeasureOld(k) {
     // 2026-12-15 9차: 둘레로 변 구하기, 마주 보는 각, 마름모의 이웃한 각
     if (k === 6) { var w6 = ri(6, 20), h6 = ri(2, w6 - 1), P6 = 2 * (w6 + h6);
       return measure('R2', '직사각형의 네 변의 길이의 합이 ' + P6 + 'cm이고, 가로가 ' + w6 + 'cm입니다. 세로는 몇 cm일까요?', h6, 'cm', quadSVG('직사각형', { sides: [w6 + 'cm', '?'] }),

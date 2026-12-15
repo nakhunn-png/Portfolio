@@ -278,7 +278,7 @@ G.UI = (function () {
   function openTSpecial() {
     var P = A.progress, d = tPage('⭐ 특별한 것 열기', '누르면 열리고, 다시 누르면 닫혀요.');
     [['숨은 영웅 「아크메이지」', '영웅 고르는 곳에 나와요', function () { return !!P.secretArch; }, function (v) { P.secretArch = v; if (!v && A.settings.hero === 'arch') A.settings.hero = 'mage'; }],
-      ['가장 어려운 난이도 「재앙」', '난이도 고르는 곳에 나와요', function () { return !!P.disasterOpen; }, function (v) { P.disasterOpen = v; }],
+      ['가장 어려운 난이도 「재앙」', '난이도 고르는 곳에 나와요 (원래는 ' + subLabel(G.stageByNo(disasterStages()[0])) + '을 「아주 어려움」으로 깨면 열려요)', function () { return !!P.disasterOpen; }, function (v) { P.disasterOpen = v; }, disasterEarned],
       ['도전 영역', '처음 화면 「도전 영역」 (원래는 ' + subLabel(G.stageByNo(C.challengeUnlock)) + '을 깨면 열려요)', function () { return !!P.challengeOpen; }, function (v) { P.challengeOpen = v; }, function () { return !!P.stars[C.challengeUnlock]; }]
     ].forEach(function (t) {
       var row = el('div', 't-chips t-line');
@@ -428,6 +428,7 @@ G.UI = (function () {
   function stageOpen(st, noTeacher) {
     if (!st.ready) return false;
     if (!noTeacher && (DEV || A.progress.allOpen || (A.progress.openStages && A.progress.openStages[st.no]))) return true;   // 선생님 모드: 모두 열기 / 스테이지 하나씩
+    if (A.progress.stars[st.no]) return true;   // 2026-12-15 이미 깬 판은 늘 열려 있다 (섬 열기 방식이 바뀌어도 예전에 깬 판은 그대로)
     if (C.onlyStages) return C.onlyStages.indexOf(st.no) >= 0;   // 이 판들만 하는 사본 (config 의 onlyStages)
     if (C.playIslands) {   // 이 섬들만 하는 날: 넣은 섬은 처음부터 열림(섬 안은 차례대로), 나머지 섬은 잠김
       if (C.playIslands.indexOf(st.unit) < 0) return false;
@@ -589,7 +590,12 @@ G.UI = (function () {
   /* 1단계: 난이도 고르기 (19장). 재앙은 냠냠 마왕(덧뺄셈 (3) 섬)을 「아주 어려움」 이상으로 깨면 열린다.
    * 아직 별이 하나도 없는 친구는 「튜토리얼」이 먼저 골라져 있다 */
   function disasterStages() { var d = C.disasterStage || 9; return Array.isArray(d) ? d : [d]; }   // 깨면 재앙이 열리는 판 (아주 어려움 이상)
-  function diffOpen(key) { var D = G.difficultyByKey(key); return !D.hidden || A.progress.disasterOpen || DEV; }
+  function diffOpen(key) { var D = G.difficultyByKey(key); return !D.hidden || A.progress.disasterOpen || disasterEarned() || DEV; }
+  // 2026-12-15 학생이 마지막 섬을 아주 어려움 이상으로 깨서 연 재앙은 「처음처럼 되돌리기」로도 닫히지 않는다 (깬 기록 diffBest 로 본다)
+  function disasterEarned() {
+    var vh = C.difficulties.map(function (d) { return d.key; }).indexOf('veryhard'), b = A.progress.diffBest || {};
+    return disasterStages().some(function (no) { return b[no] !== undefined && b[no] >= vh; });
+  }
   function goDiffSelect(no) {
     A.mode = 'diff'; A.pendingStage = no; show('scr-diff'); closeOverlay();
     $('diff-stage').textContent = stageLabel(no);
@@ -1988,9 +1994,10 @@ G.UI = (function () {
       C.speeds.forEach(function (s, i) { if (!before[i] && speedOpen(i)) newlyOpen.push(s.name); });
       var di = C.difficulties.map(function (d) { return d.key; }).indexOf(A.diffKey);
       if (A.diffMin !== undefined) di = Math.min(di, A.diffMin);   // 중간에 난이도를 바꿨으면 가장 쉬운 것으로
+      var before0Disaster = disasterEarned();   // 2026-12-15 이번 판 전에 이미 재앙을 연 적이 있는지
       A.progress.diffBest = A.progress.diffBest || {};
       A.progress.diffBest[A.stageNo] = Math.max(A.progress.diffBest[A.stageNo] === undefined ? -1 : A.progress.diffBest[A.stageNo], di);
-      if (disasterStages().indexOf(A.stageNo) >= 0 && di >= C.difficulties.map(function (d) { return d.key; }).indexOf('veryhard') && !A.progress.disasterOpen) { A.progress.disasterOpen = true; newlyOpen.push('숨은 난이도 「재앙」'); }
+      if (!before0Disaster && disasterEarned() && !A.progress.disasterOpen) { newlyOpen.push('숨은 난이도 「재앙」'); }
       var key = A.stageNo + '_' + curSpeed().name, best = A.progress.best[key];
       if (!best || run.correct > best.correct) A.progress.best[key] = { correct: run.correct, life: A.B.life };
     }

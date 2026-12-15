@@ -1270,3 +1270,10 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .dialog.style-pick p.style-warn { color: #d33; font-size: 24px; margin: 8px 0 2px; }
 /* 2026-12-15 4학년판 4배속 (단추 색은 배속 차례: sp0 1배 … sp5 4배) */
 .speed-btn.sp5 { background: linear-gradient(#ff7ad9, #ff9a1f 50%, #7b3fd0); animation: pulse .5s infinite; }
+/* 2026-12-15 10차: 섬이 6개라 「스테이지 열기」 창이 길었다. 섬 이름을 왼쪽에 두고 한 줄씩, 아래 단추는 늘 보이게 */
+.t-page .t-island { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; }
+.t-page .t-island .t-title { flex: none; width: 116px; margin: 0; text-align: right; font-size: 17px; line-height: 1.1; }
+.t-page .t-island .t-chip { min-height: 44px; padding: 1px 9px; }
+.t-page .t-island .t-chip b { font-size: 16px; }
+.t-page .t-island .t-chip small { font-size: 11px; }
+.t-page > .btns:last-child { position: sticky; bottom: -10px; background: var(--paper); padding: 6px 0 8px; margin-bottom: -10px; z-index: 2; }
