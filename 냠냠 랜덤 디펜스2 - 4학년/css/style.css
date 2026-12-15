@@ -1247,3 +1247,5 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .fmt-g4 .g4-choices.numbered.n5 .choice.g4-choice:last-child { grid-column: 1 / -1; justify-self: center; }
 .g4-no { color: #b0603a; margin-right: 2px; }
 .math-panel.fmt-g4.fit2 .g4-choices.numbered .choice.g4-choice { height: 46px; }
+.g4-tin.bname { width: 230px; height: 52px; font-size: 30px; }
+.g4-tin.bname::placeholder { color: #d0c0a8; font-size: 22px; }

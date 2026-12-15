@@ -404,7 +404,7 @@ G.G4 = (function () {
     p.text = Q.q;
     p.explain = { steps: [Q.why], fig: shapeSVG(Q.a) };
     done(p);
-    // 2026-12-14 도형 이름은 어느 난이도든 번호 보기로 고른다 (글자를 하나하나 누르지 않게).
+    // 2026-12-15 쉬움·보통에서 도형 이름은 번호 보기로 고른다 (어려움부터는 키보드로 이름을 쓴다).
     // 사각형은 다섯 이름을 늘 같은 차례로, 삼각형은 헷갈리지 않는 보기 4개를 정해진 차례로
     p.choices = type === 'R1' ? QUAD_ORDER.slice() : p.choices.slice().sort(function (x, y) { return NAME_ORDER.indexOf(x) - NAME_ORDER.indexOf(y); });
     p.numbered = true;

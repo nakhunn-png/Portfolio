@@ -966,7 +966,7 @@ G.UI = (function () {
       else if (p.pic) top.appendChild(g4Pic(p));
       top.appendChild(g4Html(el('div', 'g4-story'), p.story));
       L.appendChild(top);
-      if (typed && p.kind !== 'name') { var al = el('div', 'g4-ansline'); al.appendChild(el('span', 'g4-anst', '답:')); al.appendChild(slot); if (p.unit) al.appendChild(el('span', 'g4-unit', p.unit)); L.appendChild(al); }
+      if (typed) { var al = el('div', 'g4-ansline'); al.appendChild(el('span', 'g4-anst', '답:')); al.appendChild(slot); if (p.unit) al.appendChild(el('span', 'g4-unit', p.unit)); L.appendChild(al); }
     } else {
       var ex = el('div', 'g4-expr'), parts = p.html.split('<span class="op">=</span>');
       var lhs = g4Html(el('span', 'g4-lhs'), parts[0]);
@@ -1004,8 +1004,8 @@ G.UI = (function () {
       fitPanel(container);
     }
     // 답하는 방법
-    if (!typed || p.kind === 'name') {
-      // 2026-12-14 도형 이름은 어느 난이도든 번호 보기 (1. 사다리꼴 2. 평행사변형 …). 키보드 숫자 1~5 로도 고른다
+    if (!typed) {
+      // 2026-12-15 쉬움·보통: 도형 이름은 번호 보기 (1. 사다리꼴 2. 평행사변형 …). 키보드 숫자 1~5 로도 고른다. 어려움부터는 이름도 키보드로 쓴다
       var row = el('div', 'g4-choices' + (p.kind === 'name' ? ' names' : '') + (p.numbered ? ' numbered n' + p.choices.length : ''));
       p.choices.forEach(function (c, i) {
         var b = el('button', 'choice g4-choice');
@@ -1025,6 +1025,7 @@ G.UI = (function () {
         t.type = 'text'; t.className = 'g4-tin ' + cls; t.setAttribute('inputmode', mode); t.setAttribute('autocomplete', 'off'); t.setAttribute('autocapitalize', 'off'); t.setAttribute('spellcheck', 'false'); t.setAttribute('enterkeyhint', 'done');
         t.maxLength = max;
         t.addEventListener('input', function () {
+          if (mode === 'text') { inp[k] = t.value; msg.className = 'q-msg'; msg.textContent = ''; return; }   // 도형 이름: 한글 입력 중에는 건드리지 않는다
           var v = t.value.replace(/[,·]/g, '.');
           v = mode === 'decimal' ? v.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1') : v.replace(/[^0-9]/g, '');
           if (v !== t.value) t.value = v;
@@ -1033,6 +1034,7 @@ G.UI = (function () {
         t.addEventListener('keydown', function (e) {
           if (e.key !== 'Enter') return;
           e.preventDefault();
+          if (mode === 'text') { setTimeout(function () { inp[k] = t.value; if (!locked) check(okBtn); }, 30); return; }   // 한글 조합이 끝난 뒤에 확인
           var i = order.indexOf(k), nxt = null;
           for (var j = i + 1; j < order.length; j++) if (!inp[order[j]]) { nxt = order[j]; break; }
           if (nxt && p.kind === 'frac' && (inp.n === '' || inp.d === '')) boxes[nxt].focus(); else check(okBtn);
@@ -1045,13 +1047,18 @@ G.UI = (function () {
         var wIn = mkIn('w', 'bw', 'numeric', 2), nIn = mkIn('n', 'bn', 'numeric', 2), dIn = mkIn('d', 'bd', 'numeric', 2);
         var fs = el('span', 'fs'); fs.appendChild(nIn); fs.appendChild(el('span', 'g4-bar')); fs.appendChild(dIn);
         slot.appendChild(wIn); slot.appendChild(fs);
+      } else if (p.kind === 'name') {
+        slot.className = 'g4-slot g4-in';
+        var nm = mkIn('v', 'bname', 'text', 10); nm.setAttribute('lang', 'ko'); nm.placeholder = '도형 이름';
+        slot.appendChild(nm);
       } else {
         slot.className = 'g4-slot g4-in';
         slot.appendChild(mkIn('v', 'b1', p.kind === 'dec' ? 'decimal' : 'numeric', p.kind === 'dec' ? 6 : 3));
       }
       function check(btn) {
+        if (p.kind === 'name') inp.v = boxes.v.value.replace(/\s+/g, '');   // 띄어 써도 맞게
         var v = G4.parseInput(p, inp);
-        if (v === null) { msg.className = 'q-msg soft'; msg.textContent = p.kind === 'frac' ? (inp.n || inp.d ? '분자와 분모를 모두 써요.' : '답을 먼저 써요.') : '답을 먼저 써요.'; return; }
+        if (v === null) { msg.className = 'q-msg soft'; msg.textContent = p.kind === 'frac' ? (inp.n || inp.d ? '분자와 분모를 모두 써요.' : '답을 먼저 써요.') : p.kind === 'name' ? '도형 이름을 먼저 써요.' : '답을 먼저 써요.'; return; }
         var ok = G4.checkValue(p, v), mine;
         if (p.kind === 'frac') mine = (inp.w ? '<span class="fr"><span class="fw">' + inp.w + '</span>' : '<span class="fr">') + (inp.n ? '<span class="fs"><span class="fn">' + inp.n + '</span><span class="fd">' + inp.d + '</span></span>' : '') + '</span>';
         else mine = inp.v + (p.unit ? '<span class="g4-unit">' + p.unit + '</span>' : '');
@@ -1060,7 +1067,7 @@ G.UI = (function () {
         finish(ok, btn, mine, ok && p.kind === 'frac' && v.improper);
       }
       var how = el('div', 'g4-how');
-      how.innerHTML = p.kind === 'frac' ? '칸을 누르고 <b>키보드</b>로 써요<br><span>자연수가 없으면 앞 칸은 비워요</span>' : '칸을 누르고 <b>키보드</b>로 써요' + (p.kind === 'dec' ? '<br><span>소수점은 <b>.</b> 으로</span>' : '');
+      how.innerHTML = p.kind === 'name' ? '칸을 누르고 도형 이름을<br><b>키보드</b>로 써요<br><span>예) 직사각형</span>' : p.kind === 'frac' ? '칸을 누르고 <b>키보드</b>로 써요<br><span>자연수가 없으면 앞 칸은 비워요</span>' : '칸을 누르고 <b>키보드</b>로 써요' + (p.kind === 'dec' ? '<br><span>소수점은 <b>.</b> 으로</span>' : '');
       R.appendChild(how);
       var okBtn = el('button', 'btn big green g4-ok', '확인');
       okBtn.onclick = function () { if (!locked) check(okBtn); };
