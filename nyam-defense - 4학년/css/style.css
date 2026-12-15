@@ -523,3 +523,6 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .math-panel.fmt-g4.fit1.g4-hasfig.g4-hasstory .g4-fig { width: 130px; }
 .math-panel.fmt-g4.fit2.g4-hasfig.g4-hasstory .g4-fig { width: 108px; }
 .math-panel.fmt-g4.g4-hasfig.g4-hasstory .g4-story { font-size: 18px; line-height: 1.3; }
+/* 4학년판: 합성 안내는 출전 친구를 가리지 않는 작은 줄 */
+.merge-box { inset: 4px 8px auto auto; height: 36px; padding: 0 4px 0 12px; gap: 10px; font-size: 16px; border-width: 3px; border-radius: 10px; z-index: 2; }
+.merge-box .btn { font-size: 16px; padding: 2px 12px; min-height: 0; height: 28px; line-height: 1; }

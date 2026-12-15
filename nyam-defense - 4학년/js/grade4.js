@@ -279,8 +279,7 @@ G.G4 = (function () {
     F3: function () { var d = ri(3, 12), w = ri(1, 3), pr = properPair(d, Math.random() < 0.5); return fracProblem('F3', F(w, pr[0], d), F(0, pr[1], d), '+'); },
     // 대분수 − 진분수: 2 5/6 − 2/6, 2 1/4 − 3/4 (빌려 오기)
     F4: function () {
-      var d = ri(3, 12), w = ri(1, 4), borrow = Math.random() < 0.5, n1, n2;
-      if (w === 1) borrow = false;
+      var d = ri(3, 12), w = ri(1, 4), borrow = Math.random() < 0.6, n1, n2;   // 4학년판: 받아내림(예: 3 3/5 − 4/5)을 더 자주
       if (borrow) { n1 = ri(1, d - 2); n2 = ri(n1 + 1, d - 1); } else { n1 = ri(2, d - 1); n2 = ri(1, n1 - 1); }
       return fracProblem('F4', F(w, n1, d), F(0, n2, d), '-');
     },
@@ -288,7 +287,7 @@ G.G4 = (function () {
     F5: function () { var d = ri(3, 12), pr = properPair(d, Math.random() < 0.55); return fracProblem('F5', F(ri(1, 3), pr[0], d), F(ri(1, 3), pr[1], d), '+'); },
     // 대분수 − 대분수: 3 2/5 − 1 1/5, 4 2/7 − 2 5/7
     F6: function () {
-      var d = ri(3, 12), borrow = Math.random() < 0.55, w2 = ri(1, 3), w1 = w2 + ri(borrow ? 1 : 1, 3), n1, n2;
+      var d = ri(3, 12), borrow = Math.random() < 0.6, w2 = ri(1, 3), w1 = w2 + ri(borrow ? 1 : 1, 3), n1, n2;
       if (borrow) { n1 = ri(1, d - 2); n2 = ri(n1 + 1, d - 1); } else { n1 = ri(2, d - 1); n2 = ri(1, n1 - 1); }
       return fracProblem('F6', F(w1, n1, d), F(w2, n2, d), '-');
     },

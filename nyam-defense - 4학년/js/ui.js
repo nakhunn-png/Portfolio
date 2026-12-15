@@ -465,12 +465,12 @@ G.UI = (function () {
       m.title = c.name;
       box.appendChild(m);
     });
-    // 자동 합성을 끈 경우: 합성 가능한 수와 큰 합성 버튼
+    // 합성하지 않고 남겨 둔 경우: 합성 가능한 수와 큰 합성 버튼
     var mb = $('merge-box'), info = G.Collection.mergeableInfo(A.run).filter(function (x) { return x.times > 0; });
-    if (!A.settings.autoMerge && info.length) {
+    if (info.length) {
       var f = info[0], up = C.grades[G.gradeIndex(f.grade) + 1];
-      mb.innerHTML = '<span>합성할 수 있어요! <b>' + G.grade(f.grade).name + ' ' + f.need + '명 → ' + up.name + ' 1명</b><br><small>지금 ' + f.times + '번 합성할 수 있어요</small></span>';
-      var b = el('button', 'btn big orange', '합성하기');
+      mb.innerHTML = '<span>합성할 수 있어요 <b>' + G.grade(f.grade).name + ' ' + f.need + '명 → ' + up.name + ' 1명</b></span>';   // 4학년판: 출전 친구를 가리지 않게 작은 줄로
+      var b = el('button', 'btn small orange', '합성하기');
       b.onclick = function () { if (A.busy) return; var ev = G.Collection.mergeOnce(A.run, A.book, f.grade); saveBook(); playMerges([ev], function () { refreshPrep(); saveRun(); }); };
       mb.appendChild(b); mb.classList.remove('hidden');
     } else mb.classList.add('hidden');
@@ -542,8 +542,21 @@ G.UI = (function () {
     setTimeout(function () { sound(best === 'legendary' ? 'legend' : best === 'normal' ? 'click' : 'rare'); if (best === 'legendary') confetti(90); }, 200);
     setTimeout(function () { $('overlay').onclick = function () { $('overlay').onclick = null; afterDraws(); }; }, 400);
   }
+  // 4학년판: 합성할 수 있으면 먼저 물어본다 (합성하지 않는 편이 나을 때도 있어서)
   function afterDraws() {
-    var events = A.settings.autoMerge ? G.Collection.autoMerge(A.run, A.book) : [];
+    var info = G.Collection.mergeableInfo(A.run).filter(function (x) { return x.times > 0; });
+    if (!info.length) return finishDraws([]);
+    if (!A.settings.mergeAsk) return finishDraws(G.Collection.autoMerge(A.run, A.book));
+    var lines = info.map(function (f) {
+      var up = C.grades[G.gradeIndex(f.grade) + 1];
+      return '<b>' + G.grade(f.grade).name + ' ' + f.need + '명 → ' + up.name + ' 1명</b>' + (f.times > 1 ? ' (' + f.times + '번)' : '');
+    }).join('<br>');
+    dialog('합성할까요?', lines + '<br><small>합성하면 더 강한 친구 1명이 되지만, 친구 수는 줄어요.<br>안 해도 나중에 준비 화면에서 합성할 수 있어요.</small>', [
+      { text: '합성하기', cls: 'orange', fn: function () { finishDraws(G.Collection.autoMerge(A.run, A.book)); } },
+      { text: '안 할래요', cls: 'sky', fn: function () { finishDraws([]); } }
+    ]);
+  }
+  function finishDraws(events) {
     saveBook();
     playMerges(events, function () {
       closeOverlay(); A.busy = false; saveRun();
@@ -852,7 +865,7 @@ G.UI = (function () {
   function openSettings() { A.mode = 'settings'; show('scr-settings'); renderSettings(); }
   function renderSettings() {
     function tg(id, on) { var b = $(id); b.textContent = on ? '켜짐' : '꺼짐'; b.className = 'toggle ' + (on ? 'on' : 'off'); }
-    tg('set-merge', A.settings.autoMerge); tg('set-sound', A.settings.sound);
+    tg('set-merge', A.settings.mergeAsk); tg('set-sound', A.settings.sound);
   }
 
   /* ───────── 시작 ───────── */
@@ -864,7 +877,7 @@ G.UI = (function () {
   function init() {
     try { localStorage.setItem('냠냠1_4학년_시험', '1'); localStorage.removeItem('냠냠1_4학년_시험'); A.canSave = true; } catch (e) { A.canSave = false; }
     A.book = load('냠냠1_4학년_모아보기', null) || G.Collection.newBook();
-    A.settings = Object.assign({ autoMerge: true, sound: true, hintAlways: false, speed: 0 }, load('냠냠1_4학년_설정', {}));
+    A.settings = Object.assign({ mergeAsk: true, sound: true, hintAlways: false, speed: 0 }, load('냠냠1_4학년_설정', {}));
     G.Sound.setOn(A.settings.sound);
     fit(); window.addEventListener('resize', fit);
 
@@ -879,7 +892,7 @@ G.UI = (function () {
     $('btn-draw').onclick = function () { doDraw(); };
     $('btn-draw-all').onclick = function () { doDrawAll(); };
     $('btn-fight').onclick = function () { startBattle(); };
-    $('set-merge').onclick = function () { A.settings.autoMerge = !A.settings.autoMerge; saveSettings(); renderSettings(); sound('click'); };
+    $('set-merge').onclick = function () { A.settings.mergeAsk = !A.settings.mergeAsk; saveSettings(); renderSettings(); sound('click'); };
     $('set-sound').onclick = function () { A.settings.sound = !A.settings.sound; G.Sound.setOn(A.settings.sound); saveSettings(); renderSettings(); sound('click'); };
     $('set-reset').onclick = function () {
       dialog('모아보기 기록을 지울까요?', '발견한 캐릭터 기록이 모두 사라져요.', [
