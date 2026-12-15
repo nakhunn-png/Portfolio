@@ -437,8 +437,8 @@ G.G4 = (function () {
         ['이등변삼각형은 두 각의 크기가 같아요.', '(180° − ' + y + '°) ÷ 2 = ' + (180 - y) + '° ÷ 2 = <b>' + b + '°</b>'], [180 - y, y, 90 - y / 4 | 0, b + 10]); }
     var e = ri(5, 15), base = ri(3, 12); if (base === e) base = e + 2;
     var tot = 2 * e + base;
-    return measure('T2', '이등변삼각형의 같은 두 변이 각각 ' + e + 'cm이고, 나머지 한 변이 ' + base + 'cm입니다. 세 변의 길이의 합은 몇 cm일까요?', tot, 'cm', triSVG('이등변삼각형', { sides: [e + 'cm', e + 'cm', base + 'cm'] }),
-      ['이등변삼각형은 두 변의 길이가 같아요.', e + ' + ' + e + ' + ' + base + ' = <b>' + tot + 'cm</b>'], [e + base, e * 3, tot + e, 2 * base + e]);
+    return measure('T2', '그림은 이등변삼각형입니다. 길이가 같은 두 변 중 한 변이 ' + e + 'cm이고, 나머지 한 변이 ' + base + 'cm입니다. 세 변의 길이의 합은 몇 cm일까요?', tot, 'cm', triSVG('이등변삼각형', { sides: [e + 'cm', '', base + 'cm'] }),
+      ['이등변삼각형은 두 변의 길이가 같아요. 표시가 같은 다른 한 변도 ' + e + 'cm예요.', e + ' + ' + e + ' + ' + base + ' = <b>' + tot + 'cm</b>'], [e + base, e * 3, tot + e, 2 * base + e]);
   }
   function quadMeasure() {
     var k = ri(0, 4);

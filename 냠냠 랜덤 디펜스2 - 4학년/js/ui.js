@@ -953,6 +953,9 @@ G.UI = (function () {
     var typed = !!(D && D.keypad) && !A.tutorial;
     container.className = container.className.replace(/\s*fmt-\S+/g, '') + ' fmt-g4' + (typed ? ' g4-typed' : ' g4-choice') + (p.fig ? ' g4-hasfig' : '') + (p.story ? ' g4-hasstory' : '');
     container.classList.remove('has-hint');
+    // 2026-12-15 보너스 문제 창: 4학년 문제는 오른쪽 답 칸까지 들어가게 창을 넓힌다
+    var dlg = container.parentElement && container.parentElement.classList && container.parentElement.classList.contains('math-dialog') ? container.parentElement : null;
+    if (dlg) dlg.classList.add('g4-dialog');
     var head = el('div', 'q-label');
     head.textContent = q.kind === 'final' ? '마무리 문제 · 정답 ' + A.run.correct + ' / ' + minCorrect()
       : q.kind === 'bubble' ? '보너스 문제!' + (A.B && A.B.gimmick === 'dark' ? ' 맞히면 조명이 켜져요' : '')
@@ -2136,7 +2139,7 @@ G.UI = (function () {
       while (left > 0 && A.mode === 'battle') { var d = Math.min(left, 1 / 60); left -= d; onEvents(Bt.step(A.B, d)); }
       // 문제 풍선
       // 밤 놀이공원은 조명을 켤 기회를 자주 준다 (12초마다)
-      var every = A.B.gimmick === 'dark' ? 12 : C.questionBubbleSec;
+      var every = A.B.gimmick === 'dark' ? 10 : C.questionBubbleSec;   // 2026-12-15 어둠 스테이지 12 → 10초 (1.2배)
       if (A.B.bossPhase) refreshBossUI(realDt);   // 보스전에는 문제 풍선 대신 보스 문제 칸
       else if (A.bubble) { A.bubble.life -= realDt; if (A.bubble.life <= 0) clearBubbles(); }
       else if (!bubbleOpen()) { A.bubbleTimer += realDt; if (A.bubbleTimer >= every) { A.bubbleTimer = 0; spawnBubble(); } }

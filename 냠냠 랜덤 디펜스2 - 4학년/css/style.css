@@ -1249,3 +1249,7 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .math-panel.fmt-g4.fit2 .g4-choices.numbered .choice.g4-choice { height: 46px; }
 .g4-tin.bname { width: 230px; height: 52px; font-size: 30px; }
 .g4-tin.bname::placeholder { color: #d0c0a8; font-size: 22px; }
+
+/* 2026-12-15 보너스 문제 창 (4학년): 오른쪽 안내 글·확인 단추가 창 밖으로 나가지 않게 넓힌다 */
+.dialog.math-dialog.g4-dialog { width: 800px; max-width: 900px; padding: 12px 16px; }
+.math-dialog.g4-dialog .math-panel.in-dialog { width: 100%; box-sizing: border-box; }

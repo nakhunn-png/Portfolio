@@ -92,7 +92,7 @@ G.CONFIG = {
    * 배속을 바꾸지 않으면 1배속 4, 1.5배속 5, 2배속 6, 2.5배속 7, 3배속 8 웨이브가 된다. */
   battleTime: { targetRealSec: 220, waveGameSec: 66, minWaves: 4, maxWaves: 8 },   // 2026-11-27 3배속이 생겨 maxWaves 7 → 8   // 적이 나오는 시간 = 66 × 0.9 ≈ 59초 (1배속)
   bossSpeedCap: 1.5,
-  questionBubbleSec: 20,       // 전투 중 문제 풍선 간격 (실제 시간)
+  questionBubbleSec: 16.5,     // 전투 중 문제 풍선 간격 (실제 시간). 2026-12-15 20 → 16.5초 (약 1.2배 자주)
   questionBubbleLife: 2,       // 풍선이 떠 있는 시간 (실제 시간). 2026-11-26 10 → 2초 (얼른 눌러야 하는 보너스)
   minCorrectToClear: 15,       // 9-3 원칙 3
   turboEnemyBonus: 5,          // 터보 적 코인
