@@ -1546,13 +1546,18 @@ G.UI = (function () {
     var rewards = Ch.record(A.progress, A.book, {}).concat(Ch.checkBook(A.book, A.progress));   // 2026-12-11 별 3개 도전 과제는 뽑자마자
     saveAll();
     if (rewards.length) setTimeout(function () { toast(rewards.map(function (x) { return x.text; }).join(' / ') + '!', 3500); }, 300);
-    var d = el('div', 'dialog draw-dialog');
     // 2026-12-10 뽑기 소리·반짝이: 온 친구 가운데 가장 높은 등급으로
     var GO = ['normal', 'epic', 'unique', 'legendary', 'hidden'], best = 'normal';
     results.forEach(function (r) { if (GO.indexOf(r.grade || G.charById(r.charId).grade) > GO.indexOf(best)) best = r.grade || G.charById(r.charId).grade; });
-    sfx('draw', best);
+    // 2026-12-15 유니크·레전더리가 오면 먼저 큰 연출을 보여 주고, 그다음 늘 보던 결과 창
+    if (GO.indexOf(best) >= GO.indexOf('unique')) { rareReveal(results, best, function () { showDrawResult(results, merges, best, true); }); return; }
+    showDrawResult(results, merges, best, false);
+  }
+  function showDrawResult(results, merges, best, revealed) {
+    var d = el('div', 'dialog draw-dialog');
+    if (!revealed) sfx('draw', best);
     if (best === 'legendary' || best === 'hidden') setTimeout(function () { confetti(30, 480, 200, ['🌟', '✨', '💎', '🎉', '👑']); }, 250);
-    else if (best === 'unique') setTimeout(function () { confetti(14, 480, 200, ['✨', '⭐', '💜']); }, 250);
+    else if (best === 'unique') setTimeout(function () { confetti(14, 480, 200, ['✨', '⭐', '🧡']); }, 250);
     d.appendChild(el('h2', '', (best === 'legendary' || best === 'hidden' ? '🌟 ' + G.gradeInfo(best).name + '! ' : best === 'unique' ? '✨ ' : '') + (results.length > 1 ? results.length + '명이 왔어요!' : '새 친구!')));
     // 2026-11-26 합성이 있으면 카드를 작게 (합성 그림과 「좋아요」가 화면 밖으로 밀려났다)
     var row = el('div', 'draw-row' + (results.length > 8 ? ' tiny' : results.length > 4 || (results.merges || []).length || merges.length ? ' many' : ''));
@@ -1572,6 +1577,64 @@ G.UI = (function () {
     // 「좋아요」는 늘 창 아래에 보이고, 나머지가 넘치면 그 칸만 굴린다
     var body = el('div', 'draw-body'); Array.prototype.slice.call(d.childNodes).forEach(function (n) { if (n !== ok) body.appendChild(n); }); d.insertBefore(body, ok);
     refreshPrep();
+  }
+  /* 2026-12-15 뽑기 큰 연출
+   * 유니크: 화면이 조금 어두워지고 주황 빛이 터지며 친구가 크게 튀어나와요 (약 1.6초 뒤 저절로 넘어가요).
+   * 레전더리·히든: 화면이 깜깜해지고 상자가 흔들리다 번쩍! 빛줄기가 돌고 친구가 아주 크게 나와요. 「좋아요」를 눌러야 넘어가요 (전설이 여럿이면 한 명씩).
+   * 어디를 눌러도 연출을 건너뛰고 끝 모습으로 바로 가요 (수업 시간을 아끼게). */
+  function rareReveal(results, best, done) {
+    var GO = ['normal', 'epic', 'unique', 'legendary', 'hidden'];
+    function gOf(r) { return r.grade || G.charById(r.charId).grade; }
+    var legends = results.filter(function (r) { return GO.indexOf(gOf(r)) >= 3; });
+    var uniques = results.filter(function (r) { return gOf(r) === 'unique'; });
+    var game = $('game'), layer = el('div', 'rr'), timers = [], finished = false;
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+    function clear() { timers.forEach(clearTimeout); timers = []; }
+    function end() { if (finished) return; finished = true; clear(); layer.remove(); done(); }
+    game.appendChild(layer); $('toast').classList.add('hidden');   // 남아 있던 알림 글은 지운다
+    if (!legends.length) {   // 유니크
+      layer.className = 'rr rr-uniq';
+      layer.appendChild(el('div', 'rr-burst'));
+      var row = el('div', 'rr-row');
+      uniques.slice(0, 3).forEach(function (r, i) {
+        var ch = G.charById(r.charId), gi = G.gradeInfo('unique'), c = el('div', 'rr-uchar');
+        c.style.animationDelay = (0.15 + i * 0.15) + 's';
+        c.appendChild(img(charURL(r.charId), 'rr-uimg', 120, 120));
+        c.appendChild(el('div', 'rr-uname', ch.name)); row.appendChild(c);
+      });
+      layer.appendChild(row);
+      var tag = el('div', 'rr-utitle', '✨ 유니크' + (uniques.length > 1 ? ' ' + uniques.length + '명' : '') + '! ✨'); layer.appendChild(tag);
+      sfx('draw', 'unique');
+      later(function () { confetti(14, 480, 230, ['✨', '⭐', '🧡']); }, 200);
+      layer.onclick = end; later(end, 1700);
+      return;
+    }
+    layer.className = 'rr rr-legend';
+    var k = 0;
+    function showOne() {
+      clear(); layer.innerHTML = ''; layer.classList.remove('skip', 'shown');
+      var r = legends[k], ch = G.charById(r.charId), g = gOf(r), gi = G.gradeInfo(g);
+      var rays = el('div', 'rr-rays'); layer.appendChild(rays);
+      layer.appendChild(el('div', 'rr-glow'));
+      var chest = img(G.Pixel.toURL('기타/뽑기상자', G.MiscArt.chest()), 'rr-chest', 128, 128); layer.appendChild(chest);
+      layer.appendChild(el('div', 'rr-flash'));
+      var card = el('div', 'rr-card');
+      card.appendChild(el('div', 'rr-top', g === 'hidden' ? '🔮 히든 등장! 🔮' : '👑 전설 등장! 👑'));
+      var pic = img(charURL(r.charId), 'rr-img', 190, 190); card.appendChild(pic);
+      var pill = el('div', 'rr-grade', gi.name + (r.star > 1 ? ' ' + new Array(r.star + 1).join('★') : '')); pill.style.background = gi.color; card.appendChild(pill);
+      card.appendChild(el('div', 'rr-name', ch.name));
+      card.appendChild(el('div', 'rr-job', C.jobs[ch.job].name + ' · ' + C.jobs[ch.job].style + (r.isNew ? ' · 처음 만났어요!' : r.starUp ? ' · 별이 올랐어요!' : '')));
+      var last = k === legends.length - 1;
+      var ok = el('button', 'btn big green rr-ok', last ? '우와! 좋아요' : '다음 전설 보기 (' + (k + 1) + '/' + legends.length + ')');
+      ok.onclick = function (e) { e.stopPropagation(); if (!layer.classList.contains('shown')) { skip(); return; } if (last) end(); else { k++; showOne(); } };
+      card.appendChild(ok); layer.appendChild(card);
+      function boom() { sfx('draw', g); confetti(34, 480, 200, ['🌟', '✨', '💎', '🎉', '👑']); game.classList.remove('shake'); void game.offsetWidth; game.classList.add('shake'); }
+      function skip() { if (layer.classList.contains('shown')) return; clear(); layer.classList.add('skip', 'shown'); boom(); }
+      later(boom, 1050);
+      later(function () { layer.classList.add('shown'); }, 1900);
+      layer.onclick = skip;
+    }
+    showOne();
   }
   function doDraw() {
     if (Col.full(A.run)) { toast('출전 칸과 대기석이 가득 찼어요!'); return; }
