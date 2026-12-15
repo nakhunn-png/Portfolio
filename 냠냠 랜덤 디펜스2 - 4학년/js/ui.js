@@ -965,7 +965,7 @@ G.UI = (function () {
     // 문제 모양
     if (p.story) {
       var top = el('div', 'g4-top');
-      if (p.fig) top.appendChild(g4Html(el('div', 'g4-fig'), p.fig));
+      if (p.fig) top.appendChild(g4Html(el('div', 'g4-fig' + (p.figWide ? ' wide' : '')), p.fig));   // 2026-12-15 꺾은선그래프는 넓게
       else if (p.pic) top.appendChild(g4Pic(p));
       top.appendChild(g4Html(el('div', 'g4-story'), p.story));
       L.appendChild(top);
@@ -1680,6 +1680,7 @@ G.UI = (function () {
   function newBossProblem() {
     var st = G.stageByNo(A.stageNo), p = G.MathGen.make(st.types), box = $('boss-quiz');
     for (var rr0 = 0; p.g4 && p.long && rr0 < 20; rr0++) p = G.MathGen.make(st.types);   // 2026-12-14 4학년: 보스 문제는 빨리 푸는 계산 문제로 (긴 글·도형은 다시 뽑는다)
+    if (p && p.g4 && p.long) p = G.MathGen.make(['F5', 'F6', 'D2', 'D3']);   // 2026-12-15 그래프·다각형 섬처럼 긴 문제뿐인 스테이지도 보스는 짧은 계산 문제
     var g4 = !!p.g4;
     A.bq = { p: p, lock: false, timeLeft: A.B.bossType === 'scorpion' ? C.boss.scorpion.quickSec : 0 };
     box.innerHTML = '';

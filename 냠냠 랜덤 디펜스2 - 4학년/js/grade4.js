@@ -6,6 +6,7 @@
  *   D1 소수 한 자리 덧뺄셈 · D2 소수 두 자리 덧뺄셈 · D3 자릿수가 다른 소수 덧뺄셈 · D4 자연수 − 소수
  *   W1 소수 문장제 · W2 분수 문장제
  *   T1 삼각형 이름 · T2 삼각형 길이·각도 · R1 사각형 이름 · R2 사각형 둘레·각도
+ *   G1 꺾은선그래프 읽기 · G2 꺾은선그래프 변화·차이 · V1 다각형 이름 · V2 대각선·각의 합 · V3 정다각형 변의 길이 (2026-12-15)
  * 같은 값이면 모두 정답이에요: 3/9 와 1/3, 8 과 8.00, 6/5 와 1 1/5 (가분수는 맞다고 하고 대분수를 알려 줘요).
  * 문제 하나: { g4, type, kind('frac'|'dec'|'int'|'name'), html, text, story, pic, fig, unit, answer, choices, calc, long, explain }
  * ═══════════════════════════════════════════════════════════════ */
@@ -299,7 +300,12 @@ G.G4 = (function () {
     T1: function () { return triName(); },
     T2: function () { return triMeasure(); },
     R1: function () { return quadName(); },
-    R2: function () { return quadMeasure(); }
+    R2: function () { return quadMeasure(); },
+    G1: function () { return graphRead(); },
+    G2: function () { return graphChange(); },
+    V1: function () { return polyName(); },
+    V2: function () { return polyCount(); },
+    V3: function () { return polySide(); }
   };
 
   /* 소수 식. dpa, dpb: 두 수의 소수 자리 수 (0 이면 자연수) */
@@ -422,7 +428,10 @@ G.G4 = (function () {
     return done(p);
   }
   function triMeasure() {
-    var k = ri(0, 4);
+    var k = ri(0, 5);
+    if (k === 5) { var sd = ri(4, 15), rest = ri(1, 9), L = 3 * sd + rest;   // 2026-12-15 철사로 정삼각형 (심화 문제지 유형)
+      return measure('T2', '길이가 ' + L + 'cm인 철사를 겹치지 않게 사용하여 정삼각형을 1개 만들었더니 ' + rest + 'cm가 남았습니다. 정삼각형의 한 변은 몇 cm일까요?', sd, 'cm', triSVG('정삼각형', { sides: ['?', '?', '?'] }),
+        ['정삼각형을 만드는 데 쓴 철사: ' + L + ' − ' + rest + ' = ' + (L - rest) + 'cm', '정삼각형은 세 변의 길이가 같아요.', (L - rest) + ' ÷ 3 = <b>' + sd + 'cm</b>'], [Math.round(L / 3) === sd ? sd + 2 : Math.round(L / 3), sd + rest, L - rest, sd + 1]); }
     if (k === 0) { var s = ri(3, 15), P = 3 * s;
       return measure('T2', '정삼각형의 세 변의 길이의 합이 ' + P + 'cm라면, 한 변의 길이는 몇 cm일까요?', s, 'cm', triSVG('정삼각형', { sides: ['?', '?', '?'] }),
         ['정삼각형은 세 변의 길이가 모두 같아요.', '한 변 = ' + P + ' ÷ 3 = <b>' + s + 'cm</b>'], [P - 3, s + 3, P / 3 + 1, s * 2]); }
@@ -441,7 +450,10 @@ G.G4 = (function () {
       ['이등변삼각형은 두 변의 길이가 같아요. 표시가 같은 다른 한 변도 ' + e + 'cm예요.', e + ' + ' + e + ' + ' + base + ' = <b>' + tot + 'cm</b>'], [e + base, e * 3, tot + e, 2 * base + e]);
   }
   function quadMeasure() {
-    var k = ri(0, 4);
+    var k = ri(0, 5);
+    if (k === 5) { var a0 = 4 * ri(2, 9), wl = 3 * a0, rs = wl / 4;   // 2026-12-15 정삼각형 철사를 펴서 마름모로 (심화 문제지 유형)
+      return measure('R2', '한 변이 ' + a0 + 'cm인 정삼각형을 만든 철사를 펴서, 겹치지 않게 모두 사용하여 마름모를 1개 만들었습니다. 마름모의 한 변은 몇 cm일까요?', rs, 'cm', triSVG('정삼각형', { sides: [a0 + 'cm', '', ''] }),
+        ['철사의 길이: ' + a0 + ' × 3 = ' + wl + 'cm', '마름모는 네 변의 길이가 모두 같아요.', wl + ' ÷ 4 = <b>' + rs + 'cm</b>'], [a0, wl, a0 - 1, rs + 3, wl / 2]); }
     if (k === 0) { var s = ri(3, 15), P = 4 * s;
       return measure('R2', '정사각형의 한 변의 길이가 ' + s + 'cm일 때 네 변의 길이의 합은 몇 cm일까요?', P, 'cm', quadSVG('정사각형', { sides: [s + 'cm'] }),
         ['정사각형은 네 변의 길이가 모두 같아요.', s + ' × 4 = <b>' + P + 'cm</b>'], [s * 2, s * 3, s + 4, P + s]); }
@@ -457,6 +469,315 @@ G.G4 = (function () {
     var x = ri(10, 16) * 5, n = 180 - x;
     return measure('R2', '평행사변형에서 한 각이 ' + x + '°입니다. 이 각과 이웃한 각은 몇 도일까요?', n, '°', quadSVG('평행사변형', { angles: ['?', x + '°'] }),
       ['평행사변형에서 이웃한 두 각의 크기의 합은 180°예요.', '180° − ' + x + '° = <b>' + n + '°</b>'], [x, 360 - x, 90 - x > 0 ? 90 - x : n + 10, n - 10]);
+  }
+
+  /* ═════════ 2026-12-15 꺾은선그래프 (G1 읽기 · G2 변화·차이) ═════════ */
+  var GR_THEMES = [
+    { title: '요일별 와플 판매량', xn: '요일', yn: '판매량', xs: ['월', '화', '수', '목', '금'], full: function (x) { return x + '요일'; }, unit: '개', steps: [1, 2, 5], mono: false,
+      val: function (x) { return x + '에 팔린 와플은 몇 개일까요?'; }, max: '와플이 가장 많이 팔린 요일은 언제일까요?', min: '와플이 가장 적게 팔린 요일은 언제일까요?',
+      diff: function (a, b) { return jo(b, '은', '는') + ' ' + a + '보다 와플이 몇 개 더 팔렸을까요?'; }, up: '바로 앞 요일보다 와플이 가장 많이 더 팔린 요일은 언제일까요?' },
+    { title: '시각별 운동장의 기온', xn: '시각', yn: '기온', xs: ['9시', '10시', '11시', '12시', '1시'], full: function (x) { return x; }, unit: '°C', steps: [1, 2], mono: false,
+      val: function (x) { return x + '의 운동장 기온은 몇 °C일까요?'; }, max: '운동장의 기온이 가장 높은 때는 몇 시일까요?', min: '운동장의 기온이 가장 낮은 때는 몇 시일까요?',
+      diff: function (a, b) { return b + '의 기온은 ' + a + '보다 몇 °C 더 높을까요?'; }, up: '바로 앞 시각보다 기온이 가장 많이 오른 때는 몇 시일까요?' },
+    { title: '날짜별 콩나물의 키', xn: '날짜', yn: '키', xs: ['1일', '3일', '5일', '7일', '9일'], full: function (x) { return x; }, unit: 'cm', steps: [1, 2], mono: true,
+      val: function (x) { return x + '에 잰 콩나물의 키는 몇 cm일까요?'; },
+      diff: function (a, b) { return b + '에는 ' + a + '보다 콩나물이 몇 cm 더 자랐을까요?'; }, up: '바로 앞에 잰 날보다 콩나물이 가장 많이 자란 날은 언제일까요?',
+      grow: function (a, b) { return a + '부터 ' + b + '까지 콩나물은 몇 cm 자랐을까요?'; } },
+    { title: '연도별 도서관 방문자 수', xn: '연도', yn: '방문자 수', xs: ['2021', '2022', '2023', '2024', '2025'], full: function (x) { return x + '년'; }, unit: '명', steps: [5, 10], mono: false,
+      val: function (x) { return x + '의 도서관 방문자는 몇 명일까요?'; }, max: '도서관 방문자가 가장 많았던 해는 언제일까요?', min: '도서관 방문자가 가장 적었던 해는 언제일까요?',
+      diff: function (a, b) { return b + '에는 ' + a + '보다 방문자가 몇 명 더 많았을까요?'; }, up: '바로 앞 해보다 방문자가 가장 많이 늘어난 해는 언제일까요?' },
+    { title: '월별 예준이의 키', xn: '월', yn: '키', xs: ['3월', '6월', '9월', '12월'], full: function (x) { return x; }, unit: 'cm', steps: [1], mono: true, base: 130,
+      val: function (x) { return x + '에 잰 예준이의 키는 몇 cm일까요?'; },
+      diff: function (a, b) { return b + '에는 ' + a + '보다 키가 몇 cm 더 컸을까요?'; }, up: '바로 앞에 잰 때보다 키가 가장 많이 자란 달은 언제일까요?',
+      grow: function (a, b) { return a + '부터 ' + b + '까지 예준이의 키는 몇 cm 자랐을까요?'; } }
+  ];
+  function grGraph(T, vals, step, o) {   // 꺾은선그래프 SVG. o.hl: 값을 적어 줄 점 번호 / o.two: 두 번째 꺾은선
+    o = o || {};
+    var n = T.xs.length, base = T.base || 0, W = 280, H = o.two ? 214 : 200, L = 38, R = 10, TOP = o.two ? 44 : 30, BOT = 26, pw = W - L - R, ph = H - TOP - BOT, rows = 10, rh = ph / rows, s = '';
+    function X(i) { return L + (i + 0.5) * pw / n; }
+    function Y(v) { return TOP + ph - (v - base) / step * rh; }
+    s += '<rect x="' + L + '" y="' + TOP + '" width="' + pw + '" height="' + ph + '" fill="#fff"/>';
+    for (var r = 0; r <= rows; r++) { var y = TOP + r * rh; s += '<line x1="' + L + '" y1="' + y + '" x2="' + (L + pw) + '" y2="' + y + '" stroke="' + (r % 5 === 0 ? '#9a8aa0' : '#ddd3e0') + '" stroke-width="1"/>'; }
+    for (var i = 0; i < n; i++) s += '<line x1="' + X(i) + '" y1="' + TOP + '" x2="' + X(i) + '" y2="' + (TOP + ph) + '" stroke="#ddd3e0" stroke-width="1"/>';
+    s += '<line x1="' + L + '" y1="' + TOP + '" x2="' + L + '" y2="' + (TOP + ph) + '" stroke="' + INK + '" stroke-width="2"/><line x1="' + L + '" y1="' + (TOP + ph) + '" x2="' + (L + pw) + '" y2="' + (TOP + ph) + '" stroke="' + INK + '" stroke-width="2"/>';
+    for (var r2 = 0; r2 <= rows; r2 += 5) s += tx(L - 5, TOP + ph - r2 * rh, String(base + r2 * step), 12, INK, 'end');
+    if (base) { var wy = TOP + ph - rh * 0.5; s += '<rect x="' + (L - 6) + '" y="' + (wy - 4) + '" width="12" height="8" fill="#fff"/><path d="M' + (L - 7) + ',' + (wy - 2) + ' l4,-3 l4,6 l4,-3 M' + (L - 7) + ',' + (wy + 3) + ' l4,-3 l4,6 l4,-3" fill="none" stroke="' + INK + '" stroke-width="1.5"/>'; }
+    for (var j = 0; j < n; j++) s += tx(X(j), TOP + ph + 13, T.xs[j], 12);
+    s += tx(L - 4, TOP - 11, '(' + T.unit + ')', 11, '#6a5a70', 'middle');
+    s += tx(L + pw / 2, 11, T.title, 13);
+    function line(vs, color) {
+      var pts = vs.map(function (v, k) { return X(k) + ',' + Y(v); }).join(' ');
+      var h = '<polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="2.6" stroke-linejoin="round"/>';
+      vs.forEach(function (v, k) { h += '<circle cx="' + X(k) + '" cy="' + Y(v) + '" r="' + ((o.hl || []).indexOf(k) >= 0 ? 5 : 3.6) + '" fill="' + color + '"/>'; });
+      return h;
+    }
+    s += line(vals, '#e0603a');
+    if (o.two) {
+      s += line(o.two, '#3a7fd0');
+      s += tx(L + pw / 2 - 58, 27, '━ ' + o.names[0], 11, '#e0603a', 'start') + tx(L + pw / 2 + 6, 27, '━ ' + o.names[1], 11, '#3a7fd0', 'start');   // 범례는 그래프 위쪽 (선과 겹치지 않게)
+    }
+    (o.hl || []).forEach(function (k) {
+      var v = vals[k], up = Y(v) - 12 < TOP + 4 ? 14 : -12;
+      if (o.two && o.two[k] > v) up = 14;
+      s += '<rect x="' + (X(k) - 15) + '" y="' + (Y(v) + up - 8) + '" width="30" height="15" rx="4" fill="#fff6d0" stroke="#e0603a" stroke-width="1"/>' + tx(X(k), Y(v) + up, String(v), 12, '#c0402a');
+      if (o.two) { var v2 = o.two[k], up2 = o.two[k] > v ? -12 : 14; if (Y(v2) + up2 > TOP + ph - 4) up2 = -12; s += '<rect x="' + (X(k) - 15) + '" y="' + (Y(v2) + up2 - 8) + '" width="30" height="15" rx="4" fill="#e4f0ff" stroke="#3a7fd0" stroke-width="1"/>' + tx(X(k), Y(v2) + up2, String(v2), 12, '#2a5fa8'); }
+    });
+    return svg(W, H, s, 'g4-graph');
+  }
+  function grValues(n, mono, uniq) {   // 0~10칸 사이 칸 수 목록. uniq: 가장 큰 값·가장 많이 는 곳이 하나뿐
+    for (var t = 0; t < 400; t++) {
+      var k = [];
+      if (mono) { var c = ri(1, 3); for (var i = 0; i < n; i++) { k.push(c); c += ri(0, Math.max(1, Math.floor((10 - c) / Math.max(1, n - 1 - i)) + 1)); if (c > 10) c = 10; } }
+      else for (var j = 0; j < n; j++) k.push(ri(1, 10));
+      var mx = Math.max.apply(null, k), mn = Math.min.apply(null, k);
+      if (k.filter(function (v) { return v === mx; }).length !== 1 || k.filter(function (v) { return v === mn; }).length !== 1) continue;
+      var inc = []; for (var q = 1; q < n; q++) inc.push(k[q] - k[q - 1]);
+      var mi = Math.max.apply(null, inc);
+      if (mi <= 0 || inc.filter(function (v) { return v === mi; }).length !== 1) continue;
+      if (mono && k[n - 1] - k[0] < 3) continue;
+      return k;
+    }
+    return mono ? [2, 3, 5, 8, 9].slice(0, n) : [3, 6, 4, 9, 2].slice(0, n);
+  }
+  function grNamesOrder(T) { return T.xs.map(function (x) { return T.full(x); }); }
+  function grName(type, T, story, ans, fig, steps, exFig) {   // 답이 요일·시각 같은 이름인 그래프 문제
+    var all = grNamesOrder(T), p = { type: type, kind: 'name', html: '', story: story, answer: ans, long: true, fig: fig, figWide: true,
+      wrongs: all.filter(function (x) { return x !== ans; }), alts: [T.xs[all.indexOf(ans)]] };
+    p.text = story; p.explain = { steps: steps, fig: exFig };
+    done(p);
+    p.choices = all.filter(function (x) { return p.choices.indexOf(x) >= 0; });
+    p.numbered = true;
+    return p;
+  }
+  function grInt(type, story, ans, unit, fig, steps, exFig, wrongs) {
+    var p = { type: type, kind: 'int', html: '', story: story, answer: ans, unit: unit, long: true, fig: fig, figWide: true, wrongs: wrongs };
+    p.text = story; p.explain = { steps: steps.map(function (s, i) { return i === steps.length - 1 ? EQ(s) : s; }), fig: exFig };
+    return done(p);
+  }
+  function grSetup(mono) {
+    var pool = GR_THEMES.filter(function (T) { return mono === undefined || !!T.mono === mono; }), T = pick(pool), step = pick(T.steps), base = T.base || 0;
+    var k = grValues(T.xs.length, T.mono), vals = k.map(function (c) { return base + c * step; });
+    return { T: T, step: step, k: k, vals: vals, fig: grGraph(T, vals, step) };
+  }
+  function readStep(S) { return '세로 눈금 5칸이 ' + (5 * S.step) + S.T.unit + '이니 한 칸은 ' + jo(S.step + S.T.unit, '이에요', '예요') + '.'; }
+  function jo(w, a, b) { var c = w.charCodeAt(w.length - 1); return w + ((c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28) ? a : b); }   // 받침에 따라 조사
+  function conceptName(type, story, ans, all, fig, steps) {   // 낱말로 답하는 개념 문제 (번호 고르기 / 어려움부터는 직접 쓰기)
+    var p = { type: type, kind: 'name', html: '', story: story, answer: ans, long: true, fig: fig, figWide: /g4-graph/.test(fig), wrongs: all.filter(function (x) { return x !== ans; }) };
+    p.text = story; p.explain = { steps: steps, fig: fig }; done(p);
+    p.choices = all.slice(); p.numbered = true; return p;
+  }
+  function graphRead() {   // G1
+    var S = grSetup(), T = S.T, n = T.xs.length, v = ri(0, 4);
+    if (v === 4) {   // 기초: 가로·세로가 나타내는 것, 물결선, 표와 그래프
+      var c = ri(0, 3);
+      if (c < 2) { var ax = c === 0 ? '가로' : '세로', a0 = c === 0 ? T.xn : T.yn;
+        return conceptName('G1', '이 꺾은선그래프에서 ' + ax + '는 무엇을 나타낼까요?', a0, [T.xn, T.yn], S.fig,
+          [(c === 0 ? '그래프 아래쪽 가로 눈금에는 ' + jo(T.xs.join(', '), '이', '가') : '그래프 왼쪽 세로 눈금에는 ' + T.unit + ' 단위의 수가') + ' 적혀 있어요.', ax + '는 <b>' + a0 + '</b>' + jo(a0, '을', '를').slice(a0.length) + ' 나타내요.']); }
+      if (c === 2) { var Tw = GR_THEMES[4], kw = grValues(4, true), vw = kw.map(function (q) { return 130 + q; }), fw = grGraph(Tw, vw, 1);
+        return conceptName('G1', '꺾은선그래프에서 필요 없는 부분을 줄여서 나타낼 때, 세로 눈금 아래쪽에 그리는 선을 무엇이라고 할까요?', '물결선', ['물결선', '꺾은선', '눈금선', '대각선'], fw,
+          ['130cm 아래는 값이 없어서 <b>물결선</b>(≈)으로 줄였어요.', '물결선을 쓰면 변화가 더 잘 보여요.']); }
+      return conceptName('G1', '시간에 따라 ' + jo(T.yn, '이', '가') + ' 어떻게 변하는지 한눈에 알아보기 쉬운 것은 표와 꺾은선그래프 중 어느 것일까요?', '꺾은선그래프', ['표', '꺾은선그래프'], S.fig,
+        ['선이 오르내리는 모양으로 변화를 바로 볼 수 있어요.', '그래서 <b>꺾은선그래프</b>가 알아보기 쉬워요.']);
+    }
+    if (v === 3) v = ri(0, 2);
+    if (v === 0) {
+      return grInt('G1', '꺾은선그래프에서 세로 눈금 한 칸은 ' + jo('몇 ' + T.unit, '을', '를') + ' 나타낼까요?', S.step, T.unit, S.fig,
+        ['세로 눈금 5칸마다 수가 적혀 있어요.', (T.base ? (T.base + 5 * S.step) + ' − ' + T.base : String(5 * S.step)) + ' ÷ 5 = <b>' + S.step + T.unit + '</b>'], grGraph(T, S.vals, S.step),
+        [S.step * 5, S.step * 2, S.step === 1 ? 10 : 1, S.step + 1, S.step * 10]);
+    }
+    if (v === 1 || T.mono && v === 2) {
+      var i = ri(0, n - 1), val = S.vals[i];
+      return grInt('G1', T.val(T.full(T.xs[i])), val, T.unit, S.fig,
+        [readStep(S), T.full(T.xs[i]) + '의 점은 ' + (T.base ? T.base + '에서 ' : '') + S.k[i] + '칸 위에 있어요.', (T.base ? T.base + ' + ' : '') + S.step + ' × ' + S.k[i] + ' = <b>' + val + T.unit + '</b>'],
+        grGraph(T, S.vals, S.step, { hl: [i] }), [val + S.step, val - S.step, T.base ? T.base + S.k[i] : S.k[i], val + 5 * S.step, val - 2 * S.step]);
+    }
+    var big = Math.random() < 0.6, tgt = big ? Math.max.apply(null, S.vals) : Math.min.apply(null, S.vals), idx = S.vals.indexOf(tgt), ans = T.full(T.xs[idx]);
+    return grName('G1', T, big ? T.max : T.min, ans, S.fig,
+      [big ? '점이 <b>가장 높은</b> 곳을 찾아요.' : '점이 <b>가장 낮은</b> 곳을 찾아요.', ans + '의 값이 ' + jo(tgt + T.unit, '으로', '로') + ' 가장 ' + (big ? '커요' : '작아요') + '.'], grGraph(T, S.vals, S.step, { hl: [idx] }));
+  }
+  function graphChange() {   // G2
+    var v = ri(0, 4);
+    if (v === 4) {   // 두 꺾은선: 교실 안과 밖의 기온
+      var T2 = { title: '교실 안과 밖의 기온', xs: ['9시', '10시', '11시', '12시', '1시'], unit: '°C', full: function (x) { return x; } }, step = pick([1, 2]), ins, outs, d, mi, t = 0;
+      do { ins = []; outs = []; for (var a = 0; a < 5; a++) { var o2 = ri(1, 7); ins.push(o2 + ri(1, 3)); outs.push(o2); } ins = ins.map(function (c) { return Math.min(10, c); }); d = ins.map(function (c, k) { return c - outs[k]; }); mi = Math.max.apply(null, d); t++; }
+      while (t < 200 && (d.filter(function (x) { return x === mi; }).length !== 1 || d.some(function (x) { return x <= 0; })));
+      ins = ins.map(function (c) { return c * step; }); outs = outs.map(function (c) { return c * step; });
+      var diffs = ins.map(function (c, k) { return c - outs[k]; }), best = Math.max.apply(null, diffs), bi = diffs.indexOf(best);
+      var fig = grGraph(T2, ins, step, { two: outs, names: ['교실 안', '교실 밖'] });
+      return grInt('G2', '교실 안과 교실 밖의 기온 차가 가장 클 때, 두 기온의 차는 몇 °C일까요?', best, '°C', fig,
+        ['두 점 사이가 <b>가장 많이 벌어진</b> 때를 찾아요: ' + T2.xs[bi] + '.', T2.xs[bi] + '에 교실 안은 ' + ins[bi] + '°C, 교실 밖은 ' + outs[bi] + '°C예요.', ins[bi] + ' − ' + outs[bi] + ' = <b>' + best + '°C</b>'],
+        grGraph(T2, ins, step, { two: outs, names: ['교실 안', '교실 밖'], hl: [bi] }), [best + step, best - step, ins[bi], diffs[(bi + 1) % 5] === best ? best + 2 * step : diffs[(bi + 1) % 5]]);
+    }
+    if (v === 3 && Math.random() < 0.5) {   // 기초: 처음으로 줄어든 때
+      var Sd = grSetup(false), Td = Sd.T, q0 = -1;
+      for (var q = 1; q < Sd.vals.length; q++) if (Sd.vals[q] < Sd.vals[q - 1]) { q0 = q; break; }
+      if (q0 > 0) { var af = Td.full(Td.xs[q0]);
+        return grName('G2', Td, '바로 앞보다 값이 처음으로 줄어든 ' + jo(Td.xn, '은', '는') + ' 언제일까요?', af, Sd.fig,
+          ['왼쪽부터 선을 따라가며 처음으로 <b>내려가는</b> 곳을 찾아요.', Td.full(Td.xs[q0 - 1]) + ' ' + Sd.vals[q0 - 1] + Td.unit + ' → ' + af + ' ' + jo(Sd.vals[q0] + Td.unit, '으로', '로') + ' 줄었어요.'],
+          grGraph(Td, Sd.vals, Sd.step, { hl: [q0 - 1, q0] })); }
+    }
+    var S = grSetup(v === 3 ? true : undefined), T = S.T, n = T.xs.length;
+    if (v === 0 || v === 3 && !T.grow) {   // 두 때의 차
+      var i, j, tt = 0;
+      do { i = ri(0, n - 2); j = ri(i + 1, n - 1); tt++; } while (tt < 50 && S.vals[j] <= S.vals[i]);
+      if (S.vals[j] <= S.vals[i]) { var sw = S.vals.slice(); S.vals[i] = Math.min(sw[i], sw[j]); }
+      if (S.vals[j] <= S.vals[i]) { j = S.vals.indexOf(Math.max.apply(null, S.vals)); i = S.vals.indexOf(Math.min.apply(null, S.vals)); }
+      var lo = Math.min(i, j), hi = Math.max(i, j); if (S.vals[hi] <= S.vals[lo]) { var tmp = i; i = j; j = tmp; } else { i = lo; j = hi; }
+      var A1 = T.full(T.xs[i]), B1 = T.full(T.xs[j]), story = S.vals[j] > S.vals[i] ? T.diff(A1, B1) : T.diff(B1, A1), hiV = Math.max(S.vals[i], S.vals[j]), loV = Math.min(S.vals[i], S.vals[j]), ans = hiV - loV;
+      return grInt('G2', story, ans, T.unit, S.fig,
+        [readStep(S), jo(A1, '은', '는') + ' ' + S.vals[i] + T.unit + ', ' + jo(B1, '은', '는') + ' ' + jo(S.vals[j] + T.unit, '이에요', '예요') + '.', hiV + ' − ' + loV + ' = <b>' + ans + T.unit + '</b>'],
+        grGraph(T, S.vals, S.step, { hl: [i, j] }), [ans / S.step, ans + S.step, ans - S.step, hiV, hiV + loV]);
+    }
+    if (v === 1) {   // 가장 많이 는 때
+      var inc = []; for (var q = 1; q < n; q++) inc.push(S.vals[q] - S.vals[q - 1]);
+      var m = Math.max.apply(null, inc), at = inc.indexOf(m) + 1, ans2 = T.full(T.xs[at]);
+      return grName('G2', T, T.up, ans2, S.fig,
+        ['선분이 <b>가장 많이 기울어진</b> 곳이 가장 많이 늘어난 곳이에요.', T.full(T.xs[at - 1]) + ' → ' + ans2 + ': ' + S.vals[at - 1] + ' → ' + S.vals[at] + ' (' + m + T.unit + ' 늘었어요)'],
+        grGraph(T, S.vals, S.step, { hl: [at - 1, at] }));
+    }
+    if (v === 2 && S.step > 1) {   // 다시 그리면 몇 칸
+      var a1 = S.vals.indexOf(Math.max.apply(null, S.vals)), b1 = S.vals.indexOf(Math.min.apply(null, S.vals)), dd = S.vals[a1] - S.vals[b1], i1 = Math.min(a1, b1), j1 = Math.max(a1, b1);
+      return grInt('G2', '세로 눈금 한 칸을 ' + jo('1' + T.unit, '으로', '로') + ' 하여 그래프를 다시 그린다면, ' + jo(T.full(T.xs[i1]), '과', '와') + ' ' + T.full(T.xs[j1]) + '의 세로 눈금은 몇 칸 차이가 날까요?', dd, '칸', S.fig,
+        [readStep(S), jo(T.full(T.xs[a1]), '은', '는') + ' ' + S.vals[a1] + T.unit + ', ' + jo(T.full(T.xs[b1]), '은', '는') + ' ' + jo(S.vals[b1] + T.unit, '이라', '라') + ' ' + dd + T.unit + ' 차이예요.', '한 칸이 1' + T.unit + '이면 ' + dd + ' ÷ 1 = <b>' + dd + '칸</b>'],
+        grGraph(T, S.vals, S.step, { hl: [i1, j1] }), [dd / S.step, dd + 1, dd * S.step, dd - 1]);
+    }
+    // 처음부터 끝까지 (자라는 그래프) 또는 가장 큰 값과 가장 작은 값의 차
+    if (T.grow) {
+      var g = S.vals[n - 1] - S.vals[0];
+      return grInt('G2', T.grow(T.full(T.xs[0]), T.full(T.xs[n - 1])), g, T.unit, S.fig,
+        [readStep(S), '처음 ' + S.vals[0] + T.unit + ', 마지막 ' + jo(S.vals[n - 1] + T.unit, '이에요', '예요') + '.', S.vals[n - 1] + ' − ' + S.vals[0] + ' = <b>' + g + T.unit + '</b>'],
+        grGraph(T, S.vals, S.step, { hl: [0, n - 1] }), [S.vals[n - 1], g + S.step, g - S.step, g / S.step]);
+    }
+    var mxv = Math.max.apply(null, S.vals), mnv = Math.min.apply(null, S.vals), ia = S.vals.indexOf(mxv), ib = S.vals.indexOf(mnv);
+    return grInt('G2', '가장 큰 값과 가장 작은 값의 차는 몇 ' + T.unit + '일까요?', mxv - mnv, T.unit, S.fig,
+      [readStep(S), '가장 큰 값은 ' + T.full(T.xs[ia]) + '의 ' + mxv + T.unit + ', 가장 작은 값은 ' + T.full(T.xs[ib]) + '의 ' + jo(mnv + T.unit, '이에요', '예요') + '.', mxv + ' − ' + mnv + ' = <b>' + (mxv - mnv) + T.unit + '</b>'],
+      grGraph(T, S.vals, S.step, { hl: [ia, ib] }), [mxv, mxv + mnv, (mxv - mnv) / S.step, mxv - mnv + S.step]);
+  }
+
+  /* ═════════ 2026-12-15 다각형 (V1 이름 · V2 대각선·각의 합 · V3 정다각형 둘레) ═════════ */
+  var NG = { 3: '삼각형', 4: '사각형', 5: '오각형', 6: '육각형', 7: '칠각형', 8: '팔각형', 9: '구각형', 10: '십각형', 11: '십일각형', 12: '십이각형' };
+  function polyPts(n, regular, cx, cy, r) {
+    cx = cx || 90; cy = cy || 72; r = r || 66;
+    var rot = -Math.PI / 2 + (n % 2 ? 0 : Math.PI / n), pts = [];
+    for (var i = 0; i < n; i++) {
+      var a = rot + 2 * Math.PI * i / n + (regular ? 0 : (Math.random() - 0.5) * 0.5 * Math.PI / n), rr = regular ? r : r * (0.78 + Math.random() * 0.22);
+      pts.push([Math.round(cx + rr * Math.cos(a)), Math.round(cy + rr * Math.sin(a))]);
+    }
+    return pts;
+  }
+  function polySVG(pts, o) {
+    o = o || {}; var s = poly(pts), n = pts.length;
+    if (o.ticks) for (var i = 0; i < n; i++) s += ticks(pts[i], pts[(i + 1) % n], 1);
+    if (o.diag) { for (var a = 0; a < n; a++) for (var b = a + 2; b < n; b++) { if (a === 0 && b === n - 1) continue; if (o.from !== undefined && a !== o.from && b !== o.from) continue; s += '<line x1="' + pts[a][0] + '" y1="' + pts[a][1] + '" x2="' + pts[b][0] + '" y2="' + pts[b][1] + '" stroke="' + (o.from !== undefined ? '#e0403a' : '#3a7fd0') + '" stroke-width="2" stroke-dasharray="' + (o.from !== undefined ? '0' : '5 3') + '"/>'; } }
+    if (o.side) { var bi = 0; for (var e = 1; e < n; e++) if (pts[e][0] + pts[(e + 1) % n][0] > pts[bi][0] + pts[(bi + 1) % n][0]) bi = e; s += sideLabel(pts[bi], pts[(bi + 1) % n], o.side, 18); }   // 오른쪽 변에 (위아래로 잘리지 않게)
+    if (o.dots) pts.forEach(function (p) { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.5" fill="' + INK + '"/>'; });
+    return svg(180, 144, s);
+  }
+  function polyName() {   // V1
+    var v = ri(0, 3);
+    if (v === 3) {
+      var D = pick([
+        { a: '다각형', q: '선분으로만 둘러싸인 도형을 무엇이라고 할까요?', why: '선분으로만 둘러싸인 도형을 <b>다각형</b>이라고 해요.', o: {} },
+        { a: '정다각형', q: '변의 길이가 모두 같고, 각의 크기가 모두 같은 다각형을 무엇이라고 할까요?', why: '변의 길이와 각의 크기가 모두 같은 다각형을 <b>정다각형</b>이라고 해요.', o: { ticks: true }, reg: true },
+        { a: '대각선', q: '다각형에서 서로 이웃하지 않는 두 꼭짓점을 이은 선분을 무엇이라고 할까요?', why: '이웃하지 않는 두 꼭짓점을 이은 선분을 <b>대각선</b>이라고 해요.', o: { diag: true, from: 0 } }
+      ]), nn = ri(5, 7), pt = polyPts(nn, !!D.reg), all = ['다각형', '정다각형', '대각선', '꼭짓점'];
+      var p0 = { type: 'V1', kind: 'name', html: '', story: D.q, answer: D.a, long: true, fig: polySVG(pt, D.o), wrongs: all.filter(function (x) { return x !== D.a; }) };
+      p0.text = D.q; p0.explain = { steps: [D.why], fig: p0.fig }; done(p0);
+      p0.choices = all.slice(); p0.numbered = true; return p0;
+    }
+    var n = ri(5, 10), reg = v === 2, pts = polyPts(n, reg), ans = (reg ? '정' : '') + NG[n];
+    var story = reg ? '변의 길이가 모두 같고 각의 크기가 모두 같은 다각형입니다. 이 도형의 이름은 무엇일까요?' : '선분으로만 둘러싸인 도형입니다. 이 다각형의 이름은 무엇일까요?';
+    var near = [n - 1, n + 1, n - 2, n + 2].filter(function (k) { return k >= 3 && k <= 12; }), wr = near.map(function (k) { return (reg ? '정' : '') + NG[k]; });
+    if (reg) wr.unshift(NG[n]);
+    var p = { type: 'V1', kind: 'name', html: '', story: story, answer: ans, long: true, fig: polySVG(pts, { ticks: reg, dots: true }), wrongs: wr, alts: [(reg ? '정' : '') + n + '각형'] };
+    p.text = story;
+    p.explain = { steps: ['변(꼭짓점)을 세어 보면 <b>' + n + '개</b>예요. 변이 ' + n + '개인 다각형은 ' + NG[n] + '이에요.'].concat(reg ? ['변의 길이와 각의 크기가 모두 같으니 <b>' + ans + '</b>이에요.'] : []), fig: polySVG(pts, { ticks: reg, dots: true }) };
+    done(p);
+    p.choices = p.choices.slice().sort(function (x, y) { function k(s) { for (var q in NG) if (s.replace('정', '') === NG[q]) return +q + (s[0] === '정' ? 0.5 : 0); return 99; } return k(x) - k(y); });
+    p.numbered = true;
+    return p;
+  }
+  function hexTileSVG(piece) {   // 정육각형을 조각으로 채운 그림
+    var P = polyPts(6, true, 90, 72, 62), c = [90, 72], s = '';
+    if (piece === 'tri') for (var i = 0; i < 6; i++) s += poly([c, P[i], P[(i + 1) % 6]]).replace(FILL, i % 2 ? '#ffe08a' : '#ffd0e0');
+    else if (piece === 'rho') for (var j = 0; j < 3; j++) s += poly([c, P[2 * j], P[2 * j + 1], P[(2 * j + 2) % 6]]).replace(FILL, ['#ffe08a', '#bfe3ff', '#ffd0e0'][j]);
+    else { s += poly([P[0], P[1], P[2], P[3]]).replace(FILL, '#ffe08a') + poly([P[3], P[4], P[5], P[0]]).replace(FILL, '#bfe3ff'); }
+    return svg(180, 144, s);
+  }
+  function polyCount() {   // V2
+    var v = ri(0, 5);
+    if (v === 4) {   // 기초: 변·꼭짓점 하나만 세기
+      var n0 = ri(5, 12), w0 = pick(['변', '꼭짓점']);
+      return measure('V2', NG[n0] + '의 ' + w0 + '은 몇 개일까요?', n0, '개', polySVG(polyPts(n0, false), { dots: true }),
+        [NG[n0] + '은 변이 ' + n0 + '개인 다각형이에요.', '변의 수와 꼭짓점의 수는 같아요: <b>' + n0 + '개</b>'], [n0 - 1, n0 + 1, n0 - 2, n0 * 2]);
+    }
+    if (v === 5) {   // 기초: 모양 조각으로 정육각형 채우기
+      var pc = pick([['tri', '정삼각형', 6], ['rho', '마름모', 3], ['trap', '사다리꼴', 2]]);
+      var m0 = measure('V2', '크기가 같은 ' + pc[1] + ' 모양 조각으로 정육각형을 겹치지 않게 빈틈없이 채우려고 합니다. 조각은 몇 개 필요할까요?', pc[2], '개', polySVG(polyPts(6, true), { ticks: true }),
+        ['정육각형을 ' + pc[1] + ' 조각으로 나누어 보면 그림과 같아요.', '조각은 모두 <b>' + pc[2] + '개</b>예요.'], [6, 3, 2, 4, 12].filter(function (x) { return x !== pc[2]; }));
+      m0.explain.fig = hexTileSVG(pc[0]);
+      return m0;
+    }
+    if (v === 0) {
+      var n1 = ri(5, 9), n2 = ri(6, 12), w1 = pick(['변', '꼭짓점']), w2 = pick(['변', '꼭짓점']), s = n1 + n2;
+      var st = '㉠ ' + NG[n1] + '의 ' + w1 + '의 수<br>㉡ ' + NG[n2] + '의 ' + w2 + '의 수<br>㉠과 ㉡의 합은 몇 개일까요?';
+      return measure('V2', st, s, '개', polySVG(polyPts(n1, true), { dots: true }),
+        ['n각형은 변도 n개, 꼭짓점도 n개예요.', '㉠ ' + n1 + '개, ㉡ ' + n2 + '개', n1 + ' + ' + n2 + ' = <b>' + s + '개</b>'], [s + 1, s - 1, n1 * 2, n2 * 2, s + 2]);
+    }
+    if (v === 1) {
+      var n = ri(4, 8), d = n * (n - 3) / 2, pts = polyPts(n, Math.random() < 0.5);
+      var m = measure('V2', '이 ' + NG[n] + '에 그을 수 있는 대각선은 모두 몇 개일까요?', d, '개', polySVG(pts, { dots: true }),
+        ['한 꼭짓점에서 이웃하지 않는 꼭짓점으로 ' + (n - 3) + '개씩 그을 수 있어요.', '꼭짓점 ' + n + '개에서 그으면 같은 대각선을 두 번 세게 되니 2로 나눠요.', n + ' × ' + (n - 3) + ' ÷ 2 = <b>' + d + '개</b>'],
+        [n * (n - 3), n - 3, d + 1, d - 1, n]);
+      m.explain.fig = polySVG(pts, { dots: true, diag: true });
+      return m;
+    }
+    var k = v === 2 ? ri(5, 8) : pick([5, 6, 8, 10]), sum = (k - 2) * 180, pr = polyPts(k, true);
+    if (v === 2) {
+      var m2 = measure('V2', '정' + NG[k] + '의 모든 각의 크기의 합은 몇 도일까요?', sum, '°', polySVG(pr, { ticks: true }),
+        ['한 꼭짓점에서 대각선을 그으면 삼각형 <b>' + (k - 2) + '개</b>로 나뉘어요.', '삼각형의 세 각의 합은 180°예요.', '180° × ' + (k - 2) + ' = <b>' + sum + '°</b>'],
+        [k * 180, (k - 1) * 180, 360, sum - 180, sum + 180]);
+      m2.explain.fig = polySVG(pr, { ticks: true, diag: true, from: 0 });
+      return m2;
+    }
+    var one = sum / k;
+    var m3 = measure('V2', '정' + NG[k] + '의 한 각의 크기는 몇 도일까요?', one, '°', polySVG(pr, { ticks: true }),
+      ['삼각형 ' + (k - 2) + '개로 나누면 모든 각의 합은 180° × ' + (k - 2) + ' = ' + sum + '°예요.', '정' + NG[k] + '은 ' + k + '개의 각의 크기가 모두 같아요.', sum + '° ÷ ' + k + ' = <b>' + one + '°</b>'],
+      [one + 10, one - 10, 180 - one, sum, 360 / k]);
+    m3.explain.fig = polySVG(pr, { ticks: true, diag: true, from: 0 });
+    return m3;
+  }
+  function twoPolySVG(n, sideT) {   // 같은 정다각형 2개를 한 변에 붙인 그림 (굵은 선 = 바깥 둘레)
+    var r = 40, cx = 60, cy = 70, P = polyPts(n, true, cx, cy, r);
+    // 오른쪽 변(가장 오른쪽 두 꼭짓점)을 맞대고 거울처럼 붙인다
+    var idx = P.map(function (p, i) { return i; }).sort(function (a, b) { return P[b][0] - P[a][0]; }), a = P[idx[0]], b = P[idx[1]];
+    var ux = b[0] - a[0], uy = b[1] - a[1], L2 = ux * ux + uy * uy;
+    var Q = P.map(function (p) { var t = ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / L2, fx = a[0] + t * ux, fy = a[1] + t * uy; return [Math.round(2 * fx - p[0]), Math.round(2 * fy - p[1])]; });
+    var s = poly(P).replace('stroke-width="3"', 'stroke-width="5"') + poly(Q).replace('stroke-width="3"', 'stroke-width="5"');
+    s += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + FILL + '" stroke-width="6"/><line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="#9a8aa0" stroke-width="1.5" stroke-dasharray="4 3"/>';
+    var j = (idx[0] + Math.floor(n / 2)) % n; s += sideLabel(P[j], P[(j + 1) % n], sideT, 16);
+    var minX = Math.min.apply(null, P.concat(Q).map(function (p) { return p[0]; })), maxX = Math.max.apply(null, P.concat(Q).map(function (p) { return p[0]; }));
+    return '<svg class="g4-svg" viewBox="' + (minX - 30) + ' 10 ' + (maxX - minX + 60) + ' 122" width="' + (maxX - minX + 60) + '" height="122" xmlns="http://www.w3.org/2000/svg">' + s + '</svg>';
+  }
+  function polySide() {   // V3
+    var v = ri(0, 3), n = ri(5, 12), s = ri(3, 12), pts = polyPts(n, true);
+    if (v === 0) return measure('V3', '한 변의 길이가 ' + s + 'cm인 정' + NG[n] + '의 모든 변의 길이의 합은 몇 cm일까요?', n * s, 'cm', polySVG(pts, { ticks: true, side: s + 'cm' }),
+      ['정' + NG[n] + '은 길이가 같은 변이 <b>' + n + '개</b>예요.', s + ' × ' + n + ' = <b>' + (n * s) + 'cm</b>'], [s * (n - 1), s * (n + 1), s + n, n * s + s]);
+    if (v === 1) return measure('V3', '모든 변의 길이의 합이 ' + (n * s) + 'cm인 정' + NG[n] + '이 있습니다. 한 변의 길이는 몇 cm일까요?', s, 'cm', polySVG(pts, { ticks: true, side: '?' }),
+      ['정' + NG[n] + '은 변 ' + n + '개의 길이가 모두 같아요.', (n * s) + ' ÷ ' + n + ' = <b>' + s + 'cm</b>'], [s + 1, s - 1, n * s - n, s * 2]);
+    if (v === 2) {
+      var k = pick([5, 6]), a = ri(3, 9), tot = (2 * k - 2) * a;
+      return measure('V3', '한 변의 길이가 ' + a + 'cm인 정' + NG[k] + ' 2개를 겹치지 않게 한 변끼리 이어 붙였습니다. 굵은 선의 길이는 몇 cm일까요?', tot, 'cm', twoPolySVG(k, a + 'cm'),
+        ['굵은 선은 정' + NG[k] + ' 2개의 변 ' + (2 * k) + '개에서 맞붙은 변 2개를 뺀 <b>' + (2 * k - 2) + '개</b>예요.', a + ' × ' + (2 * k - 2) + ' = <b>' + tot + 'cm</b>'], [2 * k * a, (2 * k - 1) * a, k * a, tot + a]);
+    }
+    var m = pick([4, 6, 8, 10]), base = pick([3, 4, 5]).valueOf(), from = pick([3, 4, 5].filter(function (q) { return q !== m; })), side, len, t = 0;
+    do { side = ri(2, 12); len = from * side; t++; } while (t < 100 && len % m);
+    if (len % m) { from = 4; side = m === 6 ? 3 : m === 10 ? 5 : 2; len = from * side; }
+    var named = { 3: '정삼각형', 4: '정사각형', 5: '정오각형' }[from], target = m === 4 ? '정사각형' : '정' + NG[m];
+    if (named === target) { m = 8; target = '정팔각형'; side = 2 * ri(1, 6); len = from * side; if (len % 8) { side = 8; len = from * 8; } }
+    var ans = len / m;
+    return measure('V3', '철사를 겹치지 않게 모두 사용하여 한 변이 ' + side + 'cm인 ' + named + '을 만들었습니다. 같은 길이의 철사로 ' + target + '을 만들면 한 변의 길이는 몇 cm일까요?', ans, 'cm', polySVG(polyPts(from, true), { ticks: true, side: side + 'cm' }),
+      ['철사의 길이: ' + side + ' × ' + from + ' = ' + len + 'cm', target + '은 변이 ' + m + '개예요.', len + ' ÷ ' + m + ' = <b>' + ans + 'cm</b>'], [side, len, ans + 1, ans * 2, len - m]);
   }
 
   /* 그림 파일 (나노바나나로 만든 PNG 를 assets/g4/ 에 넣으면 이모지 대신 보여요). 없으면 이모지 */
@@ -482,7 +803,11 @@ G.G4 = (function () {
     if (p.kind === 'int') return inp.v === '' ? null : +inp.v;
     return inp.v || null;
   }
-  function checkValue(p, v) { if (v === null || v === -1) return false; return eqv(p.kind, p.answer, v); }
+  function checkValue(p, v) {
+    if (v === null || v === -1) return false;
+    if (p.kind === 'name' && p.alts && p.alts.some(function (a) { return eqv('name', a, v); })) return true;   // 2026-12-15 「수」(수요일), 「5각형」(오각형)도 맞다고
+    return eqv(p.kind, p.answer, v);
+  }
 
   return { MAKERS: MAKERS, TYPES: Object.keys(MAKERS), label: label, labelText: labelText, frHTML: frHTML, frText: frText, decStr: decStr, eqv: eqv,
     parseInput: parseInput, checkValue: checkValue, PICS: PICS, triSVG: triSVG, quadSVG: quadSVG, fracBars: fracBars, F: F,
