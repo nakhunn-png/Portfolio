@@ -521,11 +521,37 @@ G.UI = (function () {
       } else b.appendChild(el('div', 'is-stars dim', C.onlyStages || C.playIslands ? '지금은 잠겨 있어요' : '앞 섬을 깨면 열려요'));
       b.onclick = function () {
         if (!open) { toast(C.onlyStages ? '오늘은 규칙 찾기만 해요!' : C.playIslands ? '이 섬은 다음 시간에 열려요!' : '앞 섬을 먼저 깨요!'); return; }
-        A.island = u; goDiffSelect(islandStart(u));
+        openIsland(u);   // 2026-12-15 15차: 섬 안의 판을 먼저 보여 준다
       };
       g.appendChild(b);
     });
     if (firstOpen !== null) { var f = g.children[ISLAND_ORDER.indexOf(firstOpen)]; f.classList.add('glow'); f.querySelector('.is-art').appendChild(el('div', 'is-badge', '여기부터!')); }
+  }
+
+  /* 2026-12-15 15차 (Nak 요청): 섬을 누르면 섬 안의 판(3-1, 3-2 …)이 모두 보인다.
+   * 열림은 stageOpen 을 그대로 써서, 선생님 모드 「스테이지 열기」로 연 판도 여기서 열려 보인다 */
+  function openIsland(u) {
+    var list = islandStages(u), start = islandStart(u);
+    var d = el('div', 'dialog island-dialog');
+    d.appendChild(el('h2', '', (ISLAND_ORDER.indexOf(u) + 1) + '번 섬 · ' + ISLAND_NAME[u]));
+    d.appendChild(el('p', 'isl-note', '하고 싶은 판을 눌러요. 🔒 판은 앞 판을 깨면 열려요.'));
+    var grid = el('div', 'isl-grid');
+    list.forEach(function (st) {
+      var open = stageOpen(st), stars = Math.min(3, A.progress.stars[st.no] || 0), here = open && st.no === start && !stars;
+      var b = el('button', 'isl-stage' + (open ? '' : ' locked') + (st.boss ? ' boss' : '') + (stars ? ' done' : '') + (here ? ' here' : ''));
+      b.appendChild(el('div', 'isl-no', subLabel(st)));
+      b.appendChild(el('div', 'isl-nm', (st.boss ? '👑 ' : '') + st.name));
+      b.appendChild(el('div', 'isl-st', open ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '🔒'));
+      if (here) b.appendChild(el('div', 'isl-here', '여기부터!'));
+      b.onclick = function () {
+        if (!open) { toast(C.onlyStages || C.playIslands ? '이 판은 지금 잠겨 있어요!' : '앞 판을 먼저 깨요!'); return; }
+        closeOverlay(); A.island = u; goDiffSelect(st.no);
+      };
+      grid.appendChild(b);
+    });
+    d.appendChild(grid);
+    var bs = el('div', 'btns'), c = el('button', 'btn big green', '닫기'); c.onclick = closeOverlay; bs.appendChild(c); d.appendChild(bs);
+    overlay(d);
   }
 
   function challengeOpen() {
@@ -619,7 +645,7 @@ G.UI = (function () {
       }
       var c;
       if (D.tutorial && G.stageByNo(A.pendingStage).unit !== firstIsland()) { c = card('d-tutorial', '튜토리얼', ISLAND_NAME[firstIsland()] + ' 섬의 ' + islandStages(firstIsland())[0].name + '에서 해요', true); c.onclick = function () { toast('튜토리얼은 ' + ISLAND_NAME[firstIsland()] + ' 섬에서 해요!'); }; }
-      else if (D.hidden && !diffOpen(D.key)) { c = card('d-disaster', '? ? ?', '「아주 어려움」으로 ' + disasterStages().map(function (n) { return ISLAND_NAME[G.stageByNo(n).unit]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join('나 ') + ' 섬을 깨면 열려요', true); c.onclick = function () { toast('아직 잠겨 있어요!'); }; }
+      else if (D.hidden && !diffOpen(D.key)) { c = card('d-disaster', '? ? ?', '「아주 어려움」으로 ' + disasterStages().map(function (n) { var s = G.stageByNo(n); return ISLAND_NAME[s.unit] + ' 섬 ' + subLabel(s); }).join('나 ') + '를 깨면 열려요', true); c.onclick = function () { toast('아직 잠겨 있어요!'); }; }
       else {
         var sub = D.tutorial ? (A.progress.tutorialDone ? '✔ 끝냈어요 · 답을 알려 주는 연습 판' : '처음이라면 여기부터! 답을 알려 줘요 · 2분')
           : D.hidden ? '생명 1개 · 식이 2초 뒤 사라져요' : (D.keypad ? '답을 숫자로 써요' + (D.flash ? ' · 식이 ' + D.flash + '초 뒤 가려져요' : '') : '보기에서 답을 골라요');
@@ -2324,7 +2350,10 @@ G.UI = (function () {
       var act = t.dataset.act;
       if (act === 'pause') pause();
       if (act === 'title') goTitle();
-      if (act === 'map') { if (A.mode === 'diff' && A.pendingStage === G.TOWER_NO) G.Plays.open(); else goMap(); }
+      if (act === 'map') {
+        if (A.mode === 'diff' && A.pendingStage === G.TOWER_NO) G.Plays.open();
+        else { var bst = A.mode === 'diff' && G.stageByNo(A.pendingStage); goMap(); if (bst && !bst.tower && islandOpen(bst.unit)) openIsland(bst.unit); }   // 15차: 난이도에서 돌아가면 그 섬의 판 고르기로
+      }
       if (act === 'diff') goDiffSelect(A.pendingStage);
       if (act === 'book-close') goTitle();
       if (act === 'challenge') G.Plays.open();
@@ -2364,6 +2393,6 @@ G.UI = (function () {
   // 도전 영역 화면 (js/plays.js) 이 함께 쓰는 것
   var helpers = { $: $, el: el, img: img, charURL: charURL, show: show, toast: toast, dialog: dialog, overlay: overlay, closeOverlay: closeOverlay,
     saveAll: saveAll, goTitle: goTitle, goHeroSelect: goHeroSelect, goDiffSelect: goDiffSelect, floatText: floatText, scale: function () { return A.scale; } };
-  return { init: init, state: A, h: helpers, _test: { startStage: startStage, startBattle: startBattle, goPrep: goPrep, finishStage: finishStage, goHeroSelect: goHeroSelect, startBossFight: startBossFight, goDiffSelect: goDiffSelect, renderQuiz: renderQuiz, bubbleQuiz: bubbleQuiz, openTeacher: openTeacher, openGiftPicker: openGiftPicker, giveFriend: giveFriend, openTeacherGuide: openTeacherGuide, openBook: openBook, afterDraw: afterDraw, stageOpen: stageOpen, diffOpen: diffOpen, heroOpen: heroOpen,
+  return { init: init, state: A, h: helpers, _test: { openIsland: openIsland, goMap: goMap, startStage: startStage, startBattle: startBattle, goPrep: goPrep, finishStage: finishStage, goHeroSelect: goHeroSelect, startBossFight: startBossFight, goDiffSelect: goDiffSelect, renderQuiz: renderQuiz, bubbleQuiz: bubbleQuiz, openTeacher: openTeacher, openGiftPicker: openGiftPicker, giveFriend: giveFriend, openTeacherGuide: openTeacherGuide, openBook: openBook, afterDraw: afterDraw, stageOpen: stageOpen, diffOpen: diffOpen, heroOpen: heroOpen,
     tick: function (sec) { for (var s = 0; s < sec; s += 0.05) update(0.05); } } };
 })();

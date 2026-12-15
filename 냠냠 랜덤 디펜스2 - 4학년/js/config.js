@@ -194,13 +194,13 @@ G.CONFIG = {
   /* 10-1. 도전 과제. 도전 영역은 스테이지 3을 깨면 열린다 */
   challengeUnlock: 3,
   achievements: [
-    { key: 'bolt',     name: '번개 보스 사냥',   desc: '보스 셋을 모두 1.5배속으로 이기기', char: 'h1' },
+    { key: 'bolt',     name: '번개 보스 사냥',   desc: '보스 셋(1-3 · 2-3 · 3-7)을 모두 1.5배속 이상으로 이기기', char: 'h1' },
     { key: 'combo15',  name: '척척 연속 정답',   desc: '한 판에서 15문제를 연속으로 맞히기', char: 'h2' },
     { key: 'tower30',  name: '탑 꼭대기',       desc: '도전의 탑 30층에 오르기',        char: 'h3' },
     { key: 'noHit',    name: '하나도 안 맞았어', desc: '생명을 잃지 않고 영웅도 안 맞고 보스 이기기', gift: 300 },
     { key: 'allStars', name: '별 부자',         desc: '모든 스테이지 별 3개',          frame: 'rainbow' },
     // 2026-12-11 히든 4종 더 (모두 7종)
-    { key: 'disaster', name: '재앙을 이겨라',   desc: '난이도 「재앙」으로 스테이지 하나 깨기', char: 'h4' },
+    { key: 'disaster', name: '재앙을 이겨라',   desc: '난이도 「재앙」으로 스테이지 하나 깨기 (재앙은 4-2를 「아주 어려움」으로 깨면 열려요)', char: 'h4' },
     { key: 'star3',    name: '전설의 3성',     desc: '레전더리 친구를 3성으로 만들기',     char: 'h5' },
     { key: 'solve500', name: '문제 박사',       desc: '모두 합쳐 문제 120개 맞히기',      char: 'h6', need: 120 },   // 2026-12-12 500 → 120: 보통으로 1시간쯤(6~7판) 하면 열린다. key 는 옛 저장과 맞추려고 그대로
     { key: 'veryhard5', name: '어려움 정복',    desc: '「아주 어려움」 이상으로 서로 다른 스테이지 5개 깨기', char: 'h7' }
@@ -398,22 +398,22 @@ G.CHARACTERS = [
   { id: 'l4', grade: 'legendary', job: 'knight', name: '용의 기사', desc: '단짝 용과 함께 모두를 지키는 전설의 기사예요.',
     look: { hair: '#2b2b45', hairStyle: 'spiky', hat: 'crownHelm', hatColor: '#ffd23f', plume: '#3fbf4f', outfit: '#3a6ea8', outfit2: '#ffd23f', weapon: 'bigShield', shieldColor: '#3fbf4f', extra: 'dragon' } },
 
-  // ── 히든 7 (도전 과제·선생님 모드로 얻음. 별이 없다) ──
+  // ── 히든 7 (도전 과제·선생님 모드로 얻음. 별이 없다) ── 2026-12-15 15차: 여는 법 글을 4학년판(섬 4개, 보스 1-3·2-3·3-7, 재앙은 4-2)에 맞췄어요
   { id: 'h1', grade: 'hidden', job: 'sword', name: '번개 냠냠', desc: '번개처럼 빠르게 보스를 이긴 친구에게 와요.',
-    hint: '보스 셋을 모두 1.5배속으로 이겨 봐요',
+    hint: '보스 셋(1-3·2-3·3-7)을 모두 1.5배속 이상으로 이겨 봐요',
     look: { hair: '#ffe066', hairStyle: 'spiky', outfit: '#ffd23f', outfit2: '#3a2a3f', weapon: 'sword', blade: '#fff7b0', bladeGlow: '#7fe3ff', extra: 'cape', capeColor: '#3a2a3f' } },
   { id: 'h2', grade: 'hidden', job: 'chef',  name: '무지개 요리사', desc: '무지개 국자로 모두에게 힘을 나눠 줘요.', hint: '한 판에서 15문제를 연속으로 맞혀 봐요',
     look: { hair: '#ff7fae', hairStyle: 'twin', hat: 'chef', hatColor: '#ffffff', outfit: '#7fd3ff', outfit2: '#a45ee5', weapon: 'ladle', extra: 'wings' } },
-  { id: 'h3', grade: 'hidden', job: 'mage',  name: '마왕의 아이', desc: '마왕 성에서 도망쳐 나온 착한 아이예요.', hint: '도전의 탑 30층에 올라 봐요',
+  { id: 'h3', grade: 'hidden', job: 'mage',  name: '마왕의 아이', desc: '마왕 성에서 도망쳐 나온 착한 아이예요.', hint: '도전의 탑 30층에 올라 봐요 (탑은 1-3을 깨면 열려요)',
     look: { hair: '#3a2a3f', hairStyle: 'spiky', hat: 'horns', hatColor: '#e05a4a', outfit: '#3a2a3f', outfit2: '#a33c20', weapon: 'staff', orb: '#ff6b6b', extra: 'cape', capeColor: '#6b1f2a' } },
   // 2026-12-11 히든 4종 더
-  { id: 'h4', grade: 'hidden', job: 'archer', name: '별똥별 궁수', desc: '재앙 속에서도 별똥별 화살로 길을 열어요.', hint: '난이도 「재앙」으로 스테이지를 깨 봐요',
+  { id: 'h4', grade: 'hidden', job: 'archer', name: '별똥별 궁수', desc: '재앙 속에서도 별똥별 화살로 길을 열어요.', hint: '「재앙」으로 스테이지를 깨 봐요 (재앙은 4-2를 「아주 어려움」으로 깨면 열려요)',
     look: { hair: '#f2f2f2', hairStyle: 'long', ears: 'elf', hat: 'halo', hatColor: '#ffd23f', outfit: '#2a2f6b', outfit2: '#ffd23f', weapon: 'bow', bowColor: '#ffd23f', bowGem: '#7fe3ff', extra: 'wings' } },
   { id: 'h5', grade: 'hidden', job: 'knight', name: '황금 방패 용사', desc: '전설의 친구를 끝까지 키운 친구에게 와요.', hint: '레전더리 친구를 3성으로 만들어 봐요',
     look: { hair: '#c0392b', hairStyle: 'short', hat: 'crownHelm', hatColor: '#ffd23f', plume: '#ff5a7a', outfit: '#ffd23f', outfit2: '#b8860b', weapon: 'bigShield', shieldColor: '#ffd23f', extra: 'cape', capeColor: '#5a1a9a' } },
   { id: 'h6', grade: 'hidden', job: 'ice', name: '오로라 마녀', desc: '밤하늘 오로라를 모아 적을 꽁꽁 얼려요.', hint: '모두 합쳐 문제 120개를 맞혀 봐요',
     look: { hair: '#9ff0d8', hairStyle: 'long', hat: 'wizard', hatColor: '#1f6f8b', hatStar: true, outfit: '#7fd3c9', outfit2: '#4b6cd1', weapon: 'staff', orb: '#c8fff0', extra: 'cape', capeColor: '#7a5fd8' } },
-  { id: 'h7', grade: 'hidden', job: 'sword', name: '밤하늘 닌자', desc: '어려운 판만 골라 조용히 이기는 친구예요.', hint: '「아주 어려움」 이상으로 스테이지 5개를 깨 봐요',
+  { id: 'h7', grade: 'hidden', job: 'sword', name: '밤하늘 닌자', desc: '어려운 판만 골라 조용히 이기는 친구예요.', hint: '「아주 어려움」 이상으로 서로 다른 스테이지 5개를 깨 봐요',
     look: { hair: '#2b2b45', hairStyle: 'spiky', hat: 'ninja', hatColor: '#e0303a', outfit: '#2b2b45', outfit2: '#5a5a7a', weapon: 'sword', blade: '#c8f0ff', bladeGlow: '#a45ee5', extra: 'cape', capeColor: '#1a1a30' } }
 ];
 

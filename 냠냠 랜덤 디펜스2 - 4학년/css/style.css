@@ -1329,3 +1329,21 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 
 /* 2026-12-15 14차: 섬 이름은 「·」 자리에서만 줄을 바꿔요 (삼각형·사각형·다각형) */
 .is-name, .t-island .t-title { word-break: keep-all; }
+
+/* 2026-12-15 15차: 섬을 누르면 나오는 판 고르기 */
+.dialog.island-dialog { width: 820px; padding: 12px 18px 14px; }
+.island-dialog h2 { font-size: 30px; margin-bottom: 2px; word-break: keep-all; }
+.island-dialog p.isl-note { font-size: 19px; margin: 0 0 10px; opacity: .85; }
+.isl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+.isl-stage { position: relative; font-family: inherit; color: var(--ink); background: #fff; border: 4px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); padding: 8px 6px 6px; min-height: 112px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.isl-stage:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.isl-stage .isl-no { font-size: 26px; line-height: 1; background: #ffe066; border: 3px solid var(--ink); border-radius: 10px; padding: 3px 10px 1px; }
+.isl-stage .isl-nm { font-size: 19px; line-height: 1.15; word-break: keep-all; }
+.isl-stage .isl-st { font-size: 20px; color: #f0a000; letter-spacing: 1px; line-height: 1; }
+.isl-stage.done { background: #f2fbe9; }
+.isl-stage.boss .isl-no { background: #ff9c7a; }
+.isl-stage.here { background: #fffbe0; box-shadow: 0 4px 0 var(--ink), 0 0 0 4px #ffd23f, 0 0 22px 6px rgba(255,210,63,.8); }
+.isl-stage .isl-here { position: absolute; top: -13px; right: -8px; background: #e0403a; color: #fff; border: 3px solid var(--ink); border-radius: 12px; font-size: 15px; padding: 1px 8px; }
+.isl-stage.locked { background: #e4e0ea; cursor: default; }
+.isl-stage.locked .isl-no { background: #c9c3d3; }
+.isl-stage.locked .isl-nm { opacity: .6; }
