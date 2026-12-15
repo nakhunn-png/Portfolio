@@ -1229,3 +1229,21 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 /* 2026-12-14 해설: 식은 줄 중간에서 끊지 않는다 */
 .g4x-steps .eq, .g4-story .eq { white-space: nowrap; display: inline-block; }
 .toast.low { top: 398px; left: 353px; max-width: 600px; font-size: 18px; }
+
+/* 2026-12-14 어려움부터: 기기 자판(키보드)으로 직접 쓰는 답 칸 */
+.g4-tin { -webkit-user-select: text; user-select: text; font-family: inherit; color: var(--ink); background: #fff; border: 3px dashed #c49a5a; border-radius: 10px; text-align: center; padding: 0; outline: none; caret-color: var(--orange); }
+.g4-tin:focus { border: 3px solid var(--orange); background: #fff9e6; box-shadow: 0 0 0 3px rgba(255,165,61,.35); }
+.g4-tin:disabled { background: #f3eee6; color: var(--ink); opacity: 1; -webkit-text-fill-color: var(--ink); }
+.g4-tin.b1 { width: 136px; height: 54px; font-size: 36px; }
+.g4-tin.bw { width: 54px; height: 50px; font-size: 32px; }
+.g4-tin.bn, .g4-tin.bd { width: 50px; height: 38px; font-size: 26px; }
+.g4-how { font-size: 19px; line-height: 1.35; text-align: center; color: #5a4a40; word-break: keep-all; }
+.g4-how span { font-size: 15px; color: #7a6a60; }
+.g4-how.small { font-size: 14px; color: #8a7a70; }
+.fmt-g4 .btn.g4-ok { min-width: 200px; font-size: 28px; margin: 6px 0 2px; }
+/* 도형 이름: 번호 보기 */
+.fmt-g4 .g4-choices.numbered { grid-template-columns: repeat(2, 140px); gap: 8px 10px; }
+.fmt-g4 .g4-choices.numbered .choice.g4-choice { width: 140px; height: 52px; font-size: 21px; justify-content: flex-start; padding: 0 8px; gap: 2px; white-space: nowrap; }
+.fmt-g4 .g4-choices.numbered.n5 .choice.g4-choice:last-child { grid-column: 1 / -1; justify-self: center; }
+.g4-no { color: #b0603a; margin-right: 2px; }
+.math-panel.fmt-g4.fit2 .g4-choices.numbered .choice.g4-choice { height: 46px; }

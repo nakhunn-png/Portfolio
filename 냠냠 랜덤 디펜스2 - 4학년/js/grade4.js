@@ -403,8 +403,15 @@ G.G4 = (function () {
     var p = { type: type, kind: 'name', html: '', story: Q.q, answer: Q.a, long: true, fig: shapeSVG(Q.a), wrongs: (Q.wr || []).slice() };
     p.text = Q.q;
     p.explain = { steps: [Q.why], fig: shapeSVG(Q.a) };
-    return done(p);
+    done(p);
+    // 2026-12-14 도형 이름은 어느 난이도든 번호 보기로 고른다 (글자를 하나하나 누르지 않게).
+    // 사각형은 다섯 이름을 늘 같은 차례로, 삼각형은 헷갈리지 않는 보기 4개를 정해진 차례로
+    p.choices = type === 'R1' ? QUAD_ORDER.slice() : p.choices.slice().sort(function (x, y) { return NAME_ORDER.indexOf(x) - NAME_ORDER.indexOf(y); });
+    p.numbered = true;
+    return p;
   }
+  var QUAD_ORDER = ['사다리꼴', '평행사변형', '직사각형', '정사각형', '마름모'];
+  var NAME_ORDER = ['정삼각형', '이등변삼각형', '직각삼각형', '예각삼각형', '둔각삼각형'].concat(QUAD_ORDER);
   function triName() { return nameProblem('T1', pick(TRI_Q), function (s) { return triSVG(s); }); }
   function quadName() { return nameProblem('R1', pick(QUAD_Q), function (s) { return quadSVG(s); }); }
 
@@ -455,8 +462,6 @@ G.G4 = (function () {
   /* 그림 파일 (나노바나나로 만든 PNG 를 assets/g4/ 에 넣으면 이모지 대신 보여요). 없으면 이모지 */
   var PICS = ['ribbon', 'water_bottle', 'running', 'wire', 'cat_dog', 'juice', 'reading', 'water_tank', 'tape', 'flour'];
 
-  /* 주관식 입력에 쓰는 글자 조각 (도형 이름) */
-  var SYLL = ['정', '이', '등', '변', '부', '직', '예', '둔', '삼', '각', '형', '사', '다', '리', '꼴', '평', '행', '마', '름', '모'];
 
   // 학생이 쓴 값 읽기 (주관식)
   function parseInput(p, inp) {
@@ -480,7 +485,7 @@ G.G4 = (function () {
   function checkValue(p, v) { if (v === null || v === -1) return false; return eqv(p.kind, p.answer, v); }
 
   return { MAKERS: MAKERS, TYPES: Object.keys(MAKERS), label: label, labelText: labelText, frHTML: frHTML, frText: frText, decStr: decStr, eqv: eqv,
-    parseInput: parseInput, checkValue: checkValue, SYLL: SYLL, PICS: PICS, triSVG: triSVG, quadSVG: quadSVG, fracBars: fracBars, F: F,
+    parseInput: parseInput, checkValue: checkValue, PICS: PICS, triSVG: triSVG, quadSVG: quadSVG, fracBars: fracBars, F: F,
     make: function (types) { var ok = (types || []).filter(function (t) { return MAKERS[t]; }); if (!ok.length) return null; var t = pick(ok), p = MAKERS[t](); p.type = p.type || t; return p; } };
 })();
 

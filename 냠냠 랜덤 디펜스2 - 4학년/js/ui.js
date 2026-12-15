@@ -912,7 +912,7 @@ G.UI = (function () {
     return box;
   }
   /* ───────── 2026-12-14 4학년 문제 (js/grade4.js) ─────────
-   * 쉬움·보통: 보기 4개 고르기 / 어려움부터: 답을 직접 써요 (분수 [자연수] [분자]/[분모] 빈칸, 소수 숫자와 점, 도형 이름은 글자 조각)
+   * 쉬움·보통: 보기 4개 고르기 / 어려움부터: 기기 자판(키보드)으로 답을 직접 써요 (분수 [자연수] [분자]/[분모] 빈칸, 소수 숫자와 점). 도형 이름은 어느 난이도든 번호 보기
    * 기회는 한 번. 틀리면 해설 창이 뜨고 2초가 지나야 「다음 문제」를 누를 수 있어요 */
   function g4Pic(p) {   // 문장제 그림: assets/g4/<이름>.png 가 있으면 그 그림, 없으면 이모지
     var w = el('div', 'g4-pic'); w.appendChild(el('span', 'g4-emo', p.pic.emo));
@@ -948,6 +948,7 @@ G.UI = (function () {
     return layer;
   }
   function renderG4(container, q, onDone) {
+    container._g4pick = null;
     var p = q.p, D = A.B ? A.B.diff : null, G4 = G.G4;
     var typed = !!(D && D.keypad) && !A.tutorial;
     container.className = container.className.replace(/\s*fmt-\S+/g, '') + ' fmt-g4' + (typed ? ' g4-typed' : ' g4-choice') + (p.fig ? ' g4-hasfig' : '') + (p.story ? ' g4-hasstory' : '');
@@ -965,7 +966,7 @@ G.UI = (function () {
       else if (p.pic) top.appendChild(g4Pic(p));
       top.appendChild(g4Html(el('div', 'g4-story'), p.story));
       L.appendChild(top);
-      if (typed) { var al = el('div', 'g4-ansline'); al.appendChild(el('span', 'g4-anst', '답:')); al.appendChild(slot); if (p.unit) al.appendChild(el('span', 'g4-unit', p.unit)); L.appendChild(al); }
+      if (typed && p.kind !== 'name') { var al = el('div', 'g4-ansline'); al.appendChild(el('span', 'g4-anst', '답:')); al.appendChild(slot); if (p.unit) al.appendChild(el('span', 'g4-unit', p.unit)); L.appendChild(al); }
     } else {
       var ex = el('div', 'g4-expr'), parts = p.html.split('<span class="op">=</span>');
       var lhs = g4Html(el('span', 'g4-lhs'), parts[0]);
@@ -1003,67 +1004,72 @@ G.UI = (function () {
       fitPanel(container);
     }
     // 답하는 방법
-    if (!typed) {
-      var row = el('div', 'g4-choices' + (p.kind === 'name' ? ' names' : ''));
-      p.choices.forEach(function (c) {
+    if (!typed || p.kind === 'name') {
+      // 2026-12-14 도형 이름은 어느 난이도든 번호 보기 (1. 사다리꼴 2. 평행사변형 …). 키보드 숫자 1~5 로도 고른다
+      var row = el('div', 'g4-choices' + (p.kind === 'name' ? ' names' : '') + (p.numbered ? ' numbered n' + p.choices.length : ''));
+      p.choices.forEach(function (c, i) {
         var b = el('button', 'choice g4-choice');
-        b.innerHTML = G4.label(p, c);
+        b.innerHTML = (p.numbered ? '<span class="g4-no">' + (i + 1) + '.</span> ' : '') + G4.label(p, c);
         if (G4.eqv(p.kind, c, p.answer)) b.dataset.right = '1';
         b.onclick = function () { finish(G4.eqv(p.kind, c, p.answer), b, G4.label(p, c)); };
         row.appendChild(b);
       });
       R.appendChild(row);
+      if (p.numbered) container._g4pick = function (n) { var b = row.children[n - 1]; if (b && !locked) b.click(); };
       if (A.tutorial) Array.prototype.forEach.call(row.children, function (x) { if (x.dataset.right) x.classList.add('tut-answer'); });
     } else {
-      var inp = { w: '', n: '', d: '', v: '' }, cur = 'n';
-      if (p.kind === 'frac' && /^(F3|F4|F5|F6|W2)$/.test(p.type)) cur = 'w';
-      var pad = el('div', 'g4-pad ' + p.kind), boxes = {};
-      function show() {
-        if (p.kind === 'frac') ['w', 'n', 'd'].forEach(function (k) { boxes[k].textContent = inp[k]; boxes[k].classList.toggle('now', cur === k); });
-        else { slot.textContent = inp.v || (p.kind === 'name' ? '' : '?'); slot.classList.toggle('empty', !inp.v); }
+      // 2026-12-14 어려움부터: 기기 자판(키보드)으로 직접 써요. 화면 숫자 단추는 없앴다
+      var inp = { w: '', n: '', d: '', v: '' }, boxes = {}, order = [];
+      function mkIn(k, cls, mode, max) {
+        var t = document.createElement('input');
+        t.type = 'text'; t.className = 'g4-tin ' + cls; t.setAttribute('inputmode', mode); t.setAttribute('autocomplete', 'off'); t.setAttribute('autocapitalize', 'off'); t.setAttribute('spellcheck', 'false'); t.setAttribute('enterkeyhint', 'done');
+        t.maxLength = max;
+        t.addEventListener('input', function () {
+          var v = t.value.replace(/[,·]/g, '.');
+          v = mode === 'decimal' ? v.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1') : v.replace(/[^0-9]/g, '');
+          if (v !== t.value) t.value = v;
+          inp[k] = v; msg.className = 'q-msg'; msg.textContent = '';
+        });
+        t.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          var i = order.indexOf(k), nxt = null;
+          for (var j = i + 1; j < order.length; j++) if (!inp[order[j]]) { nxt = order[j]; break; }
+          if (nxt && p.kind === 'frac' && (inp.n === '' || inp.d === '')) boxes[nxt].focus(); else check(okBtn);
+        });
+        boxes[k] = t; order.push(k);
+        return t;
       }
       if (p.kind === 'frac') {
         slot.className = 'g4-slot fr g4-in';
-        ['w', 'n', 'd'].forEach(function (k) { boxes[k] = el('span', 'g4-box b' + k); boxes[k].onclick = function () { if (!locked) { cur = k; show(); } }; });
-        var fs = el('span', 'fs'); fs.appendChild(boxes.n); fs.appendChild(el('span', 'g4-bar')); fs.appendChild(boxes.d);
-        slot.appendChild(boxes.w); slot.appendChild(fs);
-      } else slot.className = 'g4-slot g4-in1' + (p.kind === 'name' ? ' name' : '');
-      function key(label, cls, fn) { var b = el('button', 'key ' + (cls || ''), label); b.onclick = function () { if (!locked) fn(); }; pad.appendChild(b); return b; }
-      function put(ch) {
-        if (p.kind === 'frac') { if (inp[cur].length >= 2) return; inp[cur] += ch; }
-        else if (p.kind === 'dec') { if (inp.v.length >= 6 || (ch === '.' && inp.v.indexOf('.') >= 0)) return; inp.v += ch; }
-        else if (p.kind === 'int') { if (inp.v.length >= 3) return; inp.v += ch; }
-        else { if (inp.v.length >= 7) return; inp.v += ch; }
-        msg.className = 'q-msg'; msg.textContent = '';
-        show();
+        var wIn = mkIn('w', 'bw', 'numeric', 2), nIn = mkIn('n', 'bn', 'numeric', 2), dIn = mkIn('d', 'bd', 'numeric', 2);
+        var fs = el('span', 'fs'); fs.appendChild(nIn); fs.appendChild(el('span', 'g4-bar')); fs.appendChild(dIn);
+        slot.appendChild(wIn); slot.appendChild(fs);
+      } else {
+        slot.className = 'g4-slot g4-in';
+        slot.appendChild(mkIn('v', 'b1', p.kind === 'dec' ? 'decimal' : 'numeric', p.kind === 'dec' ? 6 : 3));
       }
-      function back() { if (p.kind === 'frac') { if (!inp[cur] && cur !== 'w') cur = cur === 'd' ? 'n' : 'w'; inp[cur] = inp[cur].slice(0, -1); } else inp.v = inp.v.slice(0, -1); show(); }
       function check(btn) {
         var v = G4.parseInput(p, inp);
-        if (v === null) { msg.className = 'q-msg soft'; msg.textContent = p.kind === 'frac' ? (inp.n || inp.d ? '분자와 분모를 모두 써요.' : '답을 먼저 써요.') : p.kind === 'name' ? '글자를 눌러 이름을 써요.' : '숫자를 먼저 눌러요.'; return; }
+        if (v === null) { msg.className = 'q-msg soft'; msg.textContent = p.kind === 'frac' ? (inp.n || inp.d ? '분자와 분모를 모두 써요.' : '답을 먼저 써요.') : '답을 먼저 써요.'; return; }
         var ok = G4.checkValue(p, v), mine;
         if (p.kind === 'frac') mine = (inp.w ? '<span class="fr"><span class="fw">' + inp.w + '</span>' : '<span class="fr">') + (inp.n ? '<span class="fs"><span class="fn">' + inp.n + '</span><span class="fd">' + inp.d + '</span></span>' : '') + '</span>';
         else mine = inp.v + (p.unit ? '<span class="g4-unit">' + p.unit + '</span>' : '');
+        order.forEach(function (k) { boxes[k].disabled = true; });
+        if (!ok && document.activeElement && document.activeElement.blur) document.activeElement.blur();   // 틀리면 자판을 내려 해설 창이 다 보이게
         finish(ok, btn, mine, ok && p.kind === 'frac' && v.improper);
       }
-      if (p.kind === 'name') {
-        G4.SYLL.forEach(function (s) { key(s, 'syl', function () { put(s); }); });
-        key('지우기', 'del', back);
-        key('확인', 'ok', function () { check(okb); });
-        var okb = pad.lastChild;
-      } else {
-        var cells = [1, 2, 3, 'del', 4, 5, 6, 'x', 7, 8, 9, 'ok', 0];
-        var okBtn;
-        cells.forEach(function (c) {
-          if (c === 'del') key('지우기', 'del', back);
-          else if (c === 'x') { if (p.kind === 'frac') key('다음 칸', 'nx', function () { cur = cur === 'w' ? 'n' : cur === 'n' ? 'd' : 'w'; show(); }); else if (p.kind === 'dec') key('.', 'decpt', function () { put('.'); }); else key('', 'blank', function () {}); }
-          else if (c === 'ok') okBtn = key('확인', 'ok', function () { check(okBtn); });
-          else key(String(c), c === 0 ? 'zero' : '', function () { put(String(c)); });
-        });
-      }
-      R.appendChild(pad);
-      show();
-      if (A.tutorial) R.insertBefore(g4Html(el('div', 'tut-answer-tip'), '정답은 ' + G4.label(p, p.answer)), pad);
+      var how = el('div', 'g4-how');
+      how.innerHTML = p.kind === 'frac' ? '칸을 누르고 <b>키보드</b>로 써요<br><span>자연수가 없으면 앞 칸은 비워요</span>' : '칸을 누르고 <b>키보드</b>로 써요' + (p.kind === 'dec' ? '<br><span>소수점은 <b>.</b> 으로</span>' : '');
+      R.appendChild(how);
+      var okBtn = el('button', 'btn big green g4-ok', '확인');
+      okBtn.onclick = function () { if (!locked) check(okBtn); };
+      R.appendChild(okBtn);
+      R.appendChild(el('div', 'g4-how small', 'Enter 를 눌러도 돼요'));
+      if (A.tutorial) R.insertBefore(g4Html(el('div', 'tut-answer-tip'), '정답은 ' + G4.label(p, p.answer)), how);
+      // 첫 칸에 바로 쓸 수 있게 (대분수 답이면 자연수 칸부터)
+      var first = p.kind === 'frac' && !/^(F3|F4|F5|F6|W2)$/.test(p.type) ? 'n' : order[0];
+      setTimeout(function () { if (container._quiz === q && !locked && boxes[first] && document.body.contains(boxes[first]) && !document.querySelector('.g4x, .guide:not(.hidden)')) { try { boxes[first].focus({ preventScroll: true }); } catch (e) { boxes[first].focus(); } } }, 60);
     }
     fitPanel(container);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (container._quiz === q) fitPanel(container); });
@@ -2135,10 +2141,27 @@ G.UI = (function () {
     else G.Render.clear();
   }
 
+  /* 2026-12-14 4학년: 답 칸에 쓰는 동안 기기 자판이 화면 아래를 가리면, 보이는 곳에 문제 칸이 다 들어오게 화면을 옮긴다(필요하면 줄인다) */
+  var fitBaseH = 0;
+  function kbInput() { var a = document.activeElement; return a && a.tagName === 'INPUT' && $('game').contains(a) ? a : null; }
   function fit() {
-    var s = Math.min((window.innerWidth - 16) / 960, (window.innerHeight - 16) / 540);
-    A.scale = s; $('game').style.transform = 'scale(' + s + ')';
+    var gm = $('game'), vv = window.visualViewport, W = vv ? vv.width : window.innerWidth, H = vv ? vv.height : window.innerHeight;
+    var s = Math.min((window.innerWidth - 16) / 960, (window.innerHeight - 16) / 540), t = 'scale(' + s + ')';
+    var inp = kbInput();
+    if (!inp) fitBaseH = Math.max(H, window.innerHeight * 0.9);
+    else if (fitBaseH && H < fitBaseH * 0.85) {   // 자판이 올라왔다
+      var panel = inp.closest('.math-panel') || inp.closest('.dialog') || inp.parentNode, gr = gm.getBoundingClientRect(), pr = panel.getBoundingClientRect(), cur = gr.width / 960 || s;
+      var pt = (pr.top - gr.top) / cur, ph = pr.height / cur;
+      var sBase = Math.min((window.innerWidth - 16) / 960, (fitBaseH - 16) / 540);   // 자판이 없을 때의 크기보다 크게 하지는 않는다
+      var s2 = Math.min(sBase, (W - 12) / 960, (H - 10) / (ph + 8));
+      var left0 = (window.innerWidth - 960) / 2, top0 = (window.innerHeight - 540) / 2, offT = vv ? vv.offsetTop : 0, offL = vv ? vv.offsetLeft : 0;
+      var dx = offL + W / 2 - left0 - 480, dy = offT + 5 - top0 - 270 - (pt - 4 - 270) * s2;
+      s = s2; t = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + s2 + ')';
+    }
+    A.scale = s; gm.style.transform = t; gm.classList.toggle('kb-open', t.indexOf('translate') === 0);
   }
+  var fitTm = 0;
+  function fitSoon() { clearTimeout(fitTm); fitTm = setTimeout(fit, 140); }
 
   function init() {
     try { localStorage.setItem('냠냠2_4학년_시험', '1'); localStorage.removeItem('냠냠2_4학년_시험'); } catch (e) { $('save-note').classList.remove('hidden'); }
@@ -2153,6 +2176,9 @@ G.UI = (function () {
     }
     A.tutSeen = {};
     G.Render.init(); fit(); window.addEventListener('resize', fit);
+    if (window.visualViewport) { window.visualViewport.addEventListener('resize', fitSoon); window.visualViewport.addEventListener('scroll', fitSoon); }
+    document.addEventListener('focusin', fitSoon); document.addEventListener('focusout', fitSoon);
+    window.addEventListener('scroll', function () { if (!kbInput() && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); });   // 자판이 내려가면 밀린 화면을 제자리로
 
     $('chest-img').src = G.Pixel.toURL('기타/뽑기상자', G.MiscArt.chest());
     Array.prototype.forEach.call(document.querySelectorAll('.coin-ico'), function (i) { i.src = G.Pixel.toURL('기타/코인', G.MiscArt.coin()); });
@@ -2205,6 +2231,11 @@ G.UI = (function () {
     checkRotate();
     document.addEventListener('visibilitychange', function () { if (G.Music) G.Music.pause(document.hidden); if (document.hidden && A.mode === 'battle' && !A.paused) pause(); });
     document.addEventListener('keydown', function (e) {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;   // 2026-12-14 4학년: 답 칸에 쓰는 글자는 게임 단축키로 쓰지 않는다
+      if (/^[1-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !A.guideOn && !document.querySelector('.g4x')) {   // 2026-12-14 번호 보기: 숫자 키로 고르기
+        var qc = document.querySelector('#overlay:not(.hidden) .math-panel.fmt-g4') || (A.mode === 'prep' ? $('prep-math') : null);
+        if (qc && qc._g4pick) { e.preventDefault(); qc._g4pick(+e.key); return; }
+      }
       // 2026-12-11 노트북: 문제의 숫자 자판을 키보드로도 (숫자·Backspace 지우기·Enter 확인)
       var pad = document.querySelector('#overlay .math-panel .keypad') || (A.mode === 'prep' && $('overlay').classList.contains('hidden') ? document.querySelector('#prep-math .keypad') : null);
       if (pad && !A.guideOn && !e.ctrlKey && !e.metaKey && !e.altKey) {
