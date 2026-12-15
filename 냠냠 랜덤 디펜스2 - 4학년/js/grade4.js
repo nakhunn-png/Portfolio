@@ -1013,6 +1013,8 @@ G.G4 = (function () {
   function checkValue(p, v) {
     if (v === null || v === -1) return false;
     if (p.kind === 'name' && p.alts && p.alts.some(function (a) { return eqv('name', a, v); })) return true;   // 2026-12-15 「수」(수요일), 「5각형」(오각형)도 맞다고
+    // 2026-12-15 삼각형 이름은 「삼각형」을 빼고 써도 맞아요: 둔각 / 둔각삼각형 / 둔각 삼각형 (정, 이등변, 직각, 예각도 같아요)
+    if (p.kind === 'name' && /^.+삼각형$/.test(String(p.answer)) && eqv('name', String(p.answer).replace(/삼각형$/, ''), v)) return true;
     return eqv(p.kind, p.answer, v);
   }
 
