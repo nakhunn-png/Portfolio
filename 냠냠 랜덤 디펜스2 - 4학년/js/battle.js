@@ -619,7 +619,7 @@ G.Battle = (function () {
   return { create: create, setLineup: setLineup, startWave: startWave, startTowerFloor: startTowerFloor, towerHpScale: towerHpScale, step: step, wantsAnotherWave: wantsAnotherWave,
     heroStats: heroStats, moveUnit: moveUnit, slotAt: slotAt, rewindWave: rewindWave, useSkill: useSkill, skillReady: skillReady, light: light, isDark: isDark, nearestPathPoint: nearestPathPoint,
     startBoss: startBoss, cutLegs: cutLegs, bossAnswer: bossAnswer, moveHero: moveHero,
-    pos: pos, teamPower: teamPower, carryMul: carryMul, LAYOUTS: LAYOUTS, unitStats: unitStats, W: W, H: H };
+    pos: pos, teamPower: teamPower, carryMul: carryMul, LAYOUTS: LAYOUTS, makePath: makePath, unitStats: unitStats, W: W, H: H };
 })();
 
 if (typeof module !== 'undefined') module.exports = G.Battle;

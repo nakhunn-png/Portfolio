@@ -1268,3 +1268,5 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 .style-pics img { width: 96px; height: 96px; }
 .style-name { font-size: 30px; margin-top: 4px; white-space: nowrap; }
 .dialog.style-pick p.style-warn { color: #d33; font-size: 24px; margin: 8px 0 2px; }
+/* 2026-12-15 4학년판 4배속 (단추 색은 배속 차례: sp0 1배 … sp5 4배) */
+.speed-btn.sp5 { background: linear-gradient(#ff7ad9, #ff9a1f 50%, #7b3fd0); animation: pulse .5s infinite; }

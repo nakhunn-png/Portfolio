@@ -63,12 +63,13 @@ G.CONFIG = {
 
   // 9. 배속과 클리어 시간 보정
   speeds: [
-    // 2026-11-27 2배속부터는 저절로 열리지 않고 상점에서 산다 (shop: 상점 물건 key). 3배속은 선생님 모드로도 열 수 있다
+    // 2026-12-15 4학년판: 2배속까지는 처음부터 쓴다. 2.5·3·4배속은 상점에서 산다 (shop: 상점 물건 key). 선생님 모드 「빠르게 하기」로도 열 수 있다
     { name: '1배속',   v: 1,   count: 1.0, shop: null },
     { name: '1.5배속', v: 1.5, count: 1.1, shop: null },
-    { name: '2배속',   v: 2,   count: 1.2, shop: 'speed2' },
+    { name: '2배속',   v: 2,   count: 1.2, shop: null },
     { name: '2.5배속', v: 2.5, count: 1.3, shop: 'speed25' },
-    { name: '3배속',   v: 3,   count: 1.4, shop: 'speed3' }
+    { name: '3배속',   v: 3,   count: 1.4, shop: 'speed3' },
+    { name: '4배속',   v: 4,   count: 1.6, shop: 'speed4' }
   ],
   /* 2026-11-27 상점 (준비 화면 뽑기 칸). 코인은 하나로: 뽑기에 쓰는 냠냠 코인으로 산다 (지갑 코인 없앰).
    * 무기는 먼저 사고(prices[0]) 「강화」로 +1 · +2 · +3 (prices[1..3]). 산 것과 강화는 계속 남는다.
@@ -81,16 +82,16 @@ G.CONFIG = {
     { key: 'bow',   icon: '🏹', name: '활',     desc: '유니크·레전더리 공격력',     lvBonus: { atk: 0.1 },  prices: [80, 50, 80, 120] },
     { key: 'gun',   icon: '🔫', name: '총',     desc: '영웅 공격력',              lvBonus: { atk: 0.2 },  prices: [30, 20, 40, 60] },
     { key: 'mgun',  icon: '💥', name: '따발총', desc: '모두 더 빨리 공격',          lvBonus: { speed: 0.06 }, prices: [100, 60, 90, 130] },
-    { key: 'speed2',  icon: '⏩', name: '2배속',   desc: '전투를 2배 빠르게',   speed: true, prices: [80] },
-    { key: 'speed25', icon: '⏩', name: '2.5배속', desc: '전투를 2.5배 빠르게', speed: true, prices: [150] },
-    { key: 'speed3',  icon: '🚀', name: '3배속',   desc: '전투를 3배 빠르게',   speed: true, prices: [250] }
+    { key: 'speed25', icon: '⏩', name: '2.5배속', desc: '전투를 2.5배 빠르게', speed: true, prices: [150] },   // 2026-12-15 2배속은 처음부터 (4학년판)
+    { key: 'speed3',  icon: '🚀', name: '3배속',   desc: '전투를 3배 빠르게',   speed: true, prices: [250] },
+    { key: 'speed4',  icon: '⚡', name: '4배속',   desc: '전투를 4배 빠르게',   speed: true, prices: [400] }
   ],
   teacherPassword: { len: 4, hash: 'f2a942b64c6b1f739dbf2c8ab8d6c45f9727ceb4dc093e2c4c4b44f2bc1ba21e' },   // 처음 화면 「선생님」 처음 비밀번호 (숫자가 보이지 않게 바꿔 둔 값). 기기마다 선생님 모드 「🔑 비밀번호 바꾸기」로 바꿀 수 있어요. 모든 기기의 처음 비밀번호를 바꾸려면 이 줄을 teacherPassword: '5678', 처럼 숫자로 적어도 돼요
   teacherCoins: [30, 100, 300, 1000],   // 2026-12-11 선생님 모드 「코인 주기」 단추 (다음 판을 시작할 때 한꺼번에 받는다)
   /* 웨이브 수는 미리 정하지 않고 실제 전투 시간으로 정한다 (9-3 원칙 2).
    * 웨이브가 끝날 때마다: 지금까지 실제 전투 시간 ≥ targetRealSec − (다음 웨이브 예상 실제 시간 × 0.5) 이면 끝.
-   * 배속을 바꾸지 않으면 1배속 4, 1.5배속 5, 2배속 6, 2.5배속 7, 3배속 8 웨이브가 된다. */
-  battleTime: { targetRealSec: 220, waveGameSec: 66, minWaves: 4, maxWaves: 8 },   // 2026-11-27 3배속이 생겨 maxWaves 7 → 8   // 적이 나오는 시간 = 66 × 0.9 ≈ 59초 (1배속)
+   * 배속을 바꾸지 않으면 1배속 4, 1.5배속 5, 2배속 6, 2.5배속 7, 3배속 8, 4배속 9 웨이브가 된다. */
+  battleTime: { targetRealSec: 220, waveGameSec: 66, minWaves: 4, maxWaves: 9 },   // 2026-12-15 4배속이 생겨 maxWaves 8 → 9 (4배속도 3분 반쯤)   // 2026-11-27 3배속이 생겨 maxWaves 7 → 8   // 적이 나오는 시간 = 66 × 0.9 ≈ 59초 (1배속)
   bossSpeedCap: 1.5,
   questionBubbleSec: 16.5,     // 전투 중 문제 풍선 간격 (실제 시간). 2026-12-15 20 → 16.5초 (약 1.2배 자주)
   questionBubbleLife: 2,       // 풍선이 떠 있는 시간 (실제 시간). 2026-11-26 10 → 2초 (얼른 눌러야 하는 보너스)

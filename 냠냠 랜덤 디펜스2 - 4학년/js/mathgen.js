@@ -159,18 +159,33 @@ G.MathGen = (function () {
     });
   })();
 
-  // 바로 앞 문제와 같은 식은 다시 내지 않는다 (2026-12-11 보기가 이미 있는 문제는 그대로)
-  var last = '';
+  /* 2026-12-15 4학년판 9차: 최근에 낸 문제 150개를 기억해 두고, 같은 문제(같은 글·같은 답)는 다시 뽑는다.
+   * 이 기기에 저장해 두어서 새로 고침을 해도, 다음 시간에 다시 켜도 바로 겹치지 않는다. */
+  var RECENT_KEY = '냠냠2_4학년_최근문제', RECENT_MAX = 150, recent = [];
+  try { recent = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]') || []; } catch (e) { recent = []; }
+  function pkey(p) {
+    var t = String(p.text || '') + '|' + JSON.stringify(p.answer === undefined ? '' : p.answer), h = 5381;
+    for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function remember(k) {
+    recent.push(k); if (recent.length > RECENT_MAX) recent.splice(0, recent.length - RECENT_MAX);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch (e) {}
+  }
   function make(types, choiceCount) {
-    var p, tries = 0;
+    var p, tries = 0, k, best = null, bestAt = 1e9;
     var ok = (types || []).filter(function (t) { return MAKERS[t]; }); if (!ok.length) ok = ['A1'];   // 없는 코드는 건너뛴다 (학년 설정 잘못 적었을 때 멈추지 않게)
     types = ok;
     do {
       var type = types[Math.floor(Math.random() * types.length)];
       p = MAKERS[type]();
-      p.type = type;
-    } while (p.text === last && ++tries < 20);
-    last = p.text;
+      p.type = type; k = pkey(p);
+      var at = recent.indexOf(k);
+      if (at < 0) { best = null; break; }
+      if (at < bestAt) { best = p; bestAt = at; }   // 모두 최근에 나온 문제면 가장 오래전에 나온 것을 낸다
+    } while (++tries < 40);
+    if (best) { p = best; k = pkey(p); }
+    remember(k);
     p.choices = p.choices || makeChoices(p, choiceCount || CHOICES);
     return p;
   }

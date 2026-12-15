@@ -418,8 +418,61 @@ G.G4 = (function () {
   }
   var QUAD_ORDER = ['사다리꼴', '평행사변형', '직사각형', '정사각형', '마름모'];
   var NAME_ORDER = ['정삼각형', '이등변삼각형', '직각삼각형', '예각삼각형', '둔각삼각형'].concat(QUAD_ORDER);
-  function triName() { return nameProblem('T1', pick(TRI_Q), function (s) { return triSVG(s); }); }
-  function quadName() { return nameProblem('R1', pick(QUAD_Q), function (s) { return quadSVG(s); }); }
+  // 2026-12-15 9차: 도형 이름 문제가 5~6가지뿐이라 자주 겹쳤다. 변의 길이·각의 크기를 숫자로 주는 문제를 더해 수백 가지로
+  function figName(type, Q, fig) { return nameProblem(type, Q, function () { return fig; }); }
+  function triAngles(cls) {   // 각의 크기로 분류할 세 각 (서로 다르게, 5° 단위)
+    var a, b, c, t = 0;
+    do {
+      if (cls === '직각삼각형') { a = ri(3, 15) * 5; b = 90; c = 90 - a; }
+      else if (cls === '둔각삼각형') { a = ri(19, 30) * 5; b = ri(2, (175 - a) / 5 - 1) * 5; c = 180 - a - b; }
+      else { a = ri(9, 17) * 5; b = ri(9, 17) * 5; c = 180 - a - b; }
+    } while (++t < 200 && (c < 10 || a === b || b === c || a === c || (cls === '예각삼각형' && Math.max(a, b, c) >= 90)));
+    return [a, b, c];   // 직각은 B 자리(b), 둔각은 A 자리(a): 그림의 꼭짓점과 맞다
+  }
+  var CLS_WHY = { '예각삼각형': '세 각이 모두 예각(90°보다 작은 각)이면 <b>예각삼각형</b>이에요.', '직각삼각형': '한 각이 직각(90°)이면 <b>직각삼각형</b>이에요.', '둔각삼각형': '한 각이 둔각(90°보다 큰 각)이면 <b>둔각삼각형</b>이에요.' };
+  function triName() {
+    var v = ri(0, 7), cls, A;
+    if (v <= 1) return nameProblem('T1', pick(TRI_Q), function (s) { return triSVG(s); });   // 뜻을 묻는 문제
+    if (v === 2 || v === 3) {   // 세 각을 주고 각의 크기로 분류
+      cls = pick(['예각삼각형', '직각삼각형', '둔각삼각형']); A = triAngles(cls);
+      return figName('T1', { a: cls, q: '세 각의 크기가 ' + A[0] + '°, ' + A[1] + '°, ' + A[2] + '°인 삼각형이 있습니다. 각의 크기에 따라 분류하면 어떤 삼각형일까요?',
+        why: '가장 큰 각이 ' + Math.max.apply(null, A) + '°예요. ' + CLS_WHY[cls], wr: ['예각삼각형', '직각삼각형', '둔각삼각형', '정삼각형'] }, triSVG(cls, { marks: false, angles: [A[0] + '°', A[1] + '°', A[2] + '°'] }));
+    }
+    if (v === 4) {   // 두 각만 주고 나머지를 구해서 분류 (심화)
+      cls = pick(['예각삼각형', '직각삼각형', '둔각삼각형']); A = triAngles(cls);
+      var hide = cls === '예각삼각형' ? ri(0, 2) : cls === '직각삼각형' ? pick([0, 2]) : pick([1, 2]), shown = A.filter(function (x, i) { return i !== hide; });
+      var lab = A.map(function (x, i) { return i === hide ? '?' : x + '°'; });
+      return figName('T1', { a: cls, q: '한 삼각형의 두 각의 크기가 ' + shown[0] + '°, ' + shown[1] + '°입니다. 이 삼각형을 각의 크기에 따라 분류하면 어떤 삼각형일까요?',
+        why: '나머지 한 각: 180° − ' + shown[0] + '° − ' + shown[1] + '° = ' + A[hide] + '°<br>세 각은 ' + A[0] + '°, ' + A[1] + '°, ' + A[2] + '°예요. ' + CLS_WHY[cls], wr: ['예각삼각형', '직각삼각형', '둔각삼각형', '이등변삼각형'] }, triSVG(cls, { marks: false, angles: lab }));
+    }
+    if (v === 5) {   // 세 변의 길이로
+      var e = ri(3, 15), b2 = ri(2, 2 * e - 1), reg = Math.random() < 0.35;
+      if (!reg && b2 === e) b2 = e + 1;
+      var sd = reg ? [e, e, e] : shuffle([e, e, b2]), ans = reg ? '정삼각형' : '이등변삼각형';
+      return figName('T1', { a: ans, q: '세 변의 길이가 ' + sd[0] + 'cm, ' + sd[1] + 'cm, ' + sd[2] + 'cm인 삼각형이 있습니다. 변의 길이에 따라 분류하면 어떤 삼각형일까요?',
+        why: reg ? '세 변의 길이가 모두 ' + e + 'cm로 같으니 <b>정삼각형</b>이에요.' : '두 변의 길이가 ' + e + 'cm로 같으니 <b>이등변삼각형</b>이에요.', wr: reg ? ['이등변삼각형', '직각삼각형', '예각삼각형'] : ['정삼각형', '직각삼각형', '둔각삼각형'] },
+        triSVG(ans, reg ? { sides: [e + 'cm', e + 'cm', e + 'cm'] } : { sides: [e + 'cm', e + 'cm', b2 + 'cm'] }));
+    }
+    // 두 각이 같으면 이등변삼각형, 두 각이 60°면 정삼각형 (심화)
+    var x = Math.random() < 0.25 ? 60 : pick([30, 35, 40, 45, 50, 55, 65, 70, 75, 80]), y = 180 - 2 * x, eq = x === 60;
+    return figName('T1', { a: eq ? '정삼각형' : '이등변삼각형', q: '한 삼각형의 두 각의 크기가 ' + x + '°, ' + x + '°입니다. 이 삼각형을 변의 길이에 따라 분류하면 어떤 삼각형일까요?',
+      why: '나머지 한 각: 180° − ' + x + '° − ' + x + '° = ' + y + '°<br>' + (eq ? '세 각이 모두 60°이면 세 변의 길이도 모두 같아요. <b>정삼각형</b>이에요.' : '두 각의 크기가 같으면 두 변의 길이도 같아요. <b>이등변삼각형</b>이에요.'),
+      wr: eq ? ['이등변삼각형', '예각삼각형', '직각삼각형'] : ['정삼각형', '예각삼각형', '둔각삼각형'] }, triSVG('이등변삼각형', { marks: false, angles: ['?', x + '°', x + '°'] }));
+  }
+  function quadName() {
+    var v = ri(0, 6), n = ri(3, 15), m = ri(3, 15), ang = pick([50, 55, 60, 65, 70, 75, 80, 100, 105, 110, 115, 120, 125, 130]);
+    if (m === n) m = n + 2;
+    if (v <= 1) return nameProblem('R1', pick(QUAD_Q), function (s) { return quadSVG(s); });   // 뜻을 묻는 문제
+    var Q = [
+      { a: '정사각형', q: '네 변의 길이가 모두 ' + n + 'cm이고, 네 각이 모두 직각인 사각형이 있습니다. 이 사각형의 이름으로 가장 알맞은 것은 무엇일까요?', why: '네 변의 길이가 모두 같고 네 각이 모두 직각이면 <b>정사각형</b>이에요.', fig: quadSVG('정사각형', { sides: [n + 'cm'] }) },
+      { a: '마름모', q: '네 변의 길이가 모두 ' + n + 'cm이고, 한 각의 크기가 ' + ang + '°인 사각형이 있습니다. 이 사각형의 이름으로 가장 알맞은 것은 무엇일까요?', why: '네 변의 길이가 모두 같지만 직각이 아니니 정사각형이 아니에요. <b>마름모</b>예요.', fig: quadSVG('마름모', { sides: [n + 'cm'], angles: [ang < 90 ? '' : ang + '°', ang < 90 ? ang + '°' : ''] }) },
+      { a: '직사각형', q: '네 각이 모두 직각이고, 가로가 ' + Math.max(n, m) + 'cm, 세로가 ' + Math.min(n, m) + 'cm인 사각형이 있습니다. 이 사각형의 이름으로 가장 알맞은 것은 무엇일까요?', why: '네 각이 모두 직각이지만 네 변의 길이가 같지 않아요. <b>직사각형</b>이에요.', fig: quadSVG('직사각형', { sides: [Math.max(n, m) + 'cm', Math.min(n, m) + 'cm'] }) },
+      { a: '평행사변형', q: '마주 보는 두 쌍의 변이 서로 평행하고, 이웃한 두 변의 길이가 ' + Math.max(n, m) + 'cm, ' + Math.min(n, m) + 'cm이며, 한 각이 ' + ang + '°인 사각형이 있습니다. 이 사각형의 이름으로 가장 알맞은 것은 무엇일까요?', why: '두 쌍의 변이 평행하고, 네 변이 같지도 않고 직각도 없어요. <b>평행사변형</b>이에요.', fig: quadSVG('평행사변형', { sides: [Math.max(n, m) + 'cm', Math.min(n, m) + 'cm'] }) },
+      { a: '사다리꼴', q: '평행한 변이 한 쌍뿐인 사각형이 있습니다. 평행한 두 변의 길이는 ' + Math.min(n, m) + 'cm, ' + Math.max(n, m) + 'cm입니다. 이 사각형의 이름으로 가장 알맞은 것은 무엇일까요?', why: '평행한 변이 한 쌍이라도 있으면 <b>사다리꼴</b>이에요.', fig: quadSVG('사다리꼴', { sides: [Math.min(n, m) + 'cm', '', Math.max(n, m) + 'cm'] }) }
+    ][v - 2];
+    Q.wr = QUAD_ORDER.filter(function (x) { return x !== Q.a; });
+    return figName('R1', Q, Q.fig);
+  }
 
   /* 도형 길이·각도 */
   function measure(type, story, ans, unit, fig, steps, wrongs) {
@@ -428,7 +481,20 @@ G.G4 = (function () {
     return done(p);
   }
   function triMeasure() {
-    var k = ri(0, 5);
+    var k = ri(0, 9);
+    // 2026-12-15 9차: 문제 종류를 더했다 (둘레로 변 구하기, 두 각으로 나머지 각)
+    if (k === 6) { var e6 = ri(4, 15), b6 = ri(3, 2 * e6 - 1), P6 = 2 * e6 + b6; if (b6 === e6) { b6 = e6 + 1; P6 = 2 * e6 + b6; }
+      return measure('T2', '이등변삼각형의 세 변의 길이의 합이 ' + P6 + 'cm입니다. 길이가 다른 한 변이 ' + b6 + 'cm일 때, 길이가 같은 두 변 중 한 변은 몇 cm일까요?', e6, 'cm', triSVG('이등변삼각형', { sides: ['?', '', b6 + 'cm'] }),
+        ['이등변삼각형은 두 변의 길이가 같아요.', '같은 두 변의 합: ' + P6 + ' − ' + b6 + ' = ' + (P6 - b6) + 'cm', (P6 - b6) + ' ÷ 2 = <b>' + e6 + 'cm</b>'], [P6 - b6, e6 + b6, b6, e6 + 2]); }
+    if (k === 7) { var e7 = ri(4, 15), b7 = ri(3, 2 * e7 - 1), P7; if (b7 === e7) b7 = e7 + 1; P7 = 2 * e7 + b7;
+      return measure('T2', '이등변삼각형의 세 변의 길이의 합이 ' + P7 + 'cm입니다. 길이가 같은 두 변 중 한 변이 ' + e7 + 'cm일 때, 나머지 한 변은 몇 cm일까요?', b7, 'cm', triSVG('이등변삼각형', { sides: [e7 + 'cm', '', '?'] }),
+        ['이등변삼각형은 두 변의 길이가 같아요. 표시가 같은 다른 한 변도 ' + e7 + 'cm예요.', P7 + ' − ' + e7 + ' − ' + e7 + ' = <b>' + b7 + 'cm</b>'], [P7 - e7, e7, b7 + e7, b7 + 2]); }
+    if (k === 8) { var s8 = ri(4, 25), P8 = 3 * s8;
+      return measure('T2', '한 변의 길이가 ' + s8 + 'cm인 정삼각형의 세 변의 길이의 합은 몇 cm일까요?', P8, 'cm', triSVG('정삼각형', { sides: [s8 + 'cm', '', ''] }),
+        ['정삼각형은 세 변의 길이가 모두 같아요.', s8 + ' × 3 = <b>' + P8 + 'cm</b>'], [s8 * 2, s8 * 4, P8 + 3, s8 + 3]); }
+    if (k === 9) { var cl = pick(['예각삼각형', '직각삼각형', '둔각삼각형']), A9 = triAngles(cl), h9 = ri(0, 2), sh = A9.filter(function (x, i) { return i !== h9; });
+      return measure('T2', '삼각형의 두 각의 크기가 ' + sh[0] + '°, ' + sh[1] + '°입니다. 나머지 한 각의 크기는 몇 도일까요?', A9[h9], '°', triSVG(cl, { marks: false, angles: A9.map(function (x, i) { return i === h9 ? '?' : x + '°'; }) }),
+        ['삼각형의 세 각의 크기의 합은 180°예요.', '180° − ' + sh[0] + '° − ' + sh[1] + '° = <b>' + A9[h9] + '°</b>'], [sh[0] + sh[1], 360 - sh[0] - sh[1], A9[h9] + 10, Math.abs(A9[h9] - 10) || 5]); }
     if (k === 5) { var sd = ri(4, 15), rest = ri(1, 9), L = 3 * sd + rest;   // 2026-12-15 철사로 정삼각형 (심화 문제지 유형)
       return measure('T2', '길이가 ' + L + 'cm인 철사를 겹치지 않게 사용하여 정삼각형을 1개 만들었더니 ' + rest + 'cm가 남았습니다. 정삼각형의 한 변은 몇 cm일까요?', sd, 'cm', triSVG('정삼각형', { sides: ['?', '?', '?'] }),
         ['정삼각형을 만드는 데 쓴 철사: ' + L + ' − ' + rest + ' = ' + (L - rest) + 'cm', '정삼각형은 세 변의 길이가 같아요.', (L - rest) + ' ÷ 3 = <b>' + sd + 'cm</b>'], [Math.round(L / 3) === sd ? sd + 2 : Math.round(L / 3), sd + rest, L - rest, sd + 1]); }
@@ -450,7 +516,23 @@ G.G4 = (function () {
       ['이등변삼각형은 두 변의 길이가 같아요. 표시가 같은 다른 한 변도 ' + e + 'cm예요.', e + ' + ' + e + ' + ' + base + ' = <b>' + tot + 'cm</b>'], [e + base, e * 3, tot + e, 2 * base + e]);
   }
   function quadMeasure() {
-    var k = ri(0, 5);
+    var k = ri(0, 10);
+    // 2026-12-15 9차: 둘레로 변 구하기, 마주 보는 각, 마름모의 이웃한 각
+    if (k === 6) { var w6 = ri(6, 20), h6 = ri(2, w6 - 1), P6 = 2 * (w6 + h6);
+      return measure('R2', '직사각형의 네 변의 길이의 합이 ' + P6 + 'cm이고, 가로가 ' + w6 + 'cm입니다. 세로는 몇 cm일까요?', h6, 'cm', quadSVG('직사각형', { sides: [w6 + 'cm', '?'] }),
+        ['직사각형은 마주 보는 변의 길이가 같아요.', '가로 + 세로 = ' + P6 + ' ÷ 2 = ' + (P6 / 2) + 'cm', (P6 / 2) + ' − ' + w6 + ' = <b>' + h6 + 'cm</b>'], [P6 - w6, P6 / 2, P6 - 2 * w6, h6 + 2]); }
+    if (k === 7) { var s7 = ri(3, 20), P7 = 4 * s7, sh7 = pick(['정사각형', '마름모']);
+      return measure('R2', sh7 + '의 네 변의 길이의 합이 ' + P7 + 'cm입니다. 한 변의 길이는 몇 cm일까요?', s7, 'cm', quadSVG(sh7, { sides: ['?'] }),
+        [jo(sh7, '은', '는') + ' 네 변의 길이가 모두 같아요.', P7 + ' ÷ 4 = <b>' + s7 + 'cm</b>'], [P7 / 2, s7 + 4, P7 - 4, s7 * 2]); }
+    if (k === 8) { var a8 = ri(5, 18), b8 = ri(3, a8 - 1), P8 = 2 * (a8 + b8);
+      return measure('R2', '평행사변형의 네 변의 길이의 합이 ' + P8 + 'cm입니다. 한 변이 ' + a8 + 'cm일 때, 이웃한 변은 몇 cm일까요?', b8, 'cm', quadSVG('평행사변형', { sides: [a8 + 'cm', '?'] }),
+        ['평행사변형은 마주 보는 두 변의 길이가 같아요.', '이웃한 두 변의 합: ' + P8 + ' ÷ 2 = ' + (P8 / 2) + 'cm', (P8 / 2) + ' − ' + a8 + ' = <b>' + b8 + 'cm</b>'], [P8 - a8, P8 / 2, P8 - 2 * a8, b8 + 2]); }
+    if (k === 9) { var x9 = pick([50, 55, 60, 65, 70, 75, 80, 100, 105, 110, 115, 120, 125, 130]), sh9 = pick(['평행사변형', '마름모']);
+      return measure('R2', sh9 + '에서 한 각이 ' + x9 + '°입니다. 이 각과 마주 보는 각은 몇 도일까요?', x9, '°', quadSVG(sh9, { angles: [x9 > 90 ? x9 + '°' : '', x9 > 90 ? '' : x9 + '°'] }),
+        [sh9 + '에서 마주 보는 두 각의 크기는 같아요.', '마주 보는 각 = <b>' + x9 + '°</b>'], [180 - x9, 360 - x9, x9 + 10, 90]); }
+    if (k === 10) { var x10 = ri(10, 16) * 5, n10 = 180 - x10;
+      return measure('R2', '마름모에서 한 각이 ' + x10 + '°입니다. 이 각과 이웃한 각은 몇 도일까요?', n10, '°', quadSVG('마름모', { angles: ['?', x10 + '°'] }),
+        ['마름모에서 이웃한 두 각의 크기의 합은 180°예요.', '180° − ' + x10 + '° = <b>' + n10 + '°</b>'], [x10, 360 - x10, n10 + 10, n10 - 10]); }
     if (k === 5) { var a0 = 4 * ri(2, 9), wl = 3 * a0, rs = wl / 4;   // 2026-12-15 정삼각형 철사를 펴서 마름모로 (심화 문제지 유형)
       return measure('R2', '한 변이 ' + a0 + 'cm인 정삼각형을 만든 철사를 펴서, 겹치지 않게 모두 사용하여 마름모를 1개 만들었습니다. 마름모의 한 변은 몇 cm일까요?', rs, 'cm', triSVG('정삼각형', { sides: [a0 + 'cm', '', ''] }),
         ['철사의 길이: ' + a0 + ' × 3 = ' + wl + 'cm', '마름모는 네 변의 길이가 모두 같아요.', wl + ' ÷ 4 = <b>' + rs + 'cm</b>'], [a0, wl, a0 - 1, rs + 3, wl / 2]); }
@@ -674,7 +756,24 @@ G.G4 = (function () {
     return svg(180, 144, s);
   }
   function polyName() {   // V1
-    var v = ri(0, 3);
+    var v = ri(0, 6);
+    // 2026-12-15 9차: 변·꼭짓점 수나 한 각의 크기를 글로 주는 문제도 (그림 없이 생각하기)
+    if (v >= 4) {
+      var n4 = ri(5, 12), reg4 = v === 6 || (v === 5 && Math.random() < 0.5), a4 = (reg4 ? '정' : '') + NG[n4], q4, why4;
+      if (v === 6) { var ok6 = [5, 6, 8, 9, 10, 12]; n4 = pick(ok6); a4 = '정' + NG[n4]; var one6 = (n4 - 2) * 180 / n4;
+        q4 = '한 각의 크기가 ' + one6 + '°인 정다각형이 있습니다. 이 정다각형의 이름은 무엇일까요?';
+        why4 = '정' + NG[n4] + '의 모든 각의 합은 180° × ' + (n4 - 2) + ' = ' + ((n4 - 2) * 180) + '°이고, 각이 ' + n4 + '개라서 한 각은 ' + one6 + '°예요. <b>' + a4 + '</b>이에요.'; }
+      else { var w4 = pick(['변이', '꼭짓점이']);
+        q4 = w4 + ' ' + n4 + '개' + (reg4 ? '이고 변의 길이와 각의 크기가 모두 같은' : '인') + ' 다각형의 이름은 무엇일까요?';
+        why4 = w4.replace('이', '') + '의 수가 ' + n4 + '개인 다각형은 ' + NG[n4] + '이에요.' + (reg4 ? ' 변의 길이와 각의 크기가 모두 같으니 <b>' + a4 + '</b>이에요.' : ' <b>' + a4 + '</b>이에요.'); }
+      var nr4 = [n4 - 1, n4 + 1, n4 - 2, n4 + 2].filter(function (k) { return k >= 3 && k <= 12; }), wr4 = nr4.map(function (k) { return (reg4 ? '정' : '') + NG[k]; });
+      if (reg4) wr4.unshift(NG[n4]);
+      var pts4 = polyPts(n4, reg4), p4 = { type: 'V1', kind: 'name', html: '', story: q4, answer: a4, long: true, fig: v === 4 ? polySVG(pts4, { dots: true }) : '', wrongs: wr4, alts: [(reg4 ? '정' : '') + n4 + '각형'] };
+      p4.text = q4; p4.explain = { steps: [why4], fig: polySVG(pts4, { ticks: reg4, dots: true }) }; done(p4);
+      p4.choices = p4.choices.slice().sort(function (x, y) { function k(s) { for (var q in NG) if (s.replace('정', '') === NG[q]) return +q + (s[0] === '정' ? 0.5 : 0); return 99; } return k(x) - k(y); });
+      p4.numbered = true;
+      return p4;
+    }
     if (v === 3) {
       var D = pick([
         { a: '다각형', q: '선분으로만 둘러싸인 도형을 무엇이라고 할까요?', why: '선분으로만 둘러싸인 도형을 <b>다각형</b>이라고 해요.', o: {} },

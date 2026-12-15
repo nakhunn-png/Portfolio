@@ -17,7 +17,7 @@ G.CURRICULUM = {
     { unit: 2, name: '소수 덧뺄셈', deco: ['⛄', '🌵', '🦂'] },
     { unit: 4, name: '삼각형',     deco: ['🔺', '📐', '🔷'], stages: [
         { no: 11, name: '세모 궁전', types: ['T1', 'T2'], format: 'choice', tip: '변의 길이와 각을 보고 삼각형의 이름을 맞혀요!' },
-        { no: 12, name: '각도 사막', look: '사막', types: ['T2', 'T1'], format: 'choice', tip: '삼각형의 세 각을 모두 더하면 180°예요.' } ] },
+        { no: 12, name: '각도 사막', look: 5, types: ['T2', 'T1'], format: 'choice', tip: '삼각형의 세 각을 모두 더하면 180°예요.' } ] },
     { unit: 3, name: '사각형',     deco: ['🚀', '🎡', '👑'] },
     { name: '꺾은선그래프', deco: ['📈', '🌡️', '🧇'], stages: [   // 2026-12-15 5단원
         { no: 13, name: '그래프 농장', look: 1, types: ['G1'], format: 'choice', tip: '세로 눈금 한 칸이 얼마인지 먼저 알아봐요!' },

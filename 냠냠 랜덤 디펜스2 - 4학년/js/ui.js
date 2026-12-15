@@ -211,7 +211,7 @@ G.UI = (function () {
     [['🗺️', '스테이지 열기', '잠긴 판을 바로 열어요', openTStages],
       ['🎁', '캐릭터 주기', '원하는 캐릭터를 줘요', openGiftPicker],
       ['🪙', '코인 주기', '다음 판에 코인을 더 줘요', openTCoins],
-      ['⏩', '빠르게 하기', '2배·2.5배·3배속을 열어요', openTSpeeds],
+      ['⏩', '빠르게 하기', '2.5배·3배·4배속을 열어요', openTSpeeds],
       ['⭐', '특별한 것 열기', '숨은 영웅·가장 어려운 난이도', openTSpecial],
       ['🔒', '처음처럼 되돌리기', '선생님이 연 것을 모두 닫아요', openTReset],
       ['📘', '다른 학년으로', 'AI로 문제를 바꾸는 방법', openTeacherGuide],
@@ -266,7 +266,7 @@ G.UI = (function () {
     d.finish();
   }
   function openTSpeeds() {
-    var P = A.progress, d = tPage('⏩ 빠르게 하기', '열면 상점에서 사지 않아도 전투 중 ▶▶ 단추로 쓸 수 있어요.');
+    var P = A.progress, d = tPage('⏩ 빠르게 하기', '2배속까지는 처음부터 쓸 수 있어요. 아래를 열면 상점에서 사지 않아도 전투 중 ▶▶ 단추로 쓸 수 있어요.');
     var row = el('div', 't-chips t-center');
     C.speeds.filter(function (sp) { return sp.shop; }).forEach(function (sp) {
       row.appendChild(tToggle(sp.name, function () { return teacherSpeed(sp.shop); },
@@ -533,11 +533,11 @@ G.UI = (function () {
   }
 
   /* ───────── 배속 (9장) ───────── */
-  // 2026-11-27 2배속부터는 상점에서 산 것만 (shop 키). 선생님 모드로 3배속을 열 수도 있다
+  // 2026-12-15 4학년판: 2배속까지는 처음부터, 2.5·3·4배속은 상점에서 산 것만 (shop 키). 선생님 모드로도 하나씩 열 수 있다
   function owned(key) { return !!(A.progress.shop && A.progress.shop[key] > 0); }
   function speedOpen(i) {
     var k = C.speeds[i].shop;
-    return DEV || !k || owned(k) || teacherSpeed(k);   // 선생님 모드로 2·2.5·3배속을 하나씩 열 수 있다
+    return DEV || !k || owned(k) || teacherSpeed(k);   // 선생님 모드로 2.5·3·4배속을 하나씩 열 수 있다
   }
   function curSpeed() {
     var i = A.settings.speed || 0; if (!speedOpen(i)) i = 0;
@@ -549,7 +549,7 @@ G.UI = (function () {
   function cycleSpeed() {
     var i = A.settings.speed || 0;
     if (A.B && A.B.bossPhase && A.mode === 'battle') { toast('보스와 싸울 때는 1.5배속까지예요!', 2400); }
-    else if (C.speeds[i].v === 1.5 && !speedOpen(2)) toast('2배속은 처음 화면 「상점」에서 살 수 있어요!', 2400);
+    else if (C.speeds[i].v === 2 && !speedOpen(3)) toast('2.5배속부터는 준비 화면 「상점」에서 살 수 있어요!', 2400);   // 2026-12-15 4학년판: 2배속까지 기본
     for (var k = 1; k <= C.speeds.length; k++) { var j = (i + k) % C.speeds.length; if (speedOpen(j)) { A.settings.speed = j; break; } }
     saveAll(); refreshSpeed();
   }
