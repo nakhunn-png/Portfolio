@@ -1326,3 +1326,6 @@ canvas { position: absolute; left: 0; top: 0; width: 960px; height: 540px; image
 @keyframes rrCard { 0% { opacity: 0; transform: scale(.3); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes rrFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .rr-rays, .rr-glow, .rr-img, .rr-burst { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
+
+/* 2026-12-15 14차: 섬 이름은 「·」 자리에서만 줄을 바꿔요 (삼각형·사각형·다각형) */
+.is-name, .t-island .t-title { word-break: keep-all; }

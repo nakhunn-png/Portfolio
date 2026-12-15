@@ -594,7 +594,7 @@ G.UI = (function () {
   // 2026-12-15 학생이 마지막 섬을 아주 어려움 이상으로 깨서 연 재앙은 「처음처럼 되돌리기」로도 닫히지 않는다 (깬 기록 diffBest 로 본다)
   function disasterEarned() {
     var vh = C.difficulties.map(function (d) { return d.key; }).indexOf('veryhard'), b = A.progress.diffBest || {};
-    return disasterStages().some(function (no) { return b[no] !== undefined && b[no] >= vh; });
+    return disasterStages().concat(C.disasterKeep || []).some(function (no) { return b[no] !== undefined && b[no] >= vh; });
   }
   function goDiffSelect(no) {
     A.mode = 'diff'; A.pendingStage = no; show('scr-diff'); closeOverlay();
@@ -1086,7 +1086,7 @@ G.UI = (function () {
         slot.appendChild(wIn); slot.appendChild(fs);
       } else if (p.kind === 'name') {
         slot.className = 'g4-slot g4-in';
-        var nm = mkIn('v', 'bname', 'text', 10); nm.setAttribute('lang', 'ko'); nm.placeholder = '도형 이름';
+        var nm = mkIn('v', 'bname', 'text', 10); nm.setAttribute('lang', 'ko'); nm.placeholder = p.ph || '도형 이름';
         slot.appendChild(nm);
       } else {
         slot.className = 'g4-slot g4-in';
@@ -1095,7 +1095,7 @@ G.UI = (function () {
       function check(btn) {
         if (p.kind === 'name') inp.v = boxes.v.value.replace(/\s+/g, '');   // 띄어 써도 맞게
         var v = G4.parseInput(p, inp);
-        if (v === null) { msg.className = 'q-msg soft'; msg.textContent = p.kind === 'frac' ? (inp.n || inp.d ? '분자와 분모를 모두 써요.' : '답을 먼저 써요.') : p.kind === 'name' ? '도형 이름을 먼저 써요.' : '답을 먼저 써요.'; return; }
+        if (v === null) { msg.className = 'q-msg soft'; msg.textContent = p.kind === 'frac' ? (inp.n || inp.d ? '분자와 분모를 모두 써요.' : '답을 먼저 써요.') : p.kind === 'name' ? (p.ph ? p.ph + (p.ph === '낱말' ? '을' : '를') + ' 먼저 써요.' : '도형 이름을 먼저 써요.') : '답을 먼저 써요.'; return; }
         var ok = G4.checkValue(p, v), mine;
         if (p.kind === 'frac') mine = (inp.w ? '<span class="fr"><span class="fw">' + inp.w + '</span>' : '<span class="fr">') + (inp.n ? '<span class="fs"><span class="fn">' + inp.n + '</span><span class="fd">' + inp.d + '</span></span>' : '') + '</span>';
         else mine = inp.v + (p.unit ? '<span class="g4-unit">' + p.unit + '</span>' : '');
@@ -1104,7 +1104,7 @@ G.UI = (function () {
         finish(ok, btn, mine, ok && p.kind === 'frac' && v.improper);
       }
       var how = el('div', 'g4-how');
-      how.innerHTML = p.kind === 'name' ? '칸을 누르고 도형 이름을<br><b>키보드</b>로 써요<br><span>예) 직사각형</span>' : p.kind === 'frac' ? '칸을 누르고 <b>키보드</b>로 써요<br><span>자연수가 없으면 앞 칸은 비워요</span>' : '칸을 누르고 <b>키보드</b>로 써요' + (p.kind === 'dec' ? '<br><span>소수점은 <b>.</b> 으로</span>' : '');
+      how.innerHTML = p.how ? p.how : p.kind === 'name' ? '칸을 누르고 도형 이름을<br><b>키보드</b>로 써요<br><span>예) 직사각형</span>' : p.kind === 'frac' ? '칸을 누르고 <b>키보드</b>로 써요<br><span>자연수가 없으면 앞 칸은 비워요</span>' : '칸을 누르고 <b>키보드</b>로 써요' + (p.kind === 'dec' ? '<br><span>소수점은 <b>.</b> 으로</span>' : '');
       R.appendChild(how);
       var okBtn = el('button', 'btn big green g4-ok', '확인');
       okBtn.onclick = function () { if (!locked) check(okBtn); };

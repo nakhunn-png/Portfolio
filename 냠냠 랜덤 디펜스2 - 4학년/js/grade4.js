@@ -864,10 +864,10 @@ G.G4 = (function () {
     return svg(180, 144, s);
   }
   function polyName() {   // V1
-    var v = ri(0, 6);
+    var v = ri(0, 5);   // 14차: 「한 각의 크기 → 이름」(v6)은 어려워서 뺐어요
     // 2026-12-15 9차: 변·꼭짓점 수나 한 각의 크기를 글로 주는 문제도 (그림 없이 생각하기)
     if (v >= 4) {
-      var n4 = ri(5, 12), reg4 = v === 6 || (v === 5 && Math.random() < 0.5), a4 = (reg4 ? '정' : '') + NG[n4], q4, why4;
+      var n4 = ri(5, 12), reg4 = v === 5 && Math.random() < 0.5, a4 = (reg4 ? '정' : '') + NG[n4], q4, why4;
       if (v === 6) { var ok6 = [5, 6, 8, 9, 10, 12]; n4 = pick(ok6); a4 = '정' + NG[n4]; var one6 = (n4 - 2) * 180 / n4;
         q4 = '한 각의 크기가 ' + one6 + '°인 정다각형이 있습니다. 이 정다각형의 이름은 무엇일까요?';
         why4 = '정' + NG[n4] + '의 모든 각의 합은 180° × ' + (n4 - 2) + ' = ' + ((n4 - 2) * 180) + '°이고, 각이 ' + n4 + '개라서 한 각은 ' + one6 + '°예요. <b>' + a4 + '</b>이에요.'; }
@@ -911,8 +911,78 @@ G.G4 = (function () {
     else { s += poly([P[0], P[1], P[2], P[3]]).replace(FILL, '#ffe08a') + poly([P[3], P[4], P[5], P[0]]).replace(FILL, '#bfe3ff'); }
     return svg(180, 144, s);
   }
-  function polyCount() {   // V2
-    var v = ri(0, 5);
+  /* 2026-12-15 14차: 정다각형 찾기 (교과서처럼 여러 도형 중에서 고르기) */
+  var REGN = { 3: '정삼각형', 4: '정사각형', 5: '정오각형', 6: '정육각형', 8: '정팔각형' };
+  var REGA = { 3: 60, 4: 90, 5: 108, 6: 120, 8: 135, 9: 140, 10: 144, 12: 150 };   // 정다각형 한 각
+  var SYM = ['가', '나', '다', '라', '마'];
+  function lineShape(kind, cx, cy, r) {   // 칸 하나에 들어갈 도형: { pts, marks, reg, name, why: '변' | '각' | '둘' }
+    var P, m = '', i, reg = false, name, why = '둘';
+    function allTicks(n) { var s = ''; for (var k = 0; k < P.length; k++) s += ticks(P[k], P[(k + 1) % P.length], n || 1); return s; }
+    if (/^r\d/.test(kind)) { var n = +kind.slice(1); P = polyPts(n, true, cx, cy, r); m = allTicks(1); reg = true; name = REGN[n];
+      if (n === 4) for (i = 0; i < 4; i++) m += rightMark(P[i], P[(i + 1) % 4], P[(i + 3) % 4]); }
+    else if (kind === 'rect') { var w = r * 0.95, h = r * 0.55; P = [[cx - w, cy - h], [cx + w, cy - h], [cx + w, cy + h], [cx - w, cy + h]]; name = '직사각형'; why = '변';
+      m = ticks(P[0], P[1], 1) + ticks(P[2], P[3], 1) + ticks(P[1], P[2], 2) + ticks(P[3], P[0], 2); for (i = 0; i < 4; i++) m += rightMark(P[i], P[(i + 1) % 4], P[(i + 3) % 4]); }
+    else if (kind === 'rho') { var a = r * 0.6; P = [[cx, cy - r], [cx + a, cy], [cx, cy + r], [cx - a, cy]]; name = '마름모'; why = '각'; m = allTicks(1); }
+    else if (kind === 'para') { var w2 = r * 0.7, h2 = r * 0.55, o = r * 0.35; P = [[cx - w2 + o, cy - h2], [cx + w2 + o, cy - h2], [cx + w2 - o, cy + h2], [cx - w2 - o, cy + h2]]; name = '평행사변형';
+      m = ticks(P[0], P[1], 1) + ticks(P[2], P[3], 1) + ticks(P[1], P[2], 2) + ticks(P[3], P[0], 2); }
+    else if (kind === 'iso') { P = [[cx, cy - r], [cx + r * 0.5, cy + r * 0.8], [cx - r * 0.5, cy + r * 0.8]]; name = '이등변삼각형'; m = ticks(P[0], P[1], 1) + ticks(P[2], P[0], 1); }
+    else { var k2 = +kind.slice(3); P = polyPts(k2, false, cx, cy, r); name = NG[k2]; }   // irr5, irr6, irr7: 모양이 고르지 않은 다각형
+    P = P.map(function (p) { return [Math.round(p[0]), Math.round(p[1])]; });
+    return { pts: P, marks: m, reg: reg, name: name, why: why };
+  }
+  function lineupSVG(shapes, hl) {   // 3개 + 2개, 아래에 기호. hl: 색칠할 칸
+    var s = '', W = 300, cell = 100;
+    shapes.forEach(function (sh, i) {
+      var row = i < 3 ? 0 : 1, nInRow = row ? shapes.length - 3 : Math.min(3, shapes.length), col = row ? i - 3 : i;
+      var cx = W / 2 + (col - (nInRow - 1) / 2) * cell, cy = 42 + row * 104, L = lineShape(sh, cx, cy, 34);
+      s += poly(L.pts, hl && hl.indexOf(i) >= 0 ? '#c8f0c8' : FILL) + L.marks + tx(cx, cy + 52, SYM[i], 19, '#3a5ab8');
+    });
+    return '<svg class="g4-svg" viewBox="0 -4 ' + W + ' 218" width="' + W + '" height="218" xmlns="http://www.w3.org/2000/svg">' + s + '</svg>';
+  }
+  function polyFind() {   // V2 의 새 문제: 정다각형 찾기
+    var REG = ['r3', 'r4', 'r5', 'r6', 'r8'], NOT = ['rect', 'rho', 'para', 'iso', 'irr5', 'irr6', 'irr7'];
+    var v = ri(0, 2), nReg = v === 0 ? 1 : v === 1 ? 2 : ri(1, 3), cnt = pick([4, 5]);
+    var shapes = shuffle(shuffle(REG.slice()).slice(0, nReg).concat(shuffle(NOT.slice()).slice(0, cnt - nReg)));
+    var regIdx = [], notIdx = []; shapes.forEach(function (k, i) { (/^r\d/.test(k) ? regIdx : notIdx).push(i); });
+    var Ls = shapes.map(function (k) { return lineShape(k, 0, 0, 34); });
+    var rule = '정다각형은 <b>변의 길이가 모두 같고, 각의 크기도 모두 같은</b> 다각형이에요.';
+    var trap = notIdx.filter(function (i) { return shapes[i] === 'rect' || shapes[i] === 'rho'; }).map(function (i) {
+      return SYM[i] + '(' + Ls[i].name + ')는 ' + (Ls[i].why === '변' ? '각은 모두 같지만 변의 길이가 달라요.' : '변의 길이는 모두 같지만 각의 크기가 달라요.'); });
+    if (v === 2) {   // 정다각형이 아닌 것은 몇 개
+      var c2 = notIdx.length;
+      var m2 = measure('V2', '정다각형이 <b>아닌</b> 도형은 모두 몇 개일까요?', c2, '개', lineupSVG(shapes),
+        [rule].concat(trap.slice(0, 1)).concat(['정다각형은 ' + regIdx.map(function (i) { return SYM[i]; }).join(', ') + '이고, 아닌 것은 ' + notIdx.map(function (i) { return SYM[i]; }).join(', ') + ' → <b>' + c2 + '개</b>']),
+        [regIdx.length, cnt, c2 + 1, c2 - 1]);
+      m2.figWide = true; m2.explain.fig = lineupSVG(shapes, regIdx); return m2;
+    }
+    var ans = regIdx.map(function (i) { return SYM[i]; }).join(', '), q = v === 0 ? '정다각형은 어느 것일까요? 기호를 써 보세요.' : '정다각형을 모두 찾아 기호를 써 보세요.';
+    var wr = [];
+    for (var a = 0; a < cnt; a++) for (var b = a; b < cnt; b++) { var set = v === 0 ? (a === b ? [a] : null) : (a === b ? null : [a, b]); if (set) { var str = set.map(function (i) { return SYM[i]; }).join(', '); if (str !== ans) wr.push(str); } }
+    if (v === 1) wr = wr.filter(function (w) { return w.indexOf(SYM[regIdx[0]]) >= 0 || w.indexOf(SYM[regIdx[1]]) >= 0; }).concat(regIdx.map(function (i) { return SYM[i]; }));
+    var p = { type: 'V2', kind: 'name', html: '', story: q, answer: ans, long: true, fig: lineupSVG(shapes), figWide: true, wrongs: wr, symbols: true, ph: '기호', how: '칸을 누르고 <b>기호</b>를<br><b>키보드</b>로 써요<br><span>예) ' + (v === 0 ? '가' : '가, 다') + '</span>' };
+    p.text = q;
+    p.explain = { steps: [rule].concat(trap.slice(0, 1)).concat(['정다각형은 <b>' + ans + '</b>예요.']), fig: lineupSVG(shapes, regIdx) };
+    done(p);
+    p.choices = p.choices.slice().sort();
+    return p;
+  }
+  function polyWhy() {   // V2 의 새 문제: 정다각형이 아닌 까닭 (변의 길이 / 각의 크기)
+    var k = pick(['rect', 'rho']), L = lineShape(k, 90, 64, 58), isSide = L.why === '변', ans = isSide ? '변의 길이' : '각의 크기';
+    var q = '이 ' + L.name + (k === 'rect' ? '은' : '는') + ' 정다각형이 아닙니다. 무엇이 모두 같지 않기 때문일까요?';
+    var f = svg(180, 128, poly(L.pts) + L.marks);
+    var p = { type: 'V2', kind: 'name', html: '', story: q, answer: ans, long: true, fig: f, wrongs: [], reason: isSide ? '변' : '각', ph: '낱말', how: '칸을 누르고 <b>낱말</b>을<br><b>키보드</b>로 써요<br><span>예) 꼭짓점의 수</span>' };
+    p.text = q;
+    p.explain = { steps: ['정다각형은 변의 길이가 모두 같고, 각의 크기도 모두 같아야 해요.',
+      isSide ? '직사각형은 네 각이 모두 직각으로 같지만, 긴 변과 짧은 변이 있어요.' : '마름모는 네 변의 길이가 모두 같지만, 큰 각과 작은 각이 있어요.',
+      '그래서 <b>' + ans + '</b>가 모두 같지 않아 정다각형이 아니에요.'], fig: f };
+    done(p);
+    p.choices = ['변의 길이', '각의 크기', '변의 수', '꼭짓점의 수']; p.numbered = true;
+    return p;
+  }
+  function polyCount() {   // V2 (14차: 교과서 수준으로 쉽게. 모든 각의 합·한 각 계산은 뺐어요)
+    var v = ri(0, 6);
+    if (v <= 2) return polyFind();
+    if (v === 3) return polyWhy();
     if (v === 4) {   // 기초: 변·꼭짓점 하나만 세기
       var n0 = ri(5, 12), w0 = pick(['변', '꼭짓점']);
       return measure('V2', NG[n0] + '의 ' + w0 + '은 몇 개일까요?', n0, '개', polySVG(polyPts(n0, false), { dots: true }),
@@ -925,66 +995,53 @@ G.G4 = (function () {
       m0.explain.fig = hexTileSVG(pc[0]);
       return m0;
     }
-    if (v === 0) {
-      var n1 = ri(5, 9), n2 = ri(6, 12), w1 = pick(['변', '꼭짓점']), w2 = pick(['변', '꼭짓점']), s = n1 + n2;
-      var st = '㉠ ' + NG[n1] + '의 ' + w1 + '의 수<br>㉡ ' + NG[n2] + '의 ' + w2 + '의 수<br>㉠과 ㉡의 합은 몇 개일까요?';
-      return measure('V2', st, s, '개', polySVG(polyPts(n1, true), { dots: true }),
-        ['n각형은 변도 n개, 꼭짓점도 n개예요.', '㉠ ' + n1 + '개, ㉡ ' + n2 + '개', n1 + ' + ' + n2 + ' = <b>' + s + '개</b>'], [s + 1, s - 1, n1 * 2, n2 * 2, s + 2]);
-    }
-    if (v === 1) {
-      var n = ri(4, 8), d = n * (n - 3) / 2, pts = polyPts(n, Math.random() < 0.5);
-      var m = measure('V2', '이 ' + NG[n] + '에 그을 수 있는 대각선은 모두 몇 개일까요?', d, '개', polySVG(pts, { dots: true }),
-        ['한 꼭짓점에서 이웃하지 않는 꼭짓점으로 ' + (n - 3) + '개씩 그을 수 있어요.', '꼭짓점 ' + n + '개에서 그으면 같은 대각선을 두 번 세게 되니 2로 나눠요.', n + ' × ' + (n - 3) + ' ÷ 2 = <b>' + d + '개</b>'],
-        [n * (n - 3), n - 3, d + 1, d - 1, n]);
-      m.explain.fig = polySVG(pts, { dots: true, diag: true });
-      return m;
-    }
-    var k = v === 2 ? ri(5, 8) : pick([5, 6, 8, 10]), sum = (k - 2) * 180, pr = polyPts(k, true);
-    if (v === 2) {
-      var m2 = measure('V2', '정' + NG[k] + '의 모든 각의 크기의 합은 몇 도일까요?', sum, '°', polySVG(pr, { ticks: true }),
-        ['한 꼭짓점에서 대각선을 그으면 삼각형 <b>' + (k - 2) + '개</b>로 나뉘어요.', '삼각형의 세 각의 합은 180°예요.', '180° × ' + (k - 2) + ' = <b>' + sum + '°</b>'],
-        [k * 180, (k - 1) * 180, 360, sum - 180, sum + 180]);
-      m2.explain.fig = polySVG(pr, { ticks: true, diag: true, from: 0 });
-      return m2;
-    }
-    var one = sum / k;
-    var m3 = measure('V2', '정' + NG[k] + '의 한 각의 크기는 몇 도일까요?', one, '°', polySVG(pr, { ticks: true }),
-      ['삼각형 ' + (k - 2) + '개로 나누면 모든 각의 합은 180° × ' + (k - 2) + ' = ' + sum + '°예요.', '정' + NG[k] + '은 ' + k + '개의 각의 크기가 모두 같아요.', sum + '° ÷ ' + k + ' = <b>' + one + '°</b>'],
-      [one + 10, one - 10, 180 - one, sum, 360 / k]);
-    m3.explain.fig = polySVG(pr, { ticks: true, diag: true, from: 0 });
-    return m3;
+    // 대각선: 그림에 그어 보고 세기 (사각형·오각형·육각형)
+    var n = ri(4, 6), d = n * (n - 3) / 2, pts = polyPts(n, Math.random() < 0.5);
+    var m = measure('V2', '이 ' + NG[n] + '에 그을 수 있는 대각선은 모두 몇 개일까요?', d, '개', polySVG(pts, { dots: true }),
+      ['대각선은 서로 이웃하지 않는 두 꼭짓점을 이은 선분이에요.', '그림처럼 모두 그어 세어 보면 <b>' + d + '개</b>예요.'],
+      [n - 3, d + 1, d - 1, n, d * 2]);
+    m.explain.fig = polySVG(pts, { dots: true, diag: true });
+    return m;
   }
-  function twoPolySVG(n, sideT) {   // 같은 정다각형 2개를 한 변에 붙인 그림 (굵은 선 = 바깥 둘레)
-    var r = 40, cx = 60, cy = 70, P = polyPts(n, true, cx, cy, r);
-    // 오른쪽 변(가장 오른쪽 두 꼭짓점)을 맞대고 거울처럼 붙인다
-    var idx = P.map(function (p, i) { return i; }).sort(function (a, b) { return P[b][0] - P[a][0]; }), a = P[idx[0]], b = P[idx[1]];
-    var ux = b[0] - a[0], uy = b[1] - a[1], L2 = ux * ux + uy * uy;
-    var Q = P.map(function (p) { var t = ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / L2, fx = a[0] + t * ux, fy = a[1] + t * uy; return [Math.round(2 * fx - p[0]), Math.round(2 * fy - p[1])]; });
-    var s = poly(P).replace('stroke-width="3"', 'stroke-width="5"') + poly(Q).replace('stroke-width="3"', 'stroke-width="5"');
-    s += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + FILL + '" stroke-width="6"/><line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="#9a8aa0" stroke-width="1.5" stroke-dasharray="4 3"/>';
-    var j = (idx[0] + Math.floor(n / 2)) % n; s += sideLabel(P[j], P[(j + 1) % n], sideT, 16);
-    var minX = Math.min.apply(null, P.concat(Q).map(function (p) { return p[0]; })), maxX = Math.max.apply(null, P.concat(Q).map(function (p) { return p[0]; }));
-    return '<svg class="g4-svg" viewBox="' + (minX - 30) + ' 10 ' + (maxX - minX + 60) + ' 122" width="' + (maxX - minX + 60) + '" height="122" xmlns="http://www.w3.org/2000/svg">' + s + '</svg>';
+  function boxAt(x, y, unit, col) {   // □ 그림 (글꼴에 따라 □ 글자가 아주 작게 보여서 직접 그려요)
+    return '<rect x="' + (x - 13) + '" y="' + (y - 11) + '" width="20" height="20" rx="2" fill="#fff" stroke="' + col + '" stroke-width="2.5"/>' + tx(x + 9, y, unit, 15, col, 'start');
   }
-  function polySide() {   // V3
-    var v = ri(0, 3), n = ri(5, 12), s = ri(3, 12), pts = polyPts(n, true);
-    if (v === 0) return measure('V3', '한 변의 길이가 ' + s + 'cm인 정' + NG[n] + '의 모든 변의 길이의 합은 몇 cm일까요?', n * s, 'cm', polySVG(pts, { ticks: true, side: s + 'cm' }),
-      ['정' + NG[n] + '은 길이가 같은 변이 <b>' + n + '개</b>예요.', s + ' × ' + n + ' = <b>' + (n * s) + 'cm</b>'], [s * (n - 1), s * (n + 1), s + n, n * s + s]);
-    if (v === 1) return measure('V3', '모든 변의 길이의 합이 ' + (n * s) + 'cm인 정' + NG[n] + '이 있습니다. 한 변의 길이는 몇 cm일까요?', s, 'cm', polySVG(pts, { ticks: true, side: '?' }),
-      ['정' + NG[n] + '은 변 ' + n + '개의 길이가 모두 같아요.', (n * s) + ' ÷ ' + n + ' = <b>' + s + 'cm</b>'], [s + 1, s - 1, n * s - n, s * 2]);
-    if (v === 2) {
-      var k = pick([5, 6]), a = ri(3, 9), tot = (2 * k - 2) * a;
-      return measure('V3', '한 변의 길이가 ' + a + 'cm인 정' + NG[k] + ' 2개를 겹치지 않게 한 변끼리 이어 붙였습니다. 굵은 선의 길이는 몇 cm일까요?', tot, 'cm', twoPolySVG(k, a + 'cm'),
-        ['굵은 선은 정' + NG[k] + ' 2개의 변 ' + (2 * k) + '개에서 맞붙은 변 2개를 뺀 <b>' + (2 * k - 2) + '개</b>예요.', a + ' × ' + (2 * k - 2) + ' = <b>' + tot + 'cm</b>'], [2 * k * a, (2 * k - 1) * a, k * a, tot + a]);
+  function sideBox(a, b, unit, out) {   // 변 바깥쪽에 □cm
+    var m = mid(a, b), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.sqrt(dx * dx + dy * dy), nx = dy / L, ny = -dx / L, o = out || 22;
+    return boxAt(Math.round(m[0] + nx * o) - 8, Math.round(m[1] + ny * o), unit, '#3a5ab8');
+  }
+  function polySide() {   // V3 (14차: 정다각형의 변과 각, □ 안에 알맞은 수 — 교과서처럼)
+    var v = ri(0, 4), n, pts;
+    if (v === 0) {   // 한 변이 ■cm → 다른 변 □cm
+      n = ri(5, 10); var s0 = ri(2, 9); pts = polyPts(n, true);
+      var i0 = 0; for (var e = 1; e < n; e++) if (pts[e][0] + pts[(e + 1) % n][0] > pts[i0][0] + pts[(i0 + 1) % n][0]) i0 = e;   // 오른쪽 변
+      var j0 = 0; for (var e2 = 1; e2 < n; e2++) if (pts[e2][0] + pts[(e2 + 1) % n][0] < pts[j0][0] + pts[(j0 + 1) % n][0]) j0 = e2;   // 왼쪽 변
+      var f0 = svg(180, 144, poly(pts) + sideLabel(pts[i0], pts[(i0 + 1) % n], s0 + 'cm', 20) + sideBox(pts[j0], pts[(j0 + 1) % n], 'cm', 24));
+      return measure('V3', '정' + NG[n] + '입니다. 한 변의 길이가 ' + s0 + 'cm일 때, □ 안에 알맞은 수는 얼마일까요?', s0, 'cm', f0,
+        ['정다각형은 <b>변의 길이가 모두 같아요</b>.', '그래서 다른 변도 <b>' + s0 + 'cm</b>예요.'], [s0 * n, s0 + 1, n, s0 * 2]);
     }
-    var m = pick([4, 6, 8, 10]), base = pick([3, 4, 5]).valueOf(), from = pick([3, 4, 5].filter(function (q) { return q !== m; })), side, len, t = 0;
-    do { side = ri(2, 12); len = from * side; t++; } while (t < 100 && len % m);
-    if (len % m) { from = 4; side = m === 6 ? 3 : m === 10 ? 5 : 2; len = from * side; }
-    var named = { 3: '정삼각형', 4: '정사각형', 5: '정오각형' }[from], target = m === 4 ? '정사각형' : '정' + NG[m];
-    if (named === target) { m = 8; target = '정팔각형'; side = 2 * ri(1, 6); len = from * side; if (len % 8) { side = 8; len = from * 8; } }
-    var ans = len / m;
-    return measure('V3', '철사를 겹치지 않게 모두 사용하여 한 변이 ' + side + 'cm인 ' + named + '을 만들었습니다. 같은 길이의 철사로 ' + target + '을 만들면 한 변의 길이는 몇 cm일까요?', ans, 'cm', polySVG(polyPts(from, true), { ticks: true, side: side + 'cm' }),
-      ['철사의 길이: ' + side + ' × ' + from + ' = ' + len + 'cm', target + '은 변이 ' + m + '개예요.', len + ' ÷ ' + m + ' = <b>' + ans + 'cm</b>'], [side, len, ans + 1, ans * 2, len - m]);
+    if (v === 1) {   // 한 각이 ■° → 다른 각 □°
+      n = pick([3, 4, 5, 6, 8]); var A = REGA[n]; pts = polyPts(n, true);
+      var top = 0, bot = 0; for (var t = 1; t < n; t++) { if (pts[t][1] < pts[top][1]) top = t; if (pts[t][1] > pts[bot][1]) bot = t; }
+      if (bot === top) bot = (top + Math.floor(n / 2)) % n;
+      function at(k, lab, col) {   // 각 표시 + 큰 글 (안쪽으로)
+        var P0 = pts[k], cxm = 90, cym = 72, dx = cxm - P0[0], dy = cym - P0[1], L = Math.sqrt(dx * dx + dy * dy);
+        return arc(P0, pts[(k + 1) % n], pts[(k + n - 1) % n], 18, col) + (lab === '□°' ? boxAt(Math.round(P0[0] + dx / L * 40) - 4, Math.round(P0[1] + dy / L * 40), '°', col) : tx(Math.round(P0[0] + dx / L * 40), Math.round(P0[1] + dy / L * 40), lab, 19, col)); }
+      var f1 = svg(180, 144, poly(pts) + at(top, A + '°', '#e0403a') + at(bot, '□°', '#3a5ab8'));
+      return measure('V3', REGN[n] + '입니다. 한 각의 크기가 ' + A + '°일 때, □ 안에 알맞은 수는 얼마일까요?', A, '°', f1,
+        ['정다각형은 <b>각의 크기가 모두 같아요</b>.', '그래서 다른 각도 <b>' + A + '°</b>예요.'], [180 - A, A + 10, A - 10, 360 - A].filter(function (x) { return x > 0; }));
+    }
+    if (v === 2) {   // 같은 길이(크기)의 변(각)은 몇 개
+      n = ri(5, 10); pts = polyPts(n, true); var side = Math.random() < 0.5, s2 = ri(2, 9);
+      return measure('V3', '정' + NG[n] + '에서 ' + (side ? '길이가 ' + s2 + 'cm인 변' : '크기가 같은 각') + '은 모두 몇 개일까요?' + (side ? ' (한 변의 길이는 ' + s2 + 'cm예요.)' : ''), n, '개', polySVG(pts, side ? { ticks: true, side: s2 + 'cm' } : { dots: true }),
+        ['정' + NG[n] + '은 ' + (side ? '변' : '각') + '이 ' + n + '개이고, 모두 ' + (side ? '길이가' : '크기가') + ' 같아요.', '그래서 <b>' + n + '개</b>예요.'], [n - 1, n + 1, 1, n * 2]);
+    }
+    n = ri(3, 8); if (n === 7) n = 6; var s = ri(2, 9); pts = polyPts(n, true);
+    var nm = n === 4 ? '정사각형' : '정' + NG[n];
+    if (v === 3) return measure('V3', '한 변의 길이가 ' + s + 'cm인 ' + nm + '의 모든 변의 길이의 합은 몇 cm일까요?', n * s, 'cm', polySVG(pts, { ticks: true, side: s + 'cm' }),
+      [nm + '은 길이가 같은 변이 <b>' + n + '개</b>예요.', s + ' × ' + n + ' = <b>' + (n * s) + 'cm</b>'], [s * (n - 1), s * (n + 1), s + n, n * s + s]);
+    return measure('V3', '모든 변의 길이의 합이 ' + (n * s) + 'cm인 ' + nm + '이 있습니다. 한 변의 길이는 몇 cm일까요?', s, 'cm', polySVG(pts, { ticks: true, side: '?' }),
+      [nm + '은 변 ' + n + '개의 길이가 모두 같아요.', (n * s) + ' ÷ ' + n + ' = <b>' + s + 'cm</b>'], [s + 1, s - 1, n * s - n, s * 2]);
   }
 
   /* 그림 파일 (나노바나나로 만든 PNG 를 assets/g4/ 에 넣으면 이모지 대신 보여요). 없으면 이모지 */
@@ -1012,6 +1069,10 @@ G.G4 = (function () {
   }
   function checkValue(p, v) {
     if (v === null || v === -1) return false;
+    // 2026-12-15 14차: 기호 고르기는 순서·쉼표와 상관없이 (「다, 가」 「가다」 모두 맞아요)
+    if (p.symbols) { var sy = function (x) { return (String(x).match(/[가나다라마]/g) || []).filter(function (c, i, a) { return a.indexOf(c) === i; }).sort().join(''); }; return sy(v) !== '' && sy(v) === sy(p.answer); }
+    // 정다각형이 아닌 까닭: 「변」 「변의 길이」 「길이가 달라요」 / 「각」 「각의 크기」 「크기」 모두 맞아요
+    if (p.reason) { var t = String(v); if (/수|개/.test(t)) return false; var sd = /변|길이/.test(t), an = /각|크기/.test(t.replace(/다각형/g, '')); return p.reason === '변' ? sd && !an : an && !sd; }
     if (p.kind === 'name' && p.alts && p.alts.some(function (a) { return eqv('name', a, v); })) return true;   // 2026-12-15 「수」(수요일), 「5각형」(오각형)도 맞다고
     // 2026-12-15 삼각형 이름은 「삼각형」을 빼고 써도 맞아요: 둔각 / 둔각삼각형 / 둔각 삼각형 (정, 이등변, 직각, 예각도 같아요)
     if (p.kind === 'name' && /^.+삼각형$/.test(String(p.answer)) && eqv('name', String(p.answer).replace(/삼각형$/, ''), v)) return true;

@@ -2,6 +2,7 @@
  * 학년·단원 설정 (2026-12-14, 4학년판)
  * 학년이나 단원이 바뀌면 이 파일 하나만 고치면 돼요. 다른 파일은 그대로 둬요.
  * 지금 들어 있는 것은 4학년 2학기 수학 1~6단원: 분수의 덧셈과 뺄셈 · 소수의 덧셈과 뺄셈 · 삼각형 · 사각형 · 꺾은선그래프 · 다각형이에요.
+ * 섬은 4개: 분수 → 소수 → 삼각형·사각형·다각형 → 꺾은선그래프 (2026-12-15 14차)
  * 4학년 문제는 js/grade4.js 가 만들어요 (문제 종류 코드는 아래 표). 같은 값이면 모두 정답이에요 (3/9 와 1/3, 8 과 8.00).
  * 쉬움·보통은 보기 고르기, 어려움부터는 답을 직접 써요 (분수는 [자연수] [분자]/[분모] 빈칸). 틀리면 해설이 나오고 2초 뒤에 넘어가요.
  * ═══════════════════════════════════════════════════════════════ */
@@ -16,27 +17,29 @@ G.CURRICULUM = {
   islands: [
     { unit: 1, name: '분수 덧뺄셈', deco: ['🍰', '🌴', '🐙'] },
     { unit: 2, name: '소수 덧뺄셈', deco: ['⛄', '🌵', '🦂'] },
-    { unit: 3, name: '삼각형·사각형', deco: ['🔺', '🚀', '👑'], stages: [
-        { no: 11, name: '세모네모 궁전', types: ['T1', 'R1'], format: 'choice', tip: '변의 길이와 각을 보고 삼각형과 사각형의 이름을 맞혀요!' },
-        { no: 12, name: '각도 사막', look: 5, types: ['T2', 'R2'], format: 'choice', tip: '삼각형의 세 각의 합은 180°, 사각형의 네 각의 합은 360°예요.' },
-        { no: 7 }, { no: 8 }, { no: 9 } ] },
+    // 2026-12-15 14차: 다각형 섬도 이 섬에 합쳤어요. 삼각형·사각형·다각형 문제가 섞여 나와요 (섬 4개)
+    { unit: 3, name: '삼각형·\u200b사각형·\u200b다각형', deco: ['🔺', '🐝', '👑'], stages: [
+        { no: 11, name: '세모네모 궁전', types: ['T1', 'R1', 'V1'], format: 'choice', tip: '변의 길이와 각을 보고 도형의 이름을 맞혀요!' },
+        { no: 12, name: '각도 사막', look: 5, types: ['T2', 'R2', 'V3'], format: 'choice', tip: '정다각형은 변의 길이도, 각의 크기도 모두 같아요.' },
+        { no: 7 }, { no: 8 },
+        { no: 15, name: '벌집 마을', look: 5, types: ['V1', 'V2', 'T1', 'R1'], format: 'choice', tip: '변의 길이와 각의 크기가 모두 같아야 정다각형이에요!' },
+        { no: 16, name: '대각선 다리', look: 7, types: ['V2', 'V3', 'T2', 'R2'], format: 'choice', tip: '이웃하지 않는 두 꼭짓점을 이은 선분이 대각선이에요.' },
+        { no: 9 } ] },
     { name: '꺾은선그래프', deco: ['📈', '🌡️', '🧇'], stages: [   // 2026-12-15 5단원
         { no: 13, name: '그래프 농장', look: 1, types: ['G1'], format: 'choice', tip: '세로 눈금 한 칸이 얼마인지 먼저 알아봐요!' },
-        { no: 14, name: '기온 관측소', look: 4, types: ['G1', 'G2'], format: 'choice', tip: '선이 많이 기울어질수록 많이 변한 거예요.' } ] },
-    { name: '다각형', deco: ['🛑', '🐝', '⭐'], stages: [   // 2026-12-15 6단원
-        { no: 15, name: '벌집 마을', look: 5, types: ['V1', 'V2'], format: 'choice', tip: '변의 수를 세면 다각형의 이름을 알 수 있어요!' },
-        { no: 16, name: '대각선 다리', look: 7, types: ['V2', 'V3'], format: 'choice', tip: '이웃하지 않는 두 꼭짓점을 이은 선분이 대각선이에요.' },
-        { no: 17, name: '다각형 거인', types: ['V1', 'V2', 'V3'], format: 'choice', tip: '보스가 나오면 영웅을 끌어서 빨간 원을 피해요!' } ] }
+        { no: 14, name: '기온 관측소', look: 4, types: ['G1', 'G2'], format: 'choice', tip: '선이 많이 기울어질수록 많이 변한 거예요.' } ] }
+    // 17 다각형 거인은 14차에서 섬에서 뺐어요 (다각형이 3섬으로 들어가서). 번호는 다시 쓰지 마세요
     // 새 섬은 여기에 더해요 (위 줄 끝에 쉼표 , 를 붙이고)
   ],
 
   /* 처음부터 열린 섬 수. 1 = 처음 여는 기기에서는 첫 섬만 열리고, 섬의 마지막 판을 깨면 다음 섬이 열려요.
-   * 5 로 바꾸면 다섯 섬 모두 처음부터 열려요 (섬 안의 판은 차례대로). 2026-12-15 6 → 1 */
+   * 4 로 바꾸면 네 섬 모두 처음부터 열려요 (섬 안의 판은 차례대로). 2026-12-15 6 → 1 */
   openIslands: 1,
 
   /* 숨은 난이도 「재앙」이 열리는 스테이지 번호 (「아주 어려움」 이상으로 깨면).
-   * 2026-12-15: 마지막 섬(다각형)의 마지막 판 17 다각형 거인 */
-  disasterStage: 17,
+   * 2026-12-15 14차: 마지막 섬(꺾은선그래프)의 마지막 판 14 기온 관측소. 앞의 번호가 선생님 창에 보여요.
+   * 17(예전 다각형 거인)은 이미 그 판으로 재앙을 연 기기를 위해 남겨 둬요. 여러 판을 적으면 그중 하나만 깨도 열려요 */
+  disasterStage: [14, 17],
 
   /* 스테이지(1~9)마다 낼 문제 (11·12 는 위 섬 목록에 있어요)
    *   types : 낼 문제 종류 코드 목록 / format: 4학년 문제는 'choice' 로 두면 돼요 (어려움부터는 저절로 직접 쓰기)
@@ -46,7 +49,7 @@ G.CURRICULUM = {
    *   D1 소수 한 자리 덧뺄셈 · D2 소수 두 자리 덧뺄셈 · D3 자릿수가 다른 소수 덧뺄셈 · D4 자연수 − 소수
    *   W1 소수 문장제 · W2 분수 문장제
    *   T1 삼각형 이름 · T2 삼각형 길이·각도(철사 문제 포함) · R1 사각형 이름 · R2 사각형 둘레·각도(철사 문제 포함)
-   *   G1 꺾은선그래프 읽기 · G2 꺾은선그래프 변화·차이 · V1 다각형 이름 · V2 변·꼭짓점·대각선·각의 합 · V3 정다각형 변의 길이 */
+   *   G1 꺾은선그래프 읽기 · G2 꺾은선그래프 변화·차이 · V1 다각형 이름 · V2 정다각형 찾기·변·꼭짓점·대각선 · V3 정다각형의 변과 각 (□ 채우기·둘레) */
   stages: {
     1:  { name: '분수 과자 숲', types: ['F1', 'F2'], format: 'choice', tip: '분모가 같은 분수는 분자끼리 더하고 빼요!' },
     2:  { name: '분수 바닷속', types: ['F3', 'F4'], format: 'choice', tip: '해파리는 거품 갑옷을 입었어요. 세 번 맞혀야 거품이 터져요!' },
@@ -54,9 +57,9 @@ G.CURRICULUM = {
     4:  { name: '소수 눈나라', types: ['D1', 'D2'], format: 'choice', tip: '소수점을 맞추어 계산해요. 눈보라가 불면 친구 하나가 잠깐 얼어요.' },
     5:  { name: '소수 사막', types: ['D3', 'D4'], format: 'choice', tip: '자리가 비면 0이 있다고 생각해요. 모래폭풍이 불면 적이 다른 길로 가요!' },
     6:  { name: '소수 전갈 왕', types: ['D2', 'D3', 'D4', 'W1'], format: 'choice', tip: '보스가 나오면 영웅을 끌어서 빨간 원을 피해요!' },
-    7:  { name: '도형 정거장', types: ['R1', 'T1', 'R2', 'T2'], format: 'choice', tip: '평행한 변, 직각, 같은 길이의 변을 찾아봐요!' },
-    8:  { name: '둘레 놀이공원', types: ['R2', 'T2', 'R1', 'T1'], format: 'choice', tip: '깜깜해서 친구들이 가까운 적만 봐요. 보너스 문제를 맞히면 조명이 켜져요!' },
-    9:  { name: '냠냠 마왕', types: ['F5', 'F6', 'D2', 'D3', 'W1', 'W2', 'T1', 'T2', 'R1', 'R2'], format: 'choice', tip: '마왕은 세 번 변신해요. 마지막에는 5문제를 연속으로 맞혀 마지막 일격!' }
+    7:  { name: '도형 정거장', types: ['R1', 'T1', 'R2', 'T2', 'V2'], format: 'choice', tip: '평행한 변, 직각, 같은 길이의 변을 찾아봐요!' },
+    8:  { name: '둘레 놀이공원', types: ['R2', 'T2', 'R1', 'T1', 'V1', 'V3'], format: 'choice', tip: '깜깜해서 친구들이 가까운 적만 봐요. 보너스 문제를 맞히면 조명이 켜져요!' },
+    9:  { name: '냠냠 마왕', types: ['F5', 'F6', 'D2', 'D3', 'W1', 'W2', 'T1', 'T2', 'R1', 'R2', 'V1', 'V2', 'V3'], format: 'choice', tip: '마왕은 세 번 변신해요. 마지막에는 5문제를 연속으로 맞혀 마지막 일격!' }
   },
 
   /* 도전의 탑: from 층부터 types 문제를 더 섞어요 */
@@ -174,7 +177,8 @@ G.CURRICULUM = {
   var ready = C.stages.filter(function (st) { return st.ready; });
   if (CUR.disasterStage !== undefined) C.disasterStage = CUR.disasterStage;
   if (typeof CUR.openIslands === 'number' && CUR.openIslands >= 0) C.openIslands = Math.floor(CUR.openIslands);
-  var ds = (Array.isArray(C.disasterStage) ? C.disasterStage : [C.disasterStage]).filter(live);
+  var dsAll = Array.isArray(C.disasterStage) ? C.disasterStage : [C.disasterStage], ds = dsAll.filter(live);
+  C.disasterKeep = dsAll.filter(function (no) { return !live(no); });   // 2026-12-15 14차: 지도에서 빠진 판(17)으로 이미 연 재앙도 그대로 (ui.js disasterEarned)
   if (!ds.length && ready.length) { var bosses = ready.filter(function (st) { return st.boss; }); ds = [(bosses[bosses.length - 1] || ready[ready.length - 1]).no]; }
   if (ds.length) C.disasterStage = ds.length === 1 ? ds[0] : ds;
   if (CUR.challengeUnlock !== undefined) C.challengeUnlock = CUR.challengeUnlock;
